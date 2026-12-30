@@ -144,7 +144,7 @@ The five screens in `reference/Lattice_UI/` are already designed, but in a Mac s
 | Window floating on a painted wallpaper | A normal window that fills its frame |
 | Apple fonts first | Inter, included with the app, with Roboto Mono for code |
 | Mac symbols such as ⌘ K | Ctrl+K, Ctrl+Z, Ctrl+Y and F1 |
-| Window with large rounded corners and strong blur | Normal window corners and solid colors, including the lavender project list |
+| Window with large rounded corners and strong blur | Normal window corners and solid colors, with a neutral gray project list |
 | Thin 8 px scrollbars | Scrollbars that are easy to see and grab |
 
 Use each system's own window buttons. There is one design; only the window buttons, menu position and shortcut labels change.
@@ -211,9 +211,9 @@ Finish one phase before starting the next. A phase is done only when its **Done 
 Clickable designs made as Claude artifacts, based on the prototype. No app code. Links and decisions are in [design/README.md](design/README.md).
 
 - [ ] List what to keep, change or remove on each existing screen. The Worksheet list is done.
-- [ ] Set the shared style: fonts, colors, spacing, buttons, tables and focus outline.
+- [x] Set the shared style: fonts, colors, spacing, buttons, tables and focus outline.
 - [x] Design the **Worksheet** first.
-- [ ] Approve the look of the Worksheet and the shared style.
+- [x] Approve the look of the Worksheet and the shared style.
 - [ ] Design the **Graph** screen and its settings panel to match.
 - [ ] Design what the prototype lacks: start screen, CSV and Excel import, large-file progress, choosing a graph type, multi-panel page, export, and empty and error states.
 - [ ] Check at 1440, 1024, 900 and 680 px wide, and at 125%, 150% and 200% scaling.
@@ -473,4 +473,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phase 0 is waiting only for the window test on Mac and Linux. In Phase 1, the Worksheet design is ready for approval. The Graph screen comes next.
+Phase 0 is waiting only for the window test on Mac and Linux. In Phase 1, the Worksheet design and shared style are approved. The Graph screen comes next.
