@@ -71,8 +71,14 @@ The Import page really reads lines from the files in `fixtures/real/`. Only the 
 
 ## New graph, Page and Export: new screens
 
+The first version was too plain. The second has the detail of the original graph page.
+
 | Screen | Decision |
 | --- | --- |
+| **All three** | Tools on the left, millimetre rulers, Object Manager, and settings in tabs, as in the original |
+| **New graph, Page** | A data table below the graph. Clicking a point selects its row, and clicking a row marks its point. Pointing at a point, column or bar shows its values. |
+| **New graph, Page** | Eye buttons hide a curve. Color, symbol, size, axis range, step and logarithmic scale can be changed. A bad number is refused with a reason. |
+| **New graph** | Clicking a column letter uses that column. The panel shows how many points are drawn, and the mean, SD, smallest and largest value. |
 | **New graph** | Six types, the ones planned for Phase 4: line, scatter, line and symbol, column, histogram, stacked curves. Each small picture is drawn from the chosen table. |
 | **New graph** | One type is suggested for each table. A type that cannot work is dimmed and says why. |
 | **New graph** | It warns about lines through unordered X values, too many symbols, and columns with different units on one axis. Each warning has a one-click fix. |
@@ -83,6 +89,9 @@ The Import page really reads lines from the files in `fixtures/real/`. Only the 
 | **Page** | Axes line up by default. Two panels, one above the other, can share an X axis if their X titles are the same. |
 | **Page** | Font, text size, panel letters and colors can be saved as a style and used again |
 | **Page** | It checks for names that touch, legends over data, small text, little space, empty panels and pages that are too high |
+| **Page** | InkScope writes a figure caption, with the meaning of the error bars. The user can change it, copy it, or have it written again. |
+| **Export** | A table lists every file before it is made: name, size on paper, pixels, and whether it is already in the folder |
+| **Export** | Ready choices for a journal, a thesis, Word or slides, and later editing. The numbers behind a figure can be saved as CSV. |
 | **Export** | PDF, SVG, PNG and TIFF, several figures and types at once. An 85 mm figure at 600 dpi is exactly 2,008 pixels wide. |
 | **Export** | A new width gives the data more or less space. Text keeps its size in points. |
 | **Export** | The figure can be seen in real size, in gray, and as a person who does not see green well sees it |
