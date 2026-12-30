@@ -477,4 +477,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phase 0 is waiting only for the window test on Mac and Linux. In Phase 1, the Worksheet design and shared style are approved. The Graph screen is approved too. The start and import screens are approved. The last three screens, for choosing a graph type, a page with several graphs and export, now have the detail of the original design and are waiting for approval.
+Phase 0 is waiting only for the window test on Linux. Windows and Mac passed. In Phase 1, the Worksheet design and shared style are approved. The Graph screen is approved too. The start and import screens are approved. The last three screens, for choosing a graph type, a page with several graphs and export, now have the detail of the original design and are waiting for approval.

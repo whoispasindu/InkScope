@@ -7,7 +7,8 @@ Small tests, not app code. Measured on 31 December 2026 on the development PC: W
 | Figure | 85 mm gives 2,008 px at 600 dpi and an 85.000 mm PDF | Pass |
 | Python worker | Answers correctly, and stops when its parent is killed during a job | Pass |
 | Window on Windows | The installed app reaches Python. Nothing keeps running after it closes or is killed. | Pass |
-| Window on Mac and Linux | The test is waiting for a free GitHub machine | Not run yet |
+| Window on Mac | Same result. First launch 1.6 s, then 0.4 s, on a GitHub machine. | Pass |
+| Window on Linux | The first run stopped on a mistake in the test script, before the app opened. The script is fixed and the test is running again. | Not finished |
 | Start-up | 8.3 s for the first launch after installing, then 0.4 s | **First launch misses the 4 s goal** |
 | 117 MB CSV, first 1,000 rows | 0.6 s | Pass |
 | 50 million rows, 4 columns (1.86 GB CSV) | Imports in 9 s with 1.65 GB of memory. Using it takes 0.69 GB. | Pass for 4 columns |
