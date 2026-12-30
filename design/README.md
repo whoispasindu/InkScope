@@ -5,6 +5,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Screen | Design | Status |
 | --- | --- | --- |
 | Worksheet | [InkScope Worksheet design](https://claude.ai/artifact/RrvuUbbkFwxybdAEE5XT4w) | Approved, 31 December 2026 |
+| Graph | Same artifact, the frame called Graph | Waiting for approval |
 
 The link is private to the owner until they share it.
 
@@ -27,6 +28,22 @@ The second version follows the original closely. The first one was too plain.
 | **Add** | Quick look: a small live curve of the selected column |
 | **Add** | Sort, Filter and Formula. Sorting and filtering change only the view, and row numbers stay with their data. |
 
+## Graph: compared with the original design
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Graph tabs, tools on the left, millimetre rulers, Object Manager, plot buttons at the bottom, and Plot Details on the right |
+| **Change** | Plot Details has four tabs: Plot, Axes, Error bars and Page. One long list was hard to search. |
+| **Change** | The page has a real size in millimetres, with 85, 120 and 180 mm ready to choose. 100% zoom is the real size. |
+| **Change** | Every change applies at once, with undo |
+| **Add** | Click a point to see its values and where it comes from. "Show in data" opens the table below the graph, and clicking a cell there selects its point. |
+| **Add** | Error bars name what they show (SD, SE or 95% confidence), with a sentence ready for the figure caption |
+| **Add** | A line at the bottom checks the width and the smallest text, and warns when something will not fit |
+| **Add** | Each curve has its own shape as well as its own color. A black and white choice is included. |
+| **Add** | The legend chooses the emptiest corner until someone drags it |
+
+The three sample graphs use the same rubber data: mean stress of five materials, largest stress of each, and every measured point of NR60. Means and SDs were checked against NumPy.
+
 ## Shared style
 
 | Part | Choice |
@@ -37,7 +54,7 @@ The second version follows the original closely. The first one was too plain.
 | Text | `#202228`, quiet text `#555E6D` |
 | Project list | Gray `#F4F4F5`, selected row `#DEDEDF`, lines `#D9D9DC`. No blue. |
 | Label rows | Yellow `#FFF9DD`; formulas `#F7F3FD` with purple text; edited cells `#FFF0C5` |
-| Data colors | Blue `#087AFF`, red `#F0523A`, green `#0B957C`; calculated columns purple `#7551CB` |
+| Data colors | Blue `#087AFF`, red `#F0523A`, green `#0B957C`, purple `#7551CB`, orange `#C77700`, in this order. They passed our color-blindness check. Calculated columns are purple. |
 | Sizes | Buttons 30 to 33 px high, rows 30 px (24 px when compact), corners 7 to 10 px |
 | Keyboard focus | 2 px blue outline |
 
@@ -46,8 +63,13 @@ The second version follows the original closely. The first one was too plain.
 - Never average columns that have different units. The status bar says why instead.
 - Never change a cell to something that is not a number. Say what was refused.
 - Formulas allow only a fixed list of functions, and only columns to the left. This also prevents circular formulas.
-- Below 1,160 px the properties panel closes; below 940 px the project list closes. Both can be opened again.
+- Columns always start at zero, because other starts make differences look larger than they are.
+- A graph of single measurements has no error bars. The panel says why.
+- A logarithmic axis says how many points it cannot show.
+- Smooth lines pass through every point and never go above or below their neighbors.
+- A bad number is refused with a reason, and the graph does not change.
+- Below 1,160 px the properties panel closes; below 940 px the project list closes. Both can be opened again. On the Graph screen, opened settings sit beside the graph down to 780 px, so the change stays visible.
 
 ## Not in this design yet
 
-Import, Export, the graph buttons and the Graph tab show a message. They are the next screens to design. The sample uses the first three samples of each material from `fixtures/real/materials/`.
+Import, Export and New graph show a message. They are the next screens to design. Histogram and stacked curves are planned for Phase 4 but not drawn here. In the Worksheet, every graph button opens the same Graph page, and links back to the Worksheet always open NR60, because the two pages do not share data. The sample uses the first three samples of each material from `fixtures/real/materials/`.
