@@ -1,0 +1,62 @@
+LATTICE RESEARCH WORKSPACE
+Offline UI and team documents  /  PRD 1.2
+
+RUN OFFLINE
+
+1. Extract the entire ZIP to a writable folder. On Windows use Extract All.
+2. Double-click Open_Lattice_UI.html in the extracted folder. Use a current
+   desktop browser with JavaScript enabled, such as Chrome or Edge.
+3. The graph opens with sample data. Switch among Worksheet, Graph, Analysis,
+   Manuscript and Library inside the app.
+
+No installer, npm install, local server, account or internet connection is
+required. If the shortcut is blocked, open Lattice_UI/dist/index.html directly
+and select Graph. Keep the dist folder together when moving it.
+
+WHAT TO EXPECT
+
+This is an interactive UI prototype. It uses sample research data, browser
+storage and a simulated manuscript preview. It does not include a production
+scientific engine, LaTeX compiler or Zotero sync service. Changes stay in the
+current browser profile where storage is supported. Private browsing, clearing
+site data or moving the project may reset them. Use test data.
+
+The linked online preview and external references such as DOI pages require
+internet access. They are optional. The offline UI loads its own local assets.
+It does not include private data or browser changes from the hosted session.
+
+TEAM DOCUMENTS
+
+Research_Workspace_PRD.pdf       Product requirements and delivery plan
+Research_Workspace_PRD.md        Editable source for the same document
+Lattice_Development_Roadmap.xlsx  Sprint backlog and UI acceptance checks
+Online_Preview.html              Optional launcher for the published design
+UI_Links.txt                     Published workspace URLs
+
+DEVELOPERS
+
+Open Lattice_UI in your editor. The application is plain HTML, CSS and
+JavaScript. The dist folder contains the actual editable application files.
+Edit them and reload the browser. No build step is required for those edits.
+
+Lattice_UI/dist/index.html       Entry page and script loading order
+Lattice_UI/dist/ui.js, ui.css    Window, navigation, project state and chart
+Lattice_UI/dist/science.*        Worksheet, graph tools and analysis reports
+Lattice_UI/dist/manuscript.js    Manuscript behavior and simulated preview
+Lattice_UI/dist/paper.css        Manuscript styles and local font declarations
+Lattice_UI/dist/library.*        Reference manager and attachment handling
+Lattice_UI/dist/fonts/           Inter and Roboto Mono with license texts
+Lattice_UI/dist/editor.js        Ready-to-run bundled CodeMirror editor
+Lattice_UI/dist/editor-licenses.txt   Bundled editor notices
+Lattice_UI/editor.js             Editable source of the CodeMirror integration
+Lattice_UI/package*.json         Original build command and dependency lock
+
+Only if changing the CodeMirror integration, use Node.js and npm in Lattice_UI.
+Run npm ci and then npm run build. Rebuilding this dependency bundle needs
+access to the npm registry or a populated package cache. The existing bundle
+is included so the prototype works without those tools.
+
+Source revision 7695d8367ee734d8d09e92d9f10439c2c3638965
+The export includes the application source, build manifests, local assets
+and notices. Repository history, hosting configuration and node_modules are
+excluded. See SHA256SUMS.txt for file integrity checks.

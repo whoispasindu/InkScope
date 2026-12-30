@@ -1,0 +1,207 @@
+/* Lattice's workbook and graph windows */
+:is(.mode0,.mode1,.mode2){--left:clamp(211px,17.6vw,275px);--right:clamp(245px,20.2vw,315px);--rule:#cdd3dd;--barHeight:39px;--crumb:#526278;--gutter:#f5f7fa}
+:is(.mode0,.mode1,.mode2) .work{container-type:inline-size;background:#fff}
+:is(.mode0,.mode1,.mode2) nav{padding-inline:9px}
+:is(.mode0,.mode1,.mode2) nav .head{padding-left:8px;height:34px}
+:is(.mode0,.mode1,.mode2) nav .tree{font-size:13.5px}
+:is(.mode0,.mode1,.mode2) .tree button{gap:5px;min-height:28px}
+:is(.mode0,.mode1,.mode2) .tree button.branch{gap:5px}
+:is(.mode0,.mode1,.mode2) .tree .leaf{padding-left:0}
+:is(.mode0,.mode1,.mode2) .objects{max-height:41%}
+:is(.mode0,.mode1,.mode2) .tree .g-bookdata,.mode0 .objects .glyph{color:#128568}
+.projectTree .g-regression,.projectTree .g-integral,.projectTree .g-peak,.mode1 .objects .glyph{color:#8061d7}
+.projectTree .g-bars{color:#df7637}
+.projectTree .g-scatter{color:#138c8e}
+.mode2 .tree .layer{padding-left:15px;gap:0}
+.mode2 .layer button:first-child{padding-left:5px}
+.mode2 .objects .layer .grow svg{width:26px}
+.mode2 .tree .layer.chosen{background:#2078db22;color:#073f89}
+:is(.mode0,.mode1,.mode2) aside{overflow:hidden}
+:is(.mode0,.mode1,.mode2) aside>.head{padding-inline:14px;height:43px}
+:is(.mode0,.mode1,.mode2) .inspectFoot{background:#f7f9fc;flex:none;padding:6px 10px}
+:is(.mode0,.mode1,.mode2) .inspectFoot button{height:25px}
+:is(.mode0,.mode1,.mode2) .props{gap:8px;font-size:13.5px}
+:is(.mode0,.mode1,.mode2) .section{font-weight:600;font-size:13.5px}
+:is(.mode0,.mode1,.mode2) .props select{height:27px;font-size:13px}
+:is(.mode0,.mode1,.mode2) .props .field{min-height:20px;gap:5px}
+:is(.mode0,.mode1,.mode2) .field>span{color:#555e6d}
+:is(.mode0,.mode1,.mode2) aside .scrollY{scrollbar-width:thin;scrollbar-color:#8093ae55 transparent}
+:is(.mode0,.mode1,.mode2) .props .field .inputBtn{text-align:left;font-size:13px}
+.labBar,.graphDocs,.reportTabs,.formulaBar,.docScroller{display:flex;align-items:center;flex:none;gap:3px;padding-inline:10px;background:linear-gradient(white,#f9fafc);height:var(--barHeight);border-bottom:1px solid var(--line);color:#34445a;white-space:nowrap}
+.labBar,.docScroller,.reportTabs,.drawTools{overflow:auto;scrollbar-width:none}
+.labBar strong{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:#232934}
+.labBar .g-bookdata,.columnPick .glyph{color:#149870}
+.labBar .tool,.graphDocs .tool,.drawTools .tool{width:28px;height:28px;border-radius:6px}
+.labBar .tool svg,.graphDocs .tool svg,.drawTools .tool svg{width:18px;height:18px;stroke-width:1.75}
+.labBar .tool:is([data-act^="lab:style"],[data-act^="lab:report"]){color:#3068ac}
+.labBar .tool .g-bars,.graphDocs .g-bars{color:#df7a32}
+.labBar .tool .g-scatter,.graphDocs .g-scatter{color:#008b82}
+.labBar .tool .g-regression,.labBar .tool .g-integral,.labBar .tool .g-peak,.labBar .tool .g-sigma{color:#7551cb}
+.labBar .tool.on{box-shadow:inset 0 0 0 1px #007bff26;color:#0878f9}
+.labBar .tool.on svg{stroke-width:2.1}
+.labBar .sep,.graphDocs .sep{margin-inline:5px}
+.graphDocs{padding:0 8px 0 7px;gap:2px;background:linear-gradient(#fff,#f8fafc)}
+.docScroller{height:100%;padding:0;min-width:40px;flex:0 1 auto;background:none;border:0}
+.docScroller>button{flex:none}
+.graphdoc{color:#444e5c;font-size:13px;gap:6px;font-weight:500;height:27px;border-radius:7px;padding:0 10px}
+.graphdoc .g-chart{color:#087aff}
+.activeGraph,.activeGraph:hover{background:#e4effe;color:#0065d5;font-weight:590}
+.artBoard{display:flex;min-height:0;flex:1;position:relative}
+.drawTools{display:flex;align-items:center;flex-direction:column;gap:5px;padding:9px 4px;background:#fafbfd;border-right:1px solid var(--line);width:38px;flex:none}
+.drawTools .sep{height:1px;width:20px;margin:2px 0}
+.drawTools .tool{height:27px}
+.drawTools .tool.on{background:#e0ecfd;color:#066ee5}
+.drawTools .tool[data-act="lab:cursor"].on svg{fill:#137dff;stroke:#0766d0}
+.stage{flex:1;position:relative;min-width:0;background:#dee3ec}
+.stage .canvas{position:absolute;inset:18px 0 0 18px;background:linear-gradient(145deg,#e9edf4,#dbe2ec);padding:clamp(13px,2.8cqi,33px);scrollbar-width:thin}
+.stage .paper{display:flex;align-items:center;justify-content:center}
+.stage .paper .chart{border-radius:2px;filter:drop-shadow(0 2px 5px #2d3f5928) drop-shadow(0 0 .65px #27375240)}
+.stage .paper .chart>rect:first-child{rx:1px}
+.stage .reading .chart{cursor:crosshair}
+.rulerH,.rulerV,.rulerCorner{position:absolute;background:#f7f8fb;font:10px var(--mac);color:#637084;overflow:hidden;user-select:none}
+.rulerH{left:18px;right:0;top:0;height:18px;border-bottom:1px solid #bfc8d6}
+.rulerV{top:18px;left:0;bottom:0;width:18px;border-right:1px solid #bfc8d6}
+.rulerCorner{width:18px;height:18px;line-height:17px;font-size:9px;text-align:center;border-right:1px solid #bfc8d6;border-bottom:1px solid #bfc8d6}
+.rulerH i,.rulerV i{position:absolute;font-style:normal;background:#86909e}
+.rulerH i{height:3px;width:1px;bottom:0}
+.rulerV i{height:1px;width:3px;right:0}
+.rulerH .mid{height:5px}.rulerV .mid{width:5px}
+.rulerH .major{height:7px}.rulerV .major{width:7px}
+.rulerH i span{position:absolute;top:-10px;left:3px;font-size:9px}
+.rulerV i span{position:absolute;left:-9px;top:2px;writing-mode:vertical-rl;font-size:9px}
+.layerChip{position:absolute;top:24px;left:24px;height:20px;width:20px;background:#147dff;color:white;font-weight:600;font-size:12px;box-shadow:0 1px 3px #1d4f9340;border-radius:4px}
+.layerChip:hover{background:#0067d5}
+.plotBar{border-bottom:none;border-top:1px solid #c5ceda;height:36px}
+.graphName{font-size:12.5px;color:#586779;overflow:hidden}
+.pointBox{position:absolute;top:31px;right:13px;min-width:173px;background:#fffffff2;border:1px solid #cdd4dd;border-radius:10px;backdrop-filter:blur(12px);padding:8px 12px 12px;font-size:13px;box-shadow:0 5px 20px #0b274d25}
+.pointBox>.row{margin-bottom:5px}
+.pointBox .btn{margin-top:8px}
+.columnPick{margin:0 13px 9px;display:flex;align-items:center;background:white;padding-left:10px;border:1px solid var(--line);border-radius:8px}
+.columnPick select{flex:1;box-shadow:none;border:0;background-color:transparent;font-size:13px;height:31px}
+.formulaBar{height:34px;background:#fff;gap:0;padding:0 10px 0 0;user-select:none}
+.formulaBar b{width:85px;text-align:center;font-weight:560;font-size:13px}
+.formulaBar i{border-left:1px solid var(--line);padding:0 11px;font:italic 17px Georgia;color:#697389;line-height:19px}
+.formulaBar input{flex:1;width:30px;height:26px;padding:2px 8px;border:1px solid transparent;border-radius:5px;outline:none;font-size:13px;font-variant-numeric:tabular-nums}
+.formulaBar input:focus{border-color:#2885ed}
+.worksheet.full .cells table{min-width:573px;table-layout:fixed}
+.worksheet.full .cells thead th,.worksheet.full .cells tbody td,.worksheet.full .cells tbody th{min-width:0;padding:0 6px;height:clamp(26px,3.65vh,36px);font-size:13.5px}
+.worksheet.full .cells tbody th{font-size:12px;color:#657082}
+.worksheet.full .cells thead th{height:26px;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.worksheet.full .cells thead tr:first-child th{height:29px;background:#edf1f7}
+.worksheet.full .cells thead th:first-child{width:85px;text-align:left;font-size:12px;font-weight:500;background:#f0f3f7;color:#5a6678;padding-left:8px}
+.worksheet.full .cells thead tr:not(:first-child) th:not(:first-child){background:#fff9dd;color:#443e2d}
+.worksheet.full .cells thead .longNames th{font-weight:550}
+.worksheet.full .cells thead tr.urow th:not(:first-child),.worksheet.full .cells thead tr.comments th:not(:first-child){color:#766d53;font-size:12px}
+.worksheet.full .cells thead .formulaRow th:not(:first-child){font-size:11.5px!important;color:#735bab!important;background:#f7f3fd!important;letter-spacing:-.02em}
+.worksheet.full .cells tbody td.cell{padding:0}
+.worksheet.full input[data-cell]{padding-inline:7px;outline:none;min-width:0}
+.worksheet.full input[data-cell]:focus{background:#ddd0ff0b}
+.worksheet.full .cells tr:hover td:not(.current,.changed){background:#f4f9ff}
+.cells td.roCell{color:#536072}
+.cells td.colHint:not(.current,.changed){background:#f2f8ff}
+.cells tr th.rActive{background:#d5e9ff!important;color:#046bc9!important;font-weight:600}
+.cells td.current{position:relative;box-shadow:inset 0 0 0 2px #1681ff}
+.cells td.current:after{content:'';position:absolute;width:5px;height:5px;right:0;bottom:0;background:#1681ff;pointer-events:none}
+.worksheet.full .cells{background:repeating-linear-gradient(180deg,#fff 0 calc(clamp(26px,3.65vh,36px) - 1px),#e9ecf1 0 clamp(26px,3.65vh,36px))}
+.worksheet.full .cells table{background:#fff}
+.worksheet.full .cells .changed{color:#915303;background:#fff0c5}
+.worksheet.full .cells thead th:first-child,.worksheet.full .cells tbody th{position:sticky;left:0}
+.worksheet.full .cells thead{z-index:2}
+.reportTabs{background:#f6f8fb;border-top:1px solid #cdd3dd;border-bottom:none;gap:3px;padding:0 7px;height:34px}
+.sheetTab{font-size:12px;font-weight:520;flex:none;padding:4px 9px;border-radius:6px;gap:4px}
+.sheetTab svg{width:14px;height:14px;color:#169766}
+.sheetNow,.sheetNow:hover{color:#0467d6;background:white;box-shadow:0 1px 3px #33425520,0 0 0 1px #2f4e7f15}
+
+.reportBar{height:43px;gap:5px}
+.reportBar .g-analysis{color:#7b51d3}
+.reportBar select{font-size:13px;font-weight:550;height:27px;flex-shrink:0;padding-block:2px}
+.reportPage{background:#fff;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scroll-behavior:smooth}
+.reportInner{padding:13px 15px 24px}
+.resultName,.sourceRef{display:flex;align-items:center;gap:6px}
+.resultName{background:#ddedff;border-radius:6px 6px 0 0;padding:6px 10px 6px 6px;color:#153a69;min-height:38px}
+.resultName button{padding:4px;color:#10955b}
+.resultName strong{font-size:16px;letter-spacing:-.027em}
+.resultName small{font-size:12px;color:#496688}
+.sourceRef{padding:6px 12px 6px 6px;font-size:12px;background:#f1f6fc;border-bottom:1px solid #cfdae8;color:#617288;white-space:nowrap}
+.sourceRef button{font-weight:500;color:#1969bd;font-size:12px;padding:2px 5px}
+.sourceRef button svg{width:14px;height:14px}
+.resultSection{margin-top:12px;scroll-margin-top:10px}
+.resultTitle{display:flex;justify-content:flex-start;width:100%;font-size:13px;font-weight:600;color:#314865;padding:5px 7px;gap:5px;background:#e6edf6;border-radius:5px 5px 0 0;height:30px;border-bottom:1px solid #d1dbea;letter-spacing:-.012em}
+.resultTitle svg{height:14px;width:14px;stroke-width:2.3}
+.resultTitle:hover{background:#d6e6f7}
+.resultsWrap{overflow:auto}
+.resultTable{border-collapse:collapse;white-space:nowrap;text-align:right;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.resultTable td,.resultTable th{border:1px solid #dde3eb;height:28px;padding:3px 8px;font-weight:400}
+.resultTable th{background:#faf7e8;font-size:12px;color:#4d4c42;font-weight:550}
+.resultTable tr>*:first-child{text-align:left;padding-left:10px}
+.resultTable i{display:inline-block;border-radius:50%;width:8px;height:8px;margin-right:7px}
+.resultTable tr.resSelected{background:#edf6ff;color:#135388}
+.resultTable tbody tr:hover{background:#e7f2ff}
+.miniPlot{width:100%;max-height:310px;font-family:var(--mac);border:1px solid #dae1ea;border-top:none}
+.reportFoot{font-size:12px;line-height:1.55;color:#646f80;margin:9px 0}
+.yRange{display:flex;align-items:center;gap:7px;padding:3px 0}
+.yRange input{margin:0;accent-color:var(--blue);height:15px;width:15px}
+.yRange svg{width:28px}
+.mode1 .props .field select{width:47%}
+.mode1 .props .pending{justify-content:center}
+@container (width < 680px){
+ .labBar{gap:1px;padding-inline:7px}
+ .labBar .sep{margin-inline:3px}
+ .labBar .tool{width:26px}
+ .reportInner{padding:10px}
+ .resultTable td,.resultTable th{padding-inline:6px}
+ .graphdoc{padding-inline:7px}
+ .sheetTab{padding-inline:7px}
+ .worksheet.full .cells thead th{font-size:12px}
+ .worksheet.full .cells tbody td{font-size:13px}
+ .worksheet.full .cells thead .formulaRow th:not(:first-child){font-size:10.5px!important;padding:0 2px}
+}
+@container (width < 525px){
+ .labBar .graphName{display:none}
+ .graphDocs .tool{width:24px}
+ .labBar strong{font-size:12px}
+ .labBar strong .glyph,.reportBar .glyph.g-analysis,.resultName small,.sourceRef>span:last-child{display:none}
+ .resultName strong{font-size:14px}
+ .reportInner{padding:8px}
+ .reportTabs{padding-inline:4px}
+ .sheetTab{padding-inline:6px}
+ .resultTable td,.resultTable th{font-size:12px;height:25px}
+ .docScroller .graphdoc{font-size:12px;gap:2px}
+ .graphDocs{padding-inline:4px}
+ .graphdoc .glyph{display:none}
+ .reportBar select{max-width:164px}
+}
+@media(min-width:940px) and (max-width:1100px){
+ :is(.mode0,.mode1,.mode2){--left:193px;--right:221px}
+ :is(.mode0,.mode1,.mode2) nav{padding-inline:7px}
+ :is(.mode0,.mode1,.mode2) .props{font-size:13px;padding-inline:11px}
+ .mode2 .tree .layer{padding-left:12px}
+}
+@media(max-height:790px){
+ :is(.mode0,.mode1,.mode2){--barHeight:36px}
+ :is(.mode0,.mode1,.mode2) .tree button{min-height:24px;padding-block:2px}
+ :is(.mode0,.mode1,.mode2) .objects{padding:0;max-height:38%}
+ :is(.mode0,.mode1,.mode2) .objects .tree button{min-height:23px}
+ :is(.mode0,.mode1,.mode2) nav .head{height:29px}
+ :is(.mode0,.mode1,.mode2) aside>.head{height:36px}
+ :is(.mode0,.mode1,.mode2) .props{gap:6px}
+ :is(.mode0,.mode1,.mode2) .section{padding-block:7px}
+ .serpick{margin-bottom:9px}
+ .drawTools{gap:2px}
+ .drawTools .tool{height:25px}
+ .reportTabs{height:31px}
+ .worksheet.full .cells thead th{height:23px}
+ .worksheet.full .cells thead tr:first-child th{height:25px}
+ .reportInner{padding-top:9px}
+ .resultTable td,.resultTable th{height:25px}
+ .resultSection{margin-top:10px}
+ .resultTitle{height:27px}
+}
+@media(max-width:690px){
+ .mode2 .drawTools{width:32px}
+ .stage .canvas{padding:10px}
+ .mode2 .layerChip{top:22px;left:22px}
+ .labBar .tool{width:25px}
+ .mode2 .worksheet .head .glyph{display:none}
+ .mode2 .worksheet .head{font-size:12px}
+}

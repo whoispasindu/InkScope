@@ -1,0 +1,88 @@
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:'Roboto Mono';src:url(fonts/roboto-mono.woff2) format("woff2");font-weight:100 700;font-display:swap}
+:root{--mac:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro",Inter,"Segoe UI",sans-serif;--mono:"SF Mono",ui-monospace,Menlo,"Roboto Mono",Consolas,monospace;font-family:var(--mac);font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
+body{letter-spacing:-.018em}
+.projectname,dialog h2,.graphTitle,aside>.head{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",var(--mac);letter-spacing:-.027em}
+.cells,.statusInfo,.field{font-variant-numeric:tabular-nums}
+nav .head{letter-spacing:-.012em}
+.mode3 nav .files{flex:1 1 48%;min-height:80px}
+.mode3 nav .files+.head{border-top:1px solid #12265020;height:41px}
+.mode3 nav .outlines{flex:1 1 43%;min-height:60px}
+.mode3 nav .outlines.folded{display:none}
+.outlines .g-next svg,.outlines .g-down svg{width:12px;color:#697387}
+.outlines .leaf:has(.g-fig),.outlines .leaf:has(.g-table){color:#485568;font-size:13px}
+.paperSpace{min-height:0;flex:1;min-width:0;display:flex;overflow:hidden;background:white}
+.editorSide,.pdfSide{display:flex;min-width:0;min-height:0;flex:1;flex-direction:column;container-type:inline-size}
+.editorSide:not(:only-child){flex:0 0 var(--cut)}
+.msRow{height:43px;flex:none;display:flex;align-items:center;gap:3px;padding:0 10px;font-size:13px;font-weight:500;border-bottom:1px solid var(--line);background:#f8f9fb;color:#394350}
+.msRow button{flex:none;height:29px;gap:5px;padding:4px 6px;border-radius:6px}
+.msRow button svg{height:17px;width:17px}
+.msRow>span{height:16px;width:1px;background:currentColor;margin:0 5px;opacity:.18}
+.toggleEd{display:flex;border-radius:8px;background:#e6e9ef;padding:2px;gap:2px;box-shadow:inset 0 1px 2px #1d295407}
+.toggleEd button{height:26px;padding:0 12px;color:#4d5869;font-size:12.5px}
+.toggleEd .selectedEd{background:white;color:#142235;box-shadow:0 1px 3px #1d293b26,0 0 0 .5px #1d293b15;font-weight:600}
+.styleEd,.pdfNav{height:36px}
+.styleEd{background:white;gap:2px;padding:0 9px}
+.styleEd b,.styleEd i{font-size:16px;width:16px}
+.styleEd i{font:italic 600 18px Georgia,serif}
+.styleEd .editState{font-size:12px;color:#566175}
+.styleEd .editState svg{width:14px}
+.pdfSide,.paperScroll{background:#545d6c}
+.pdfHead,.pdfNav{background:#303949;color:white;border-color:#ffffff19}
+.pdfNav{background:#3e4858;color:#f1f5fb;font-size:12px;gap:0}
+.pdfNav input{width:30px;background:#242d3b;border:1px solid #ffffff21;padding:3px 2px;border-radius:5px;text-align:center;margin:0 5px}
+.pdfNav label{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pdfSide .msRow button:hover{background:#ffffff21}
+.pdfSide .msRow .zPercent{min-width:48px}
+.compilePair{display:flex;align-items:center;margin-right:4px;position:relative}
+.compilePair button{border-radius:8px 0 0 8px;background:#14854e;color:white;font-weight:600;padding-inline:13px;height:30px}
+.compilePair button+button{border-left:1px solid #ffffff52;border-radius:0 8px 8px 0;padding-inline:6px}
+.compilePair button+button svg{width:15px}
+.pdfHead .compilePair button:hover{background:#19985b}
+.compilePair.pending:after,.logBtn.bad:after{content:'';position:absolute;right:-2px;top:-2px;width:8px;height:8px;border-radius:50%;background:#ffb033}
+.logBtn{position:relative}.logBtn.bad:after{background:#ee5353}
+.cross{position:relative;background:#d6dbe3;width:9px;cursor:col-resize;display:flex;align-items:center;justify-content:center;touch-action:none;z-index:2}
+.cross:hover{background:#99afcb}
+.cross>div{position:absolute;border-radius:8px;border:1px solid #c7ced9;box-shadow:0 2px 6px #162a4630;background:#fff;padding:2px}
+.cross button{display:flex;padding:2px;width:18px;height:25px;color:#475872}
+.cross button:first-child{transform:rotate(180deg)}
+#latex,.visualPage,.paperScroll{flex:1;overflow:auto;min-height:0;position:relative}
+#latex .cm-editor{height:100%;outline:none;color:#242b3a;letter-spacing:0}
+#latex .cm-scroller{font:13.5px/1.65 var(--mono);font-variant-ligatures:none}
+#latex .cm-content{padding-block:12px 80px}
+#latex .cm-line{padding-inline:9px 16px}
+#latex .cm-gutters{background:#f8f9fb;color:#929cac;border-right:1px solid #edf0f4;font-size:12px}
+#latex .cm-lineNumbers .cm-gutterElement{min-width:34px;padding-right:6px}
+#latex .cm-activeLine,#latex .cm-activeLineGutter{background:#eaf3ff}
+#latex .cm-activeLineGutter{color:#2863ad}
+#latex .cm-panel{font:13px var(--mac);letter-spacing:-.01em;background:#f4f6f9}
+#latex .cm-search input{max-width:145px}
+.paperScroll,.visualPage{padding:13px;container-type:inline-size;overscroll-behavior:contain}
+.sheetText{width:calc(100% * var(--scale));min-height:calc(136cqi * var(--scale));background:#fff;color:#111;box-shadow:0 1px 5px #1018244d;margin:0 auto 14px;position:relative;font:calc(clamp(11px,3.06cqi,20px) * var(--scale))/1.3 "Times New Roman",Times,serif;letter-spacing:0;padding:calc(8% * var(--scale)) calc(10.8% * var(--scale)) calc(14% * var(--scale));user-select:text;overflow-wrap:anywhere}
+.sheetText .byline{text-align:center;margin:.55em 0 1.25em;font-size:1.02em}
+.sheetText h1.byline{font:normal 1.62em/1.14 "Times New Roman",Times,serif;letter-spacing:-.018em;margin:0 auto .6em;text-wrap:balance}
+.sheetText h2{font-size:1.26em;line-height:1.24;margin:1.05em 0 .46em}
+.sheetText h3{font-size:1.14em;margin:.8em 0 .45em}
+.sheetText h4{font-size:.98em;text-align:center;margin:1.2em 0 .3em}
+.sheetText p{margin:.3em 0;text-align:justify;hyphens:auto}
+.sheetText .abstract{font-size:.92em;margin-inline:5%}
+.sheetText .printFig{margin:1.1em 3% .5em}
+.sheetText .cap,.sheetText .bibText{font-size:.9em;margin:.4em 0 .85em}
+.sheetText .refVal:hover{color:#1465c5;background:#e4f3ff}
+.sheetText .tabPair{margin:auto;width:80%;display:flex;justify-content:space-between;border-top:1px solid #a8a8a8;padding:.22em}
+.sheetText .pageno{position:absolute;bottom:4%;left:0;right:0;text-align:center;font-size:.9em}
+.visualPage{background:white;--scale:1}
+.visualPage .sheetText{margin:0;box-shadow:none;min-height:0;font-size:clamp(15px,3.6cqi,18px);padding:6% 5% 4%}
+.visualPage [contenteditable]{cursor:text;border-radius:2px;outline:0}
+.visualPage [contenteditable]:hover,.visualPage [contenteditable]:focus{background:#eaf4ff}
+.visualPage .pageno{display:none}
+@container (width < 370px){.msRow{padding:0 5px;gap:0}.toggleEd button{padding-inline:7px}.styleEd .editState{display:none}#latex .cm-scroller{font-size:12.5px}.paperScroll{padding:9px}}
+@container (width < 290px){.toggleEd button{font-size:11px;padding:0 4px}.pdfNav button{padding-inline:3px}.compilePair button{padding-inline:6px}}
+@media(max-width:690px){.paperSpace{flex-direction:column}.cross{display:none}.editorSide:not(:only-child){flex-basis:48%}.msRow{height:35px}.styleEd,.pdfNav{height:30px}.compilePair button{height:26px}.paperScroll{padding:9px}}
+@media print{
+ body,.mode3#app,.mode3 .workspace,.mode3 main,.mode3 .work,.paperSpace,.pdfSide,.paperScroll{display:block!important;overflow:visible!important;width:100%!important;height:auto!important;max-height:none!important;box-shadow:none!important;position:static!important;margin:0!important;padding:0!important;background:#fff!important;backdrop-filter:none!important;container-type:normal}
+ header,.strip,.mode3 .splitter,.mode3 nav,.tabs,.editorSide,.cross,.msRow,footer,#toast{display:none!important}
+ .sheetText{box-shadow:none;break-after:page;width:100%;min-height:0;padding:6% 9%;font-size:12pt}
+ .sheetText:last-child{break-after:auto}.pageno{display:none}.printFig{break-inside:avoid}
+}
+
