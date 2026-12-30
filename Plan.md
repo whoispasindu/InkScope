@@ -194,8 +194,8 @@ Finish one phase before starting the next. A phase is done only when its **Done 
 - [x] Test figure size, Python packaging and first speed. Results are in [spikes/README.md](spikes/README.md).
 - [x] Add a private online copy on GitHub.
 - [x] Add Electron to `app/`.
-- [ ] Collect one real, shareable dataset from each of the four fields.
-- [ ] Collect one figure you would normally make in OriginPro. We will remake it at Release 0.1.
+- [x] Collect one real, shareable dataset from each of the four fields. They are in [fixtures/real](fixtures/real/README.md).
+- [x] Choose one published figure to remake at Release 0.1: the upper six panels of the first gravitational-wave figure.
 - [ ] Run the remaining tests:
 
 | Test | Passes when | If it fails |
@@ -249,7 +249,8 @@ Later screens are designed at the start of their own phase.
 
 - [ ] Line, scatter, line with symbols, column, histogram and stacked curves.
 - [ ] Error bars with a stated type: SD, SE or confidence interval. Refuse an unknown type.
-- [ ] Logarithmic axes, a second Y axis, axis breaks if needed by your example figure.
+- [ ] Shaded bands between two curves.
+- [ ] Logarithmic axes, a second Y axis, and axis breaks if testers need them.
 - [ ] Colors, symbols, lines, axis titles with Greek letters and superscripts, legend and notes.
 - [ ] Click a point to find its row, and select a row to find its point.
 - [ ] Zoom, pan, read values and select a region.
@@ -266,7 +267,7 @@ Later screens are designed at the start of their own phase.
 - [ ] Build installers for all three systems, with a short guide and example projects.
 - [ ] Check that opening a damaged or hostile project is safe.
 
-**Done when:** an 85 mm figure at 600 dpi is exactly 2,008 px wide, and your OriginPro example is remade well enough to put in a paper.
+**Done when:** an 85 mm figure at 600 dpi is exactly 2,008 px wide, and the upper six panels of the gravitational-wave figure are remade well enough to put in a paper.
 
 ### Release 0.1: public preview
 
@@ -471,4 +472,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Finish Phase 0: add the private GitHub copy and Electron, then run the window, large-file and scatter tests. You collect the four datasets and the OriginPro example figure. After that, design the Worksheet.
+Phase 0 is waiting only for the window test on Mac and Linux. Phase 1 can start now: design the Worksheet first, using the real data in `fixtures/real/`.
