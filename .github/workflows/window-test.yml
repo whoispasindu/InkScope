@@ -55,5 +55,5 @@ jobs:
           chmod +x app/release/*.AppImage
           file=$(realpath app/release/*.AppImage)
           cd "$RUNNER_TEMP" && "$file" --appimage-extract > /dev/null
-          exe=$(grep -l -a 'Electron' squashfs-root/inkscope squashfs-root/InkScope 2>/dev/null | head -1)
+          for exe in squashfs-root/inkscope squashfs-root/InkScope; do if [ -f "$exe" ]; then break; fi; done
           xvfb-run -a uv run --no-project python "$GITHUB_WORKSPACE/spikes/check_app.py" "$PWD/$exe"
