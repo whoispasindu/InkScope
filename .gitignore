@@ -1,7 +1,7 @@
 # Dependencies and build output
 node_modules/
 /app/dist/
-/app/src-tauri/target/
+/app/release/
 /engine/build/
 /engine/dist/
 .venv/
