@@ -34,7 +34,7 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | Phase | What you can do at the end | Size | Status |
 | --- | --- | --- | --- |
 | 0. Get ready | Know that the risky tools work | S | In progress |
-| 1. UI design | Click through the worksheet and graph screens before they are coded | M | Not started |
+| 1. UI design | Click through the worksheet and graph screens before they are coded | M | In progress |
 | 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Not started |
 | 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Not started |
 | 4. Graphs | Make and style the common scientific graphs | L | Not started |
@@ -208,11 +208,12 @@ Finish one phase before starting the next. A phase is done only when its **Done 
 
 ### Phase 1. UI design
 
-Clickable HTML pages in a new `design/` folder, based on the prototype. No app code.
+Clickable designs made as Claude artifacts, based on the prototype. No app code. Links and decisions are in [design/README.md](design/README.md).
 
-- [ ] List what to keep, change or remove on each existing screen.
+- [ ] List what to keep, change or remove on each existing screen. The Worksheet list is done.
 - [ ] Set the shared style: fonts, colors, spacing, buttons, tables and focus outline.
-- [ ] Design the **Worksheet** first and approve its look.
+- [x] Design the **Worksheet** first.
+- [ ] Approve the look of the Worksheet and the shared style.
 - [ ] Design the **Graph** screen and its settings panel to match.
 - [ ] Design what the prototype lacks: start screen, CSV and Excel import, large-file progress, choosing a graph type, multi-panel page, export, and empty and error states.
 - [ ] Check at 1440, 1024, 900 and 680 px wide, and at 125%, 150% and 200% scaling.
@@ -240,7 +241,7 @@ Later screens are designed at the start of their own phase.
 - [ ] Several sheets per project, with column names, units, comments and X, Y or error roles.
 - [ ] Edit, copy, paste to and from Excel, fill, undo, redo, and full keyboard use.
 - [ ] Sort, filter and column formulas. Refuse circular formulas.
-- [ ] Statistics for the selected cells.
+- [ ] Statistics for the selected cells. Never average columns with different units.
 - [ ] Smooth scrolling through millions of rows.
 
 **Done when:** you can do your normal data preparation without opening Excel. Selecting B1–B3 of the tensile example shows a mean of 32.
@@ -472,4 +473,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phase 0 is waiting only for the window test on Mac and Linux. Phase 1 can start now: design the Worksheet first, using the real data in `fixtures/real/`.
+Phase 0 is waiting only for the window test on Mac and Linux. In Phase 1, the Worksheet design is ready for approval. The Graph screen comes next.
