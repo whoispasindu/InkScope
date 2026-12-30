@@ -20,7 +20,7 @@ There are no dates here, because there is nothing yet to base them on. Write dow
 
 | Phase | What you can do at the end | Size | Status |
 | --- | --- | --- | --- |
-| 0. Get ready | Know that every risky tool works on this PC | S | Not started |
+| 0. Get ready | Know that every risky tool works on this PC | S | In progress |
 | 1. UI design | Click through the main screens, adjusted for Windows, before coding them | M | Not started |
 | 2. Correct numbers | Turn a CSV into a checked mean and a figure | S | Not started |
 | 3. Linked paper | See that number and figure inside a real LaTeX paper | S | Not started |
@@ -51,8 +51,8 @@ It is one letter away from **Inkscape**, the well-known open-source drawing prog
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Window | Tauri 2 (Rust) | Rust and Tauri run on all three systems. One codebase for Windows, Mac and Linux. Uses the system's web view, so the app stays small. |
-| Interface | React, TypeScript, Vite | The prototype redraws the whole page from global variables and assumes 11 rows and 3 series. Reuse its look, not its code. |
+| Desktop window | Tauri 2 (Rust) | Rust and Tauri run on all three systems. One codebase for Windows, Mac and Linux. Uses the system's web view, so the app stays small. |
+| Screens inside the window | React, TypeScript, Vite | The prototype redraws the whole page from global variables and assumes 11 rows and 3 series. Reuse its look, not its code. |
 | Worksheet | TanStack Table and Virtual | Draws only the rows on screen, so long tables stay smooth. |
 | Graph on screen | uPlot | Small and fast. Uses normal canvas drawing, not WebGL, which can be slow on Linux. |
 | Graph in the paper | Matplotlib | Publication-quality PDF, SVG and PNG. |
@@ -70,7 +70,7 @@ It is one letter away from **Inkscape**, the well-known open-source drawing prog
 
 ### Speed
 
-These are goals taken from the PRD, not measurements. Phase 0 takes the first real ones.
+These are goals taken from the PRD. The first measurements are in [spikes/README.md](spikes/README.md).
 
 | Action | Goal |
 | --- | --- |
@@ -164,7 +164,7 @@ Approving writes a complete new folder in `history/`, then switches `project.jso
 | Rust | Installed with the GNU toolchain. Tauri on Windows needs Microsoft's. |
 | Microsoft C++ Build Tools | **Missing.** [Required by Tauri](https://v2.tauri.app/guides/prerequisites/). |
 | Tectonic | **Missing.** Windows builds are published. |
-| Git repository for this project | **Missing.** Nothing is backed up yet. |
+| Git repository for this project | Created on this PC. **No online backup yet.** |
 
 ## 5. The phases
 
@@ -172,11 +172,13 @@ Finish one phase before starting the next. A phase is done only when its **Done 
 
 ### Phase 0. Get ready
 
-- [ ] Create a Git repository with a private remote. Commit the existing files unchanged.
+- [x] Create a Git repository. Commit the existing files unchanged, in `reference/`.
+- [ ] Add a private online copy on GitHub.
 - [ ] Install the C++ Build Tools. Pin the Microsoft Rust toolchain inside this project only, so your other Rust projects are unaffected.
-- [ ] Add `engine/` (Python), `app/` (React and Tauri) and `fixtures/`. Leave `reference/Lattice_UI/` as the design reference.
+- [x] Add `engine/` (Python), `app/` (React) and `fixtures/`. Leave `reference/Lattice_UI/` as the design reference.
 - [ ] Write down one correction you have really made to a paper: steps, time and mistakes. This is your comparison later.
-- [ ] Run five small throwaway tests:
+- [ ] Add Tauri to `app/`.
+- [ ] Run five small throwaway tests. Results are in [spikes/README.md](spikes/README.md). **Figure passed. Python worker and speed passed so far. Window and offline LaTeX have not run.**
 
 | Test | Passes when | If it fails |
 | --- | --- | --- |
@@ -443,4 +445,4 @@ Screen checks are met only as far as their phase describes.
 
 ## 10. Next step
 
-Start Phase 0: create the Git repository, install the C++ Build Tools, then run the five tests. After that, start Phase 1 with the Worksheet design.
+Finish Phase 0: install the C++ Build Tools and Tectonic, run the last two tests, and add the private GitHub copy. After that, start Phase 1 with the Worksheet design.
