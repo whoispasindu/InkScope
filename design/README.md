@@ -6,8 +6,11 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | --- | --- | --- |
 | Worksheet | [InkScope Worksheet design](https://claude.ai/artifact/RrvuUbbkFwxybdAEE5XT4w) | Approved, 31 December 2026 |
 | Graph | Same artifact, the frame called Graph | Approved, 31 December 2026 |
-| Start | Same artifact, the frame called Start | Waiting for approval |
-| Import | Same artifact, the frame called Import | Waiting for approval |
+| Start | Same artifact, the frame called Start | Approved, 31 December 2026 |
+| Import | Same artifact, the frame called Import | Approved, 31 December 2026 |
+| New graph | Same artifact, the frame called New graph | Waiting for approval |
+| Page with several graphs | Same artifact, the frame called Page | Waiting for approval |
+| Export | Same artifact, the frame called Export | Waiting for approval |
 
 The link is private to the owner until they share it.
 
@@ -66,6 +69,25 @@ The original design has no such screens, so these follow the approved style.
 
 The Import page really reads lines from the files in `fixtures/real/`. Only the progress is acted out. The 1.86 GB file is the one from our speed test.
 
+## New graph, Page and Export: new screens
+
+| Screen | Decision |
+| --- | --- |
+| **New graph** | Six types, the ones planned for Phase 4: line, scatter, line and symbol, column, histogram, stacked curves. Each small picture is drawn from the chosen table. |
+| **New graph** | One type is suggested for each table. A type that cannot work is dimmed and says why. |
+| **New graph** | It warns about lines through unordered X values, too many symbols, and columns with different units on one axis. Each warning has a one-click fix. |
+| **New graph** | It always says how many rows are left out because of missing values |
+| **New graph** | Stacked curves say how far each curve is moved up, and the axis title says so too |
+| **Page** | Six layouts, up to six panels. Click an empty panel to add a graph, or drag one panel onto another to swap them. |
+| **Page** | Changes to a panel stay on the page and never change the graph itself |
+| **Page** | Axes line up by default. Two panels, one above the other, can share an X axis if their X titles are the same. |
+| **Page** | Font, text size, panel letters and colors can be saved as a style and used again |
+| **Page** | It checks for names that touch, legends over data, small text, little space, empty panels and pages that are too high |
+| **Export** | PDF, SVG, PNG and TIFF, several figures and types at once. An 85 mm figure at 600 dpi is exactly 2,008 pixels wide. |
+| **Export** | A new width gives the data more or less space. Text keeps its size in points. |
+| **Export** | The figure can be seen in real size, in gray, and as a person who does not see green well sees it |
+| **Export** | An old file is never replaced without asking. "Keep both" is the main choice. If the folder is missing, nothing is saved and the app says so. |
+
 ## Shared style
 
 | Part | Choice |
@@ -94,4 +116,4 @@ The Import page really reads lines from the files in `fixtures/real/`. Only the 
 
 ## Not in this design yet
 
-Export and New graph show a message. They are the next screens to design. The normal file and folder windows of the computer are not drawn. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. The Worksheet always shows the same rubber data, whatever is imported. Histogram and stacked curves are planned for Phase 4 but not drawn here. In the Worksheet, every graph button opens the same Graph page, and links back to the Worksheet always open NR60, because the two pages do not share data. The sample uses the first three samples of each material from `fixtures/real/materials/`.
+Nothing is really saved by the Export page, and its preview is drawn by the design, not by Matplotlib. "Create graph" opens the Graph page with its own sample graphs, not the new one. Pages do not share data, so changes on the Page screen do not appear on the Export screen. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. The Worksheet always shows the same rubber data, whatever is imported. In the Worksheet, every graph button opens the same Graph page, and links back to the Worksheet always open NR60, because the two pages do not share data. The sample uses the first three samples of each material from `fixtures/real/materials/`.
