@@ -196,7 +196,7 @@ Finish one phase before starting the next. A phase is done only when its **Done 
 - [x] Add Electron to `app/`.
 - [x] Collect one real, shareable dataset from each of the four fields. They are in [fixtures/real](fixtures/real/README.md).
 - [x] Choose one published figure to remake at Release 0.1: the upper six panels of the first gravitational-wave figure.
-- [ ] Run the remaining tests:
+- [x] Run the remaining tests:
 
 | Test | Passes when | If it fails |
 | --- | --- | --- |
@@ -477,4 +477,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phase 0 is waiting only for the window test on Linux. Windows and Mac passed. In Phase 1, the Worksheet design and shared style are approved. The Graph screen is approved too. The start and import screens are approved. The last three screens, for choosing a graph type, a page with several graphs and export, now have the detail of the original design and are waiting for approval.
+Phase 0 is finished. The window test passed on Windows, Mac and Linux. In Phase 1, the Worksheet design and shared style are approved. The Graph screen is approved too. The start and import screens are approved. The last three screens, for choosing a graph type, a page with several graphs and export, now have the detail of the original design and are waiting for approval.

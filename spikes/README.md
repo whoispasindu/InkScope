@@ -8,7 +8,7 @@ Small tests, not app code. Measured on 31 December 2026 on the development PC: W
 | Python worker | Answers correctly, and stops when its parent is killed during a job | Pass |
 | Window on Windows | The installed app reaches Python. Nothing keeps running after it closes or is killed. | Pass |
 | Window on Mac | Same result. First launch 1.6 s, then 0.4 s, on a GitHub machine. | Pass |
-| Window on Linux | The first run stopped on a mistake in the test script, before the app opened. The script is fixed and the test is running again. | Not finished |
+| Window on Linux | Same result, with the unpacked app on Ubuntu. First launch 1.1 s, then 0.5 s, on a GitHub machine. | Pass |
 | Start-up | 8.3 s for the first launch after installing, then 0.4 s | **First launch misses the 4 s goal** |
 | 117 MB CSV, first 1,000 rows | 0.6 s | Pass |
 | 50 million rows, 4 columns (1.86 GB CSV) | Imports in 9 s with 1.65 GB of memory. Using it takes 0.69 GB. | Pass for 4 columns |
@@ -28,7 +28,7 @@ Memory for the large file is Python only. The window needs its own memory on top
 - **Large graphs:** save the lowest and highest value of every 1,024 rows when a file is imported. Drawing from all rows instead takes 0.9 s and 2.5 GB. A single high value in 50 million rows stayed visible in every view.
 - **Large imports:** the import is close to the 2 GB goal with only 4 columns. Test a file with many columns in Phase 2.
 - **Scatter graphs:** write all the dots into one image in memory, then draw it once. The working code is in `app/spikes/scatter.html`.
-- **First launch:** the cause of the slow first launch is not known. A virus scan of the new files is one possibility. Test it again on a second PC before Release 0.1.
+- **First launch:** the cause of the slow first launch is not known. A virus scan of the new files is one possibility. On a GitHub Windows machine the first launch took only 0.9 s. Test it again on a second PC before Release 0.1.
 - **App size:** the Windows installer is 189 MB, and the installed app is 602 MB. Polars is 156 MB of the 246 MB Python part. Reduce this before release.
 
 ## Run them again
