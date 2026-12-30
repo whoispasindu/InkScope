@@ -60,7 +60,7 @@ S, M and L compare the phases with each other. There are no dates yet. Record th
 | Desktop window | Electron, electron-builder | The same engine on all three systems |
 | Screens inside the window | React, TypeScript, Vite | Builds the worksheet, panels and menus |
 | Worksheet | TanStack Table and Virtual | Draws only the rows you can see |
-| Graph on screen | uPlot | Moved a 100,000-point line in 6 ms in our test |
+| Graph on screen | uPlot, with our own drawing for separate points | 100,000 points redraw in 6 ms as a line and 28 ms as dots in our tests |
 | Final figure | Matplotlib | Publication-quality PDF, SVG, PNG and TIFF |
 | Data and maths | Python 3.13, NumPy, Polars, SciPy, statsmodels | Trusted scientific methods running in compiled code |
 | Data storage | Parquet for tables, JSON for settings | Fast for very large files; other programs can read both |
@@ -95,7 +95,7 @@ First measurements are in [spikes/README.md](spikes/README.md).
 | Open the app to a usable screen | Within 4 seconds |
 | Show the first 1,000 rows of a 100 MB CSV | Within 3 seconds |
 | Zoom or move a graph of any size | Within 150 ms |
-| Work with 50 million rows | No freezing, under 2 GB of memory; not tested yet |
+| Work with 50 million rows | No freezing, under 2 GB of memory; 4 columns passed; many columns not tested yet |
 | Recompile a 10-page paper | Within 5 seconds |
 
 How we get there:
@@ -192,8 +192,8 @@ Finish one phase before starting the next. A phase is done only when its **Done 
 - [x] Create a Git repository. Keep the original files unchanged in `reference/`.
 - [x] Add `engine/` (Python), `app/` (React) and `fixtures/`.
 - [x] Test figure size, Python packaging and first speed. Results are in [spikes/README.md](spikes/README.md).
-- [ ] Add a private online copy on GitHub.
-- [ ] Add Electron to `app/`.
+- [x] Add a private online copy on GitHub.
+- [x] Add Electron to `app/`.
 - [ ] Collect one real, shareable dataset from each of the four fields.
 - [ ] Collect one figure you would normally make in OriginPro. We will remake it at Release 0.1.
 - [ ] Run the remaining tests:
@@ -202,7 +202,7 @@ Finish one phase before starting the next. A phase is done only when its **Done 
 | --- | --- | --- |
 | Window | An installed Electron app starts Python, gets an answer, and leaves nothing running after it closes, on Windows, Mac and Linux | Fix this first; everything needs it |
 | Large file | 50 million rows convert and open within the memory goal | Lower the promised size, or try DuckDB |
-| Scatter graph | 100,000 separate points zoom within 150 ms. uPlot is fast with lines, but [one benchmark](https://apexcharts.com/blog/javascript-chart-library-benchmark/) found it slow with points. | Draw points with our own canvas code |
+| Scatter graph | 100,000 separate points zoom within 150 ms. uPlot is fast with lines, but [one benchmark](https://apexcharts.com/blog/javascript-chart-library-benchmark/) found it slow with points. | **Used:** our own drawing takes 28 ms; uPlot's took 153 ms |
 
 **Done when:** every test has a written pass or a chosen fallback.
 
@@ -225,7 +225,8 @@ Later screens are designed at the start of their own phase.
 
 - [ ] Import CSV and text: separator, decimal comma, encoding, header and units, with a preview.
 - [ ] Import Excel: choose the sheet and range. Never run macros. Warn about formulas with no saved value.
-- [ ] Convert to Parquet in pieces. Give every row a permanent ID.
+- [ ] Convert to Parquet in pieces. Give every row a permanent ID. Test a large file with many columns.
+- [ ] Save the lowest and highest value of every 1,024 rows for fast graphs.
 - [ ] List rejected cells with row and reason. Treat blanks as missing, never zero.
 - [ ] Create, save, reopen and restore projects.
 - [ ] Stop the program at different points while saving, and check the result.
@@ -273,7 +274,7 @@ Before release:
 
 - [ ] Check the name. **InkScope is one letter from Inkscape**, a well-known open-source drawing program. Search apps, trademarks and domains, and consider legal advice. Changing the name after people know it is much harder.
 - [ ] Choose the licence, and check the licences of everything we include.
-- [ ] Test on clean Windows, Mac and Linux computers.
+- [ ] Test on clean Windows, Mac and Linux computers. Find out why the first launch took 8 seconds, and reduce the app size.
 - [ ] Decide on signed installers.
 - [ ] Say clearly what it cannot do yet.
 
@@ -416,10 +417,10 @@ Choose from this list after 1.0, using what real users ask for.
 | Need | Status |
 | --- | --- |
 | Node, pnpm, Git, GitHub CLI, uv, Python 3.13 | Installed |
-| Electron | Not added yet; installs inside the project |
+| Electron | Installed inside the project |
 | Microsoft C++ Build Tools, Rust | No longer needed |
 | Tectonic | Needed only in Phase 10 |
-| Online backup | **Missing.** The work is only on this PC. |
+| Online backup | Private GitHub repository, [whoispasindu/InkScope](https://github.com/whoispasindu/InkScope) |
 
 ## 8. Where the original plan went
 

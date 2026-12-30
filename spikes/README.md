@@ -1,29 +1,34 @@
 # Phase 0 test results
 
-Small throwaway tests, not app code. Measured on 31 December 2026 on the development PC: Windows 11, Intel i5-13420H, 24 GB RAM.
+Small tests, not app code. Measured on 31 December 2026 on the development PC: Windows 11, Intel i5-13420H, 24 GB RAM.
 
 | Test | Result | Status |
 | --- | --- | --- |
 | Figure | 85 mm gives 2,008 px at 600 dpi and an 85.000 mm PDF | Pass |
-| Python worker | Answers correctly, and stops when its parent is killed during a job | Pass, except closing with a real Electron window |
-| Speed: Python start | 0.93 s the first time, then 0.08 s | Pass so far |
-| Speed: 117 MB CSV, first 1,000 rows | 0.6 s | Pass |
-| Speed: 1 million rows, 10 columns | 0.7 s, 361 MB peak in Python only | Pass so far |
-| Speed: 100,000-point line on screen | 6 ms at the 95th percentile, in the Claude browser pane | Pass so far |
-| Speed: 100,000-point paper figure | 79 ms PNG, 56 ms PDF | Good |
-| Window | Electron is not added yet | Not run |
-| Large file: 50 million rows | | Not run |
-| Scatter: 100,000 separate points | | Not run |
+| Python worker | Answers correctly, and stops when its parent is killed during a job | Pass |
+| Window on Windows | The installed app reaches Python. Nothing keeps running after it closes or is killed. | Pass |
+| Window on Mac and Linux | The test is waiting for a free GitHub machine | Not run yet |
+| Start-up | 8.3 s for the first launch after installing, then 0.4 s | **First launch misses the 4 s goal** |
+| 117 MB CSV, first 1,000 rows | 0.6 s | Pass |
+| 50 million rows, 4 columns (1.86 GB CSV) | Imports in 9 s with 1.65 GB of memory. Using it takes 0.69 GB. | Pass for 4 columns |
+| Graph of 50 million rows | 4 ms to prepare the whole graph, 19 ms for a close view | Pass, drawing not included |
+| 100,000-point line on screen | 6 ms at the 95th percentile, in the Claude browser pane | Pass |
+| 100,000 separate points on screen | 28 ms with our own drawing; 153 ms with uPlot's | Pass with our own drawing |
+| 100,000-point paper figure | 79 ms PNG, 56 ms PDF | Good |
 | Offline LaTeX | Moved to Phase 10 | Not run |
 
-"So far" means the same check must be repeated in the installed app, where the window and interface add time and memory. The first Python start was not measured after a restart of the PC, so a true cold start may be slower.
+Memory for the large file is Python only. The window needs its own memory on top.
 
 ## What we learned
 
-- Asking Matplotlib for 85 mm at 600 dpi gives 2,007 px, because it rounds down. Work out the pixel width first, then the size in inches.
-- The first figure takes about 0.8 s because Matplotlib has to load. Load it in the background after the window opens.
-- Read the worker's input on its own thread. When the app disappears, the input closes and the worker stops, even during a long job. This does not rely on Windows-only features.
-- The packaged worker is 246 MB before compression. Reduce it before release.
+- **Figure size:** asking Matplotlib for 85 mm at 600 dpi gives 2,007 px, because it rounds down. Work out the pixel width first, then the size in inches.
+- **First figure:** Matplotlib takes about 0.8 s to load. Load it in the background after the window opens.
+- **Stopping Python:** read the worker's input on its own thread. When the app disappears, the input closes and the worker stops, even during a long job.
+- **Large graphs:** save the lowest and highest value of every 1,024 rows when a file is imported. Drawing from all rows instead takes 0.9 s and 2.5 GB. A single high value in 50 million rows stayed visible in every view.
+- **Large imports:** the import is close to the 2 GB goal with only 4 columns. Test a file with many columns in Phase 2.
+- **Scatter graphs:** write all the dots into one image in memory, then draw it once. The working code is in `app/spikes/scatter.html`.
+- **First launch:** the cause of the slow first launch is not known. A virus scan of the new files is one possibility. Test it again on a second PC before Release 0.1.
+- **App size:** the Windows installer is 189 MB, and the installed app is 602 MB. Polars is 156 MB of the 246 MB Python part. Reduce this before release.
 
 ## Run them again
 
@@ -32,13 +37,23 @@ From the project folder:
 ```powershell
 engine/.venv/Scripts/python.exe spikes/figure.py tmp/figure
 engine/.venv/Scripts/python.exe spikes/speed_data.py
+engine/.venv/Scripts/python.exe spikes/large_file.py
+```
+
+`large_file.py` needs about 4 GB of free disk space for a minute and deletes its files afterwards.
+
+Pack the Python worker in Git Bash with `bash engine/package.sh`, then test it:
+
+```powershell
 engine/.venv/Scripts/python.exe spikes/check_worker.py
 ```
 
-`check_worker.py` needs the packaged worker first:
+From `app/`:
 
-```powershell
-engine/.venv/Scripts/python.exe -m PyInstaller --noconfirm --onedir --console --name inkscope-worker --distpath engine/dist --workpath engine/build --specpath engine/build --hidden-import matplotlib.backends.backend_pdf --hidden-import matplotlib.backends.backend_svg --exclude-module tkinter spikes/worker.py
-```
+| Command | What it does |
+| --- | --- |
+| `pnpm start` | Opens the app |
+| `pnpm run package` | Builds the installer in `app/release/` |
+| `pnpm exec electron spikes/scatter.cjs` | Measures the scatter graph |
 
-For the graph, run `pnpm dev` in `app/` and open `/spikes/uplot.html`.
+`spikes/check_app.py` tests an installed app. GitHub runs it on Windows, Mac and Linux through `.github/workflows/window-test.yml`. For the line graph, run `pnpm dev` in `app/` and open `/spikes/uplot.html`.
