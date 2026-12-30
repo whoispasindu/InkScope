@@ -140,14 +140,14 @@ The five screens in `reference/Lattice_UI/` are already designed, but in a Mac s
 | Mac-style design now | InkScope on Windows |
 | --- | --- |
 | Red, yellow and green buttons at top left | Normal Windows title bar with buttons at top right |
-| Menu bar across the top of the screen | Menu inside the app window |
+| Menu bar across the top of the screen | Menu inside the window's title bar |
 | Window floating on a painted wallpaper | A normal window that fills its frame |
-| Apple fonts first | Segoe UI Variable, with Cascadia Mono or Roboto Mono for code |
+| Apple fonts first | Inter, included with the app, with Roboto Mono for code |
 | Mac symbols such as ⌘ K | Ctrl+K, Ctrl+Z, Ctrl+Y and F1 |
-| Large rounded corners and strong blur | Smaller corners, mostly solid panels |
+| Window with large rounded corners and strong blur | Normal window corners and solid colors, including the lavender project list |
 | Thin 8 px scrollbars | Scrollbars that are easy to see and grab |
 
-Use each system's own title bar. There is one design; only the title bar, menu position, interface font and shortcut labels change.
+Use each system's own window buttons. There is one design; only the window buttons, menu position and shortcut labels change.
 
 ### Project folder
 
