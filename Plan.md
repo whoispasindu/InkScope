@@ -215,8 +215,10 @@ Clickable designs made as Claude artifacts, based on the prototype. No app code.
 - [x] Design the **Worksheet** first.
 - [x] Approve the look of the Worksheet and the shared style.
 - [x] Design the **Graph** screen and its settings panel to match.
-- [ ] Approve the Graph screen.
-- [ ] Design what the prototype lacks: start screen, CSV and Excel import, large-file progress, choosing a graph type, multi-panel page, export, and empty and error states.
+- [x] Approve the Graph screen (31 December 2026).
+- [x] Design the start screen, CSV and Excel import, and large-file progress, with their empty and error states.
+- [ ] Approve the start and import screens.
+- [ ] Design choosing a graph type, the multi-panel page and export, with their empty and error states.
 - [ ] Check at 1440, 1024, 900 and 680 px wide, and at 125%, 150% and 200% scaling.
 
 Later screens are designed at the start of their own phase.
@@ -474,4 +476,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phase 0 is waiting only for the window test on Mac and Linux. In Phase 1, the Worksheet design and shared style are approved. The Graph screen is designed and waiting for approval.
+Phase 0 is waiting only for the window test on Mac and Linux. In Phase 1, the Worksheet design and shared style are approved. The Graph screen is approved too. The start and import screens are designed and waiting for approval.

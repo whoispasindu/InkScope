@@ -5,7 +5,9 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Screen | Design | Status |
 | --- | --- | --- |
 | Worksheet | [InkScope Worksheet design](https://claude.ai/artifact/RrvuUbbkFwxybdAEE5XT4w) | Approved, 31 December 2026 |
-| Graph | Same artifact, the frame called Graph | Waiting for approval |
+| Graph | Same artifact, the frame called Graph | Approved, 31 December 2026 |
+| Start | Same artifact, the frame called Start | Waiting for approval |
+| Import | Same artifact, the frame called Import | Waiting for approval |
 
 The link is private to the owner until they share it.
 
@@ -44,6 +46,26 @@ The second version follows the original closely. The first one was too plain.
 
 The three sample graphs use the same rubber data: mean stress of five materials, largest stress of each, and every measured point of NR60. Means and SDs were checked against NumPy.
 
+## Start and Import: new screens
+
+The original design has no such screens, so these follow the approved style.
+
+| Screen | Decision |
+| --- | --- |
+| **Start** | Import data, New project and Open project on the left. Recent projects and four example projects, one from each field, on the right. |
+| **Start** | Removing a project from the list never deletes its folder, and can be undone. A project whose folder is gone stays in the list with "Find folder". |
+| **Start** | An empty list invites the user to import data or try an example |
+| **Start** | A bad project name is explained while typing, including names Windows does not allow |
+| **Import** | Files on the left, the result in the middle, settings on the right. Several files can be imported at once. |
+| **Import** | InkScope detects the separator, decimal mark, names, units and first data row. Every change shows its real result at once. |
+| **Import** | The preview looks like the Worksheet. "Original text" shows the file itself, with the names, units and skipped rows marked. |
+| **Import** | Cells that are not numbers are red. The user can treat them as missing or make the column text. Otherwise they stay empty and are listed after the import. |
+| **Import** | Excel files show their sheets with checkboxes, and a cell range. Macros never run. |
+| **Import** | For very large files, the app asks whether to copy the file or link to it |
+| **Import** | Progress shows rows and time left. Cancel adds nothing to the project. |
+
+The Import page really reads lines from the files in `fixtures/real/`. Only the progress is acted out. The 1.86 GB file is the one from our speed test.
+
 ## Shared style
 
 | Part | Choice |
@@ -72,4 +94,4 @@ The three sample graphs use the same rubber data: mean stress of five materials,
 
 ## Not in this design yet
 
-Import, Export and New graph show a message. They are the next screens to design. Histogram and stacked curves are planned for Phase 4 but not drawn here. In the Worksheet, every graph button opens the same Graph page, and links back to the Worksheet always open NR60, because the two pages do not share data. The sample uses the first three samples of each material from `fixtures/real/materials/`.
+Export and New graph show a message. They are the next screens to design. The normal file and folder windows of the computer are not drawn. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. The Worksheet always shows the same rubber data, whatever is imported. Histogram and stacked curves are planned for Phase 4 but not drawn here. In the Worksheet, every graph button opens the same Graph page, and links back to the Worksheet always open NR60, because the two pages do not share data. The sample uses the first three samples of each material from `fixtures/real/materials/`.
