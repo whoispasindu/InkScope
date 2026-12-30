@@ -1,26 +1,30 @@
 {
   "name": "inkscope",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "uplot": "^1.6.32"
+    "start": "pnpm build && electron .",
+    "package": "pnpm build && electron-builder"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "oxlint": "^1.98.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "~7.1.2",
+    "uplot": "^1.6.32",
     "vite": "^8.4.5"
-  }
+  },
+  "description": "A private research app for data, graphs and papers.",
+  "author": "InkScope contributors",
+  "main": "electron/main.js"
 }

@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><title>Scatter speed test</title>
+<link rel="stylesheet" href="../node_modules/uplot/dist/uPlot.min.css"><div id="plot"></div>
+<script src="../node_modules/uplot/dist/uPlot.iife.min.js"></script>
+<script>
+function points(n) {
+  let seed = 1; const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const x = new Float64Array(n), y = new Float64Array(n)
+  for (let i = 0; i < n; i++) { x[i] = i; y[i] = next() * 100 }
+  return [x, y]
+}
+// Our own drawing: put every dot into one image in memory, then draw that image once.
+// Each pixel keeps the strongest dot edge that touches it, so dots stay smooth and no point is skipped.
+function dotMask(r) {
+  const size = Math.ceil(r * 2) + 2, d = new OffscreenCanvas(size, size).getContext('2d')
+  d.arc(size / 2, size / 2, r, 0, 7); d.fill()
+  return { size, alpha: d.getImageData(0, 0, size, size).data.filter((_, i) => i % 4 === 3) }
+}
+function drawDots(u) {
+  const { left, top, width, height } = u.bbox, { size, alpha } = dotMask(2.5 * devicePixelRatio)
+  const layer = new OffscreenCanvas(width, height), l = layer.getContext('2d'), image = l.createImageData(width, height), out = image.data
+  new Uint32Array(out.buffer).fill(0x00ff7a08) // #087aff, fully transparent
+  const [xs, ys] = u.data, { min: x0, max: x1 } = u.scales.x, { min: y0, max: y1 } = u.scales.y; let stamped = 0
+  for (let i = 0; i < xs.length; i++) {
+    if (xs[i] < x0 || xs[i] > x1 || ys[i] < y0 || ys[i] > y1) continue
+    const px = Math.round((xs[i] - x0) / (x1 - x0) * width - size / 2), py = Math.round((1 - (ys[i] - y0) / (y1 - y0)) * height - size / 2)
+    stamped++
+    for (let r = 0; r < size; r++) {
+      if (py + r < 0 || py + r >= height) continue
+      for (let c = 0; c < size; c++) {
+        if (px + c < 0 || px + c >= width) continue
+        const k = ((py + r) * width + px + c) * 4 + 3, v = alpha[r * size + c]
+        if (v > out[k]) out[k] = v
+      }
+    }
+  }
+  l.putImageData(image, 0, 0); u.ctx.drawImage(layer, left, top); window.stamped = stamped
+}
+async function measure(own, n, moves) {
+  const box = document.querySelector('#plot'); box.replaceChildren()
+  const series = own ? { paths: () => null, points: { show: false } } : { paths: () => null, points: { show: true, size: 5, fill: '#087aff', stroke: '#087aff', width: 0 } }
+  const u = new uPlot({ width: 1000, height: 600, scales: { x: { time: false }, y: { range: [0, 100] } }, series: [{}, series], hooks: own ? { draw: [drawDots] } : {} }, points(n), box)
+  const frame = () => new Promise(requestAnimationFrame)
+  await frame(); await frame()
+  const times = []
+  for (let i = 0; i < moves; i++) {
+    const start = performance.now()
+    u.setScale('x', { min: i * n / 1000, max: n * 0.9 + i * n / 1000 })
+    // The frame after next cannot start until this drawing has been handed over.
+    await frame(); await frame()
+    times.push(performance.now() - start)
+  }
+  times.sort((a, b) => a - b)
+  return { points: n, medianMs: Math.round(times[moves >> 1]), p95Ms: Math.round(times[Math.floor(moves * 0.95)]), slowestMs: Math.round(times.at(-1)), ...(own && { stamped: window.stamped }) }
+}
+async function runAll() {
+  return { screenScale: devicePixelRatio, uPlot20k: await measure(false, 20_000, 30), uPlot100k: await measure(false, 100_000, 30), own20k: await measure(true, 20_000, 60), own100k: await measure(true, 100_000, 60), emptyGraph: await measure(true, 10, 30) }
+}
+</script>

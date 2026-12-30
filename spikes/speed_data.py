@@ -37,14 +37,15 @@ def case(name, path):
         d.select(pl.all().mean())
     print(f"{name:5} {d.height:>9,} rows x {d.width}   {time.perf_counter()-t:.2f} s   peak {peak_mb():.0f} MB")
 
-if len(sys.argv) > 1:
-    case(*sys.argv[1:])
-else:
-    import numpy as np, polars as pl
-    with tempfile.TemporaryDirectory() as tmp:
-        p = Path(tmp) / "big.csv"
-        rng = np.random.default_rng(0)
-        pl.DataFrame({f"c{i}": rng.normal(size=1_000_000) * 1000 for i in range(10)}).write_csv(p, float_precision=6)
-        print(f"file {p.stat().st_size/1e6:.0f} MB")
-        for name in ("first", "first", "first", "all", "all", "figure"):
-            subprocess.run([sys.executable, __file__, name, str(p)], check=True)
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        case(*sys.argv[1:])
+    else:
+        import numpy as np, polars as pl
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "big.csv"
+            rng = np.random.default_rng(0)
+            pl.DataFrame({f"c{i}": rng.normal(size=1_000_000) * 1000 for i in range(10)}).write_csv(p, float_precision=6)
+            print(f"file {p.stat().st_size/1e6:.0f} MB")
+            for name in ("first", "first", "first", "all", "all", "figure"):
+                subprocess.run([sys.executable, __file__, name, str(p)], check=True)

@@ -1,0 +1,21 @@
+appId: io.github.whoispasindu.inkscope
+productName: InkScope
+directories:
+  output: release
+files:
+  - dist
+  - electron
+  - '!node_modules'
+extraResources:
+  - from: ../engine/dist/inkscope-worker
+    to: inkscope-worker
+win:
+  target: nsis
+nsis:
+  createDesktopShortcut: false
+mac:
+  target: dmg
+linux:
+  target: AppImage
+  category: Science
+publish: null

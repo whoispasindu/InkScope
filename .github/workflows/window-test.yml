@@ -1,0 +1,59 @@
+name: Window test
+# Phase 0: installs the packaged app on each system, then checks that it reaches Python and closes cleanly.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/window-test.yml]
+permissions:
+  contents: read
+jobs:
+  window:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.15.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: bash engine/package.sh
+      - run: pnpm install --frozen-lockfile
+        working-directory: app
+      - run: pnpm run package
+        working-directory: app
+      - name: Install and test on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\InkScope"
+          $setup = Get-ChildItem app/release -Filter 'InkScope Setup*.exe'
+          Start-Process $setup.FullName -ArgumentList '/S', "/D=$dir" -Wait
+          uv run --no-project python spikes/check_app.py "$dir\InkScope.exe"
+      - name: Install and test on Mac
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/inkscope app/release/*.dmg
+          cp -R /tmp/inkscope/InkScope.app "$RUNNER_TEMP/"
+          uv run --no-project python spikes/check_app.py "$RUNNER_TEMP/InkScope.app/Contents/MacOS/InkScope"
+      - name: Unpack and test on Linux
+        if: runner.os == 'Linux'
+        run: |
+          # Ubuntu blocks Chromium's sandbox for apps it does not know. Allow it here, so the test keeps the sandbox on.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          chmod +x app/release/*.AppImage
+          file=$(realpath app/release/*.AppImage)
+          cd "$RUNNER_TEMP" && "$file" --appimage-extract > /dev/null
+          exe=$(grep -l -a 'Electron' squashfs-root/inkscope squashfs-root/InkScope 2>/dev/null | head -1)
+          xvfb-run -a uv run --no-project python "$GITHUB_WORKSPACE/spikes/check_app.py" "$PWD/$exe"
