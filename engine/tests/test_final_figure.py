@@ -148,6 +148,32 @@ def test_unknown_curve_in_legend_is_ignored():
     assert image.width > 0
 
 
+def _ink(image: Image.Image, box: tuple[float, float, float, float], dpi: int) -> int:
+    """How many dark pixels are inside this box in mm"""
+    part = image.convert("L").crop(tuple(round(side / 25.4 * dpi) for side in box))
+    return sum(part.histogram()[:128])
+
+
+def test_a_legend_shows_its_names_and_nothing_outside_its_box():
+    legend = {
+        "box": {"left": 12.0, "top": 12.0, "width": 24.0, "height": 6.0},
+        "keys": [{"curve": "c2", "left": 13.0, "right": 20.0, "y": 15.0}],
+        "texts": [_text("Residual and much more than fits", 21.5, 16.0)],
+    }
+    image, _ = picture(_line_figure(color="#000000", line_width=0.5), _marks(legend=legend), Look(dpi=300))
+    assert _ink(image, (13, 13, 20, 17), 300) > 50  # The line
+    assert _ink(image, (21, 13, 36, 17.5), 300) > 300  # The name
+    assert _ink(image, (36.2, 12, 60, 18), 300) == 0
+
+
+def test_a_curve_stays_inside_the_axes():
+    drawn = _line_figure(color="#000000")
+    drawn.panels[0].drawing["curves"][0] |= {"x": [-5.0, 15.0], "y": [5.0, 5.0]}
+    image, _ = picture(drawn, _marks(), Look(dpi=300))
+    assert _ink(image, (10.2, 25, 74.8, 35), 300) > 1000
+    assert _ink(image, (0, 0, 9.8, 60), 300) == _ink(image, (75.2, 0, 85, 60), 300) == 0
+
+
 def test_red_curve_through_middle_paints_red_pixel():
     drawn = _line_figure(40.0, 40.0, color="#cc0000", line_width=4.0)
     marks = _marks(plot={"left": 0.0, "top": 0.0, "width": 40.0, "height": 40.0})

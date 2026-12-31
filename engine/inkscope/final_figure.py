@@ -130,7 +130,7 @@ def _build(drawn: DrawnFigure, marks: dict[str, Any], look: Look, inches: tuple[
         artist.set_transform(paper.transData)
         paper.add_artist(artist)
         if inside:
-            artist.set_clip_box(TransformedBbox(Bbox([[inside.left, inside.bottom], [inside.right, inside.top]]), paper.transData))
+            artist.set_clip_box(TransformedBbox(Bbox([[inside.left, inside.top], [inside.right, inside.bottom]]), paper.transData))
         else:
             artist.set_clip_on(False)
 
