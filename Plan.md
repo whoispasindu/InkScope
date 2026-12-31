@@ -326,13 +326,15 @@ The automatic tests check all these numbers, in the engine and in the real app. 
 
 ### Phase 7. Fitting and peaks
 
-- [ ] Design and approve the screens for this phase.
-- [ ] Fit common curves: exponential, Gaussian, Lorentzian, polynomial and power law.
-- [ ] Fit your own equation, from a fixed list of allowed functions.
-- [ ] Set starting values and limits. Show errors, residuals and a clear message when a fit fails.
-- [ ] Smooth, remove a baseline, and find and measure peaks. Always keep the raw curve.
+- [x] Design and approve the screens for this phase.
+- [x] Fit common curves: exponential, Gaussian, Lorentzian, polynomial and power law.
+- [x] Fit your own equation, from a fixed list of allowed functions.
+- [x] Set starting values and limits. Show errors, residuals and a clear message when a fit fails.
+- [x] Smooth, remove a baseline, and find and measure peaks. Always keep the raw curve.
 
 **Done when:** fits match [NIST reference data](https://www.itl.nist.gov/div898/strd/), and peaks from a real spectrum match a trusted program within an agreed limit.
+
+The automatic tests check this. 11 nonlinear NIST sets, from both official starting points, agree to six digits. Two of the NIST polynomial sets agree too. Smoothing gives the same numbers as SciPy, and in the real Raman spectrum InkScope finds the same seven peaks as SciPy, with heights within 0.1 % and widths within 1 %. A project saved with this version cannot be opened by an older version.
 
 ### Phase 8. Statistical tests
 
@@ -497,4 +499,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 6 are merged and Release 0.1 is public. Phase 7 has started on the branch `phase-7-fitting-and-peaks`. Its design is approved. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.
+Phases 0 to 6 are merged and Release 0.1 is public. Phase 7 is finished on the branch `phase-7-fitting-and-peaks` and waits for the owner's review. Phase 8, statistical tests, comes after the merge. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.

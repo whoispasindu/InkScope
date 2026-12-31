@@ -348,3 +348,19 @@ The newcomer test showed that a dark mode is needed. Every screen now has one.
 ## Not in this design yet
 
 In the design, nothing is really saved by the Export page, and its preview is not drawn by Matplotlib. The real app does both. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.
+
+## Small decisions made while building Phase 7
+
+These add to the approved screens for fitting and peaks.
+
+| Screen | Decision |
+| --- | --- |
+| **Curve fit** | A value and its error stop at the same digit: 238.9 ± 2.7. The full numbers are in the CSV file. |
+| **Curve fit** | Fixing a parameter without a start keeps the value that was just found, so nothing jumps |
+| **Curve fit** | If the starting curve is far from the points, the graph stays on the points |
+| **Peaks** | Two peaks that overlap at half height have no width. The table says "Overlaps" and does not guess. |
+| **Peaks** | Peaks that point down need a baseline, so choosing "Down" also turns on the automatic one |
+| **Peaks** | "Chosen points" begins with a few points that InkScope suggests |
+| **Smooth and baseline** | An even number of points becomes the next odd one, so each point has as many neighbors on both sides |
+| **Graph** | A peak name moves to a free place when it would cover another one. A name with no room is left out. |
+| **Graph** | The settings of fitted lines, curves and peaks are together under "From reports" |
