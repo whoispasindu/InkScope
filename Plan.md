@@ -305,7 +305,7 @@ The owner chose to start Phase 6 while this test runs. **What stops the research
 
 ### Phase 6. Basic analysis
 
-- [ ] Design and approve the screens for this phase.
+- [x] Design and approve the screens for this phase.
 - [ ] Descriptive statistics, linear fit, area under a curve and highest value.
 - [ ] Exclude a point with a reason, show it differently, and undo it.
 - [ ] Save each analysis with its settings, and rerun it when data changes.
