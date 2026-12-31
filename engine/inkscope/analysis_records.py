@@ -2,15 +2,16 @@
 
 An analysis keeps no results. They are calculated from the table each time, so they can never be out of date.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from .checked_values import MOST_DECIMALS, column_or_none, list_of, number, one_of, parts, refuse, word, yes_no
-from .graph_records import MOST_CURVES, read_graph_name
+from .fit_settings import CurveSettings, SignalSettings, read_curve, read_signal
+from .graph_records import MOST_CURVES, merged, read_graph_name
 from .ids import COLUMN_ID, ID
 from .problems import Problem
 
-KINDS = ("statistics", "line", "area", "highest")
+KINDS = ("statistics", "line", "area", "highest", "curve", "peaks", "smooth")
 RANGES = ("all", "x", "rows")
 GAPS = ("stop", "join")
 
@@ -28,6 +29,8 @@ class AnalysisSettings:
     percent: bool = False  # Area: 100 % of X counts as 1, so stress and strain give an energy.
     gap: str = "stop"  # Area: "join" connects the points on both sides of a missing or excluded one.
     decimals: int = -1  # Only for the display. -1 chooses them.
+    curve: CurveSettings = field(default_factory=CurveSettings)  # For “curve”
+    signal: SignalSettings = field(default_factory=SignalSettings)  # For “peaks” and “smooth”
 
     def columns(self) -> set[str]:
         """Every column that this analysis names."""
@@ -48,16 +51,20 @@ def read_analysis(value: Any) -> AnalysisRecord:
 
 
 def with_analysis_changes(settings: AnalysisSettings, changes: dict[str, Any]) -> AnalysisSettings:
-    return read_analysis_settings(asdict(settings) | changes)
+    """`changes` holds only the changed parts, also of `curve` and `signal`."""
+    return read_analysis_settings(merged(asdict(settings), changes))
 
 
 def read_analysis_settings(value: Any) -> AnalysisSettings:
+    if isinstance(value, dict) and not {"curve", "signal"} & set(value):  # Format 4 had no fits and no peaks.
+        value = value | {"curve": asdict(CurveSettings()), "signal": asdict(SignalSettings())}
     data = parts(value, AnalysisSettings)
     ys = tuple(word(item, COLUMN_ID) for item in list_of(data["ys"], MOST_CURVES))
     settings = AnalysisSettings(
         kind=one_of(data["kind"], KINDS), table=word(data["table"], ID), ys=ys, x=column_or_none(data["x"]), group=column_or_none(data["group"]),
         range=one_of(data["range"], RANGES), start=number(data["start"]), end=number(data["end"]),
         percent=yes_no(data["percent"]), gap=one_of(data["gap"], GAPS), decimals=_decimals(data["decimals"]),
+        curve=read_curve(data["curve"]), signal=read_signal(data["signal"]),
     )
     if not ys:
         raise Problem("Choose at least one column.")

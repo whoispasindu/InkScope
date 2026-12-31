@@ -20,7 +20,8 @@ def on_other_sheet(settings: AnalysisSettings, sheet: Worksheet, other: Workshee
     ys = tuple(match(y) for y in settings.ys)
     if len(set(ys)) != len(ys):
         raise Problem(f"“{other.record.name}” does not have a column for each one of this analysis.")
-    moved = replace(settings, table=other.record.id, ys=ys, x=match(settings.x), group=match(settings.group))
+    signal = settings.signal.of_curves(dict(zip(settings.ys, ys, strict=True)))
+    moved = replace(settings, table=other.record.id, ys=ys, x=match(settings.x), group=match(settings.group), signal=signal)
     pairs = [(sheet.columns[old], other.columns[new]) for old, new in zip(settings.ys, ys, strict=True)]
     pairs += [(sheet.columns[a], other.columns[b]) for old, new in zip(settings.ys, ys, strict=True) if (a := settings.x or x_of(sheet, old)) and (b := moved.x or x_of(other, new))]
     notes = [f"“{new.name}” is in {new.unit or 'no unit'}, but “{old.name}” is in {old.unit or 'no unit'}." for old, new in pairs if old.unit.strip() != new.unit.strip()]

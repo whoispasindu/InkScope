@@ -2,13 +2,16 @@
 import copy
 import json
 import shutil
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 import pytest
 
 from conftest import go_on, panels_of
+from inkscope.analysis_records import AnalysisSettings, read_analysis_settings
+from inkscope.analysis_run import run_analysis
 from inkscope.figure_records import FigureSettings, Panel
 from inkscope.figure_requests import FigureRequests
+from inkscope.fit_settings import CurveSettings, Knot, ParameterSettings, Place, SignalSettings
 from inkscope.graph_records import GraphSettings, Note
 from inkscope.importing import import_files
 from inkscope.problems import Problem
@@ -108,6 +111,25 @@ def test_every_value_can_be_strange(rich, name):
             assert _try(rich, _changed(saved, path, STRANGE[name])), path
     finally:
         rich._version = replace(rich._version, state=good)
+
+
+@pytest.mark.parametrize("name", STRANGE)
+def test_every_value_of_an_analysis_can_be_strange(rich, name):
+    sheet = Workspace(rich).sheet(rich.state.tables[0].id)
+    parameters = (ParameterSettings("A", 2.0, 0.0, 90.0), ParameterSettings("b", 1.0, fixed=True))
+    clicked = SignalSettings("polynomial", 5, 2, "points", knots=(Knot("c2", 1.0, 2.0),), apart=1.0, shape="gaussian", added=(Place("c2", 5.0),), removed=(Place("c2", 9.0),))
+    for settings in (
+        AnalysisSettings("curve", sheet.record.id, ("c2",), "c1", range="x", start=1.0, end=9.0, curve=CurveSettings("own", 3, "A*x+b", "same", parameters)),
+        AnalysisSettings("peaks", sheet.record.id, ("c2",), "c1", signal=clicked), AnalysisSettings("smooth", sheet.record.id, ("c2",), "c1", signal=clicked),
+    ):
+        saved = json.loads(json.dumps(asdict(settings)))
+        for path in _places(saved):
+            try:
+                read = read_analysis_settings(plain_json(json.dumps(_changed(saved, path, STRANGE[name])).encode()))
+                if read.table == sheet.record.id and read.columns() <= set(sheet.columns):
+                    json.dumps(run_analysis(sheet, read, go_on), allow_nan=False)
+            except (Problem, ValueError) as problem:  # `read_json` makes a plain sentence of a ValueError.
+                assert str(problem), path
 
 
 DAMAGE = {

@@ -7,10 +7,12 @@ import numpy as np
 from .analysis_data import Dataset, check, datasets, units
 from .analysis_records import AnalysisSettings
 from .curve_area import curve_area
+from .curve_fit import curve_report
 from .error_bars import error_of_mean
 from .highest_value import highest
 from .line_fit import fit_line
-from .problems import Problem
+from .problems import Problem, UnfinishedReport
+from .signal_report import peaks_report, smooth_report
 from .source_rows import Cancelled
 from .statistics import describe, quartiles
 from .thinning import Points, join
@@ -45,6 +47,7 @@ def _one(dataset: Dataset) -> dict[str, Any]:
         result["numbers"], result["more"] = CALCULATIONS[dataset.settings.kind](dataset)
     except Problem as problem:
         result["problem"] = str(problem)
+        result["more"] = problem.more if isinstance(problem, UnfinishedReport) else None
     return result
 
 
@@ -78,7 +81,7 @@ def _highest(dataset: Dataset) -> tuple[dict[str, Any], None]:
     return asdict(highest(dataset.good_points())), None
 
 
-CALCULATIONS = {"statistics": _statistics, "line": _line, "area": _area, "highest": _highest}
+CALCULATIONS = {"statistics": _statistics, "line": _line, "area": _area, "highest": _highest, "curve": curve_report, "peaks": peaks_report, "smooth": smooth_report}
 
 
 def _listed(points: Points) -> dict[str, list[Any]]:

@@ -176,11 +176,11 @@ class CurvePainter:
             self._put(symbols(x[inside], y[inside], self._style(curve)))
 
     def _fitted_line(self, line: dict[str, Any]) -> None:
-        """Dashed where the curve itself is a line, so nobody takes it for data."""
         curve = next((curve for curve in self._shown if curve["key"] == line["curve"]), None)
-        if curve:
+        if curve and line["x"]:
+            own = self._style(curve)
             x, y = self._points({"x": line["x"], "y": line["y"], "right": curve["right"]})
-            self._put_clipped(line_patch(curve_path(x, y, "straight"), replace(self._style(curve), dash="solid" if self._settings.kind == "scatter" else "dashed")))
+            self._put_clipped(line_patch(curve_path(x, y, "straight"), replace(own, dash=line["dash"], color=next((color for color in line["colors"] if color != own.color), own.color))))
 
     def _excluded(self, curve: dict[str, Any]) -> None:
         """Open gray circles with a cross"""

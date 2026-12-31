@@ -18,8 +18,11 @@ from .records import MOST_EXCLUDED
 from .source_rows import Cancelled
 from .table_store import ROW_ID
 from .thinning import LONG_LINE, STRETCHES, Points, join, keep_peaks
+from .wording import many
 from .worksheet import Build, Rows, Worksheet
 
+MOST_IN_MEMORY = 1_000_000  # For calculations that need all points of a curve at once
+POWERS = ("", "", *"²³⁴⁵⁶")
 ENERGY = {"Pa": "J/m³", "kPa": "kJ/m³", "MPa": "MJ/m³", "GPa": "GJ/m³"}
 
 
@@ -109,6 +112,19 @@ class Dataset:
         return lambda part: only(part).select(ROW_ID, x.alias("x"), _number(self.y).alias("y"))
 
 
+def all_points(dataset: Dataset, least: int) -> Points:
+    """The good points of the range, for a calculation that needs all of them at once"""
+    kept, count = [], 0
+    for part in dataset.good_points():
+        kept.append(part)
+        count += len(part)
+        if count > MOST_IN_MEMORY:
+            raise Problem(f"This range has more than {MOST_IN_MEMORY:,} points. Choose a smaller part of X.")
+    if count < least:
+        raise Problem(f"Only {many(count, 'point')} in this range. This report needs at least {least}.")
+    return join(kept)
+
+
 def datasets(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled) -> list[Dataset]:
     if not settings.columns() <= set(sheet.columns):
         raise Problem("This analysis uses a column that is not in the table any more.")
@@ -152,8 +168,8 @@ def check(dataset: Dataset) -> None:
     x = sheet.columns[dataset.x]
     if x.kind == "text":
         raise Problem(f"“{x.name}” holds text. X must be numbers.")
-    if x.kind == "date" and settings.kind in ("line", "area"):
-        raise Problem(f"“{x.name}” holds dates. A line or an area needs numbers for X.")
+    if x.kind == "date" and settings.kind not in ("statistics", "highest"):
+        raise Problem(f"“{x.name}” holds dates. This report needs numbers for X.")
     if settings.kind == "area" and settings.percent and x.unit != "%":
         raise Problem(f"X is in {x.unit or 'no unit'}, not in %. Switch off “Count 100 % as 1”.")
 
@@ -162,12 +178,18 @@ def units(dataset: Dataset) -> dict[str, str]:
     """The units of the results"""
     y = dataset.sheet.columns[dataset.y].unit
     x = dataset.sheet.columns[dataset.x].unit if dataset.x else ""
-    per_x = f"{_whole(y) or '1'}/{_whole(x)}" if x else y
     if dataset.settings.percent and x == "%":
         area = ENERGY.get(y, y)
     else:
-        area = "·".join(_whole(unit) for unit in (y, x) if unit)
-    return {"x": x, "y": y, "slope": per_x, "area": area}
+        area = f"{_whole(y)}·{_whole(x)}" if y and x else y or x
+    return {"x": x, "y": y, "slope": factor_unit(y, x, 1), "area": area}
+
+
+def factor_unit(y: str, x: str, power: int) -> str:
+    """The unit of a factor of x, or of a power of x: “kPa/s²”"""
+    if not x or not power:
+        return y
+    return f"{_whole(y) or '1'}/{_whole(x)}{POWERS[power]}"
 
 
 def _whole(unit: str) -> str:
