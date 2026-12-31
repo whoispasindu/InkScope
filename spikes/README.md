@@ -43,11 +43,7 @@ engine/.venv/Scripts/python.exe spikes/large_file.py
 
 `large_file.py` needs about 4 GB of free disk space for a minute and deletes its files afterwards.
 
-Pack the Python worker in Git Bash with `bash engine/package.sh`, then test it:
-
-```powershell
-engine/.venv/Scripts/python.exe spikes/check_worker.py
-```
+The Python worker is now part of the real engine. Its tests are in `engine/tests/test_worker.py`.
 
 From `app/`:
 

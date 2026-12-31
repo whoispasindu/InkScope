@@ -71,8 +71,6 @@ cd app && pnpm lint && pnpm build
 cd engine && uv run pytest
 ```
 
-There are no engine tests before Phase 2.
-
 ## Security
 
 - The app works offline. No account, no tracking, and no internet use without asking the user.
