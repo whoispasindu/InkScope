@@ -4,6 +4,7 @@ Data files never change after they are written. A save writes a new version file
 last, in one step. A crash leaves the old version or the new one, never a mixture.
 """
 import datetime
+import errno
 import re
 import shutil
 from dataclasses import dataclass, replace
@@ -63,6 +64,11 @@ class Project:
             folder.mkdir()
         except FileExistsError as error:
             raise Problem(f"A folder with the name “{name}” already exists here.") from error
+        except OSError as error:
+            if error.errno == errno.ENOSPC or not parent.is_dir():
+                raise
+            # Windows says “not found” if its protection against ransomware blocks an app.
+            raise Problem("This computer does not let InkScope write in this folder. Choose another folder, outside Documents and Desktop.") from error
         lock = FolderLock(folder / LOCK)
         try:
             for part in FOLDERS:

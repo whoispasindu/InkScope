@@ -63,7 +63,11 @@ export class Projects {
   async create(name, parentId) {
     if (typeof name !== 'string') throw new Error('Type a name.')
     const parent = this.#parent(parentId)
-    if (parent === this.defaultParent) await mkdir(parent, { recursive: true })
+    if (parent === this.defaultParent) {
+      await mkdir(parent, { recursive: true }).catch(() => {
+        throw new Error(`This computer does not let InkScope make the folder ${parent}. Choose “New project” and another folder.`)
+      })
+    }
     return this.#opened(await this.#ask('create_project', { parent, name }))
   }
 

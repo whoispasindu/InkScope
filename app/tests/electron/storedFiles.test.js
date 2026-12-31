@@ -68,6 +68,13 @@ test('a new project gets a free name and joins the recent list', async () => {
   await assert.rejects(projects.create({ name: 'x' }, 0), /Type a name/)
 })
 
+test('a default folder that cannot be made gives a clear message', async () => {
+  const { projects, asked } = makeProjects()
+  writeFileSync(path.join(folder, 'InkScope'), 'a file in the way')
+  await assert.rejects(projects.create('Rubber', 0), /does not let InkScope make the folder/)
+  assert.deepEqual(asked, [])
+})
+
 test('removing a project from the list keeps its folder and can be undone', async () => {
   const { projects } = makeProjects()
   const { folder: place } = await projects.create('Rubber', 0)

@@ -91,7 +91,8 @@ function start() {
       settings,
       examplesFolder,
       ask: (operation, values) => engine.ask(operation, values),
-      defaultParent: path.join(app.getPath('documents'), 'InkScope'),
+      // Not in Documents: Windows can block new apps there, and OneDrive or iCloud would copy the data to the internet.
+      defaultParent: path.join(app.getPath('home'), 'InkScope'),
     }),
   })
 

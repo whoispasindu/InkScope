@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -261,3 +262,14 @@ def test_a_link_to_a_server_is_not_touched(project, monkeypatch):
     monkeypatch.setattr(Path, "is_file", lambda _: pytest.fail("the server was asked"))
     for path in ("\\\\evil\\share\\x.csv", "//evil/share/x.csv", "\\/evil/x"):
         assert check_source(replace(project.state.sources[0], keep="link", path=path), project.originals) == "not checked"
+
+
+def test_a_folder_that_windows_protects_gets_a_clear_message(tmp_path, monkeypatch):
+    def blocked(self, *_, **__):
+        raise FileNotFoundError(2, "The system cannot find the file specified")
+
+    monkeypatch.setattr(Path, "mkdir", blocked)
+    with pytest.raises(Problem, match="does not let InkScope write"):
+        Project.create(tmp_path, "New")
+    with pytest.raises(FileNotFoundError):
+        Project.create(tmp_path / "missing", "New")
