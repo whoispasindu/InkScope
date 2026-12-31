@@ -189,6 +189,38 @@ def test_a_folder_that_leads_out_of_the_project_is_refused(project, tmp_path, pa
     assert (outside / "0123456789ab").is_dir()
 
 
+@pytest.mark.parametrize("draft", ["project.json.new", "history/000003.json.new"])
+def test_saving_never_writes_through_a_hidden_link(project, tmp_path, draft):
+    outside = tmp_path / "private.txt"
+    outside.write_text("mine")
+    os.link(outside, project.folder / draft)
+    assert project.save(project.state) == 3
+    assert outside.read_text() == "mine"
+
+
+def test_an_old_version_that_is_in_use_does_not_fail_the_save(project, monkeypatch):
+    monkeypatch.setattr(module, "KEPT_VERSIONS", 1)
+    unlink = module.Path.unlink
+
+    def busy(path, missing_ok=False):
+        if path.name == "000001.json":
+            raise PermissionError
+        unlink(path, missing_ok)
+
+    monkeypatch.setattr(module.Path, "unlink", busy)
+    assert project.save(project.state) == 3
+
+
+def test_a_failed_create_leaves_no_folder(tmp_path, monkeypatch):
+    def full(*_):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(module, "write_json", full)
+    with pytest.raises(OSError):
+        Project.create(tmp_path, "Study")
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_linked_files_are_watched(project, tmp_path):
     path = tmp_path / "data.csv"
     import_files(project, [{"path": str(path), "keep": "link"}], quiet, never)

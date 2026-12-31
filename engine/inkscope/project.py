@@ -69,6 +69,7 @@ class Project:
             return project
         except BaseException:
             lock.release()
+            _remove(folder)  # Made a moment ago by this function, so nothing of the user is in it.
             raise
 
     @staticmethod
@@ -147,7 +148,7 @@ class Project:
     def _forget_old_versions(self) -> None:
         automatic = [version for version in self.versions() if not version.name and version.number != self.number]
         for version in automatic[KEPT_VERSIONS - 1 :]:
-            _version_path(self.folder, version.number).unlink(missing_ok=True)
+            _remove(_version_path(self.folder, version.number))
 
     def _remove_leftovers(self) -> None:
         """Removes unfinished imports, and data that no version uses. If a version cannot be read, its data stays."""

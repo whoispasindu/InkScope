@@ -7,10 +7,12 @@ from pathlib import Path
 
 import pytest
 
+from inkscope.worker import Worker
+
 ENGINE = Path(__file__).parents[1]
 # INKSCOPE_WORKER runs the same tests on the packed program.
 PACKED = os.environ.get("INKSCOPE_WORKER")
-COMMAND = [PACKED] if PACKED else [sys.executable, str(ENGINE / "start_worker.py")]
+COMMAND = [str(Path(PACKED).resolve())] if PACKED else [sys.executable, str(ENGINE / "start_worker.py")]
 
 
 class App:
@@ -75,6 +77,37 @@ def test_mistakes_give_a_plain_message_and_the_worker_goes_on(app, tmp_path):
     assert "Something went wrong" in app.ask("preview_import")["error"]
     assert "not there" in app.ask("preview_import", path=str(tmp_path / "no.csv"))["error"]
     assert app.result("ping") == "pong"
+
+
+def test_a_broken_line_stops_the_worker():
+    app = App()
+    app.process.stdin.write(b"not a request\n")
+    app.process.stdin.flush()
+    assert app.process.wait(10) == 1
+
+
+def test_an_answer_that_json_cannot_hold_is_an_error():
+    sent = []
+
+    def send(message):
+        json.dumps(message, allow_nan=False)
+        sent.append(message)
+
+    worker = Worker(send)
+    worker._operations["ping"] = lambda _: float("inf")
+    worker.handle({"id": 1, "op": "ping"})
+    assert "Something went wrong" in sent[0]["error"]
+
+
+def test_two_waiting_jobs_can_both_be_cancelled():
+    sent = []
+    worker = Worker(sent.append)
+    worker._operations["ping"] = lambda _: worker._stop.is_set()
+    worker.cancel(1)
+    worker.cancel(2)
+    for number in (1, 2, 3):
+        worker.handle({"id": number, "op": "ping"})
+    assert [answer["result"] for answer in sent] == [True, True, False]
 
 
 def test_a_long_import_shows_progress_and_can_be_cancelled(app, tmp_path):

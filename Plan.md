@@ -35,7 +35,7 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | --- | --- | --- | --- |
 | 0. Get ready | Know that the risky tools work | S | Done |
 | 1. UI design | Click through the worksheet and graph screens before they are coded | M | Done |
-| 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | In progress |
+| 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Done, waiting for review |
 | 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Not started |
 | 4. Graphs | Make and style the common scientific graphs | L | Not started |
 | 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Not started |
@@ -95,8 +95,15 @@ First measurements are in [spikes/README.md](spikes/README.md).
 | Open the app to a usable screen | Within 4 seconds |
 | Show the first 1,000 rows of a 100 MB CSV | Within 3 seconds |
 | Zoom or move a graph of any size | Within 150 ms |
-| Work with 50 million rows | No freezing, under 2 GB of memory; 4 columns passed; many columns not tested yet |
+| Work with 50 million rows | No freezing, under 2 GB of memory. Passed in Phase 2: see the table below |
 | Recompile a 10-page paper | Within 5 seconds |
+
+Import measured in Phase 2 on the development PC, with `engine/checks/large_import.py`:
+
+| File | Import | Most memory | Open the project again |
+| --- | --- | --- | --- |
+| 50 million rows, 4 columns, 1.9 GB | 21 s | 0.8 GB | 0.2 s |
+| 1 million rows, 200 columns, 1.7 GB | 18 s | 0.7 GB | 0.1 s |
 
 How we get there:
 
@@ -230,14 +237,14 @@ Later screens are designed at the start of their own phase.
 
 ### Phase 2. Data core
 
-- [ ] Import CSV and text: separator, decimal comma, encoding, header and units, with a preview.
-- [ ] Import Excel: choose the sheet and range. Never run macros. Warn about formulas with no saved value.
-- [ ] Convert to Parquet in pieces. Give every row a permanent ID. Test a large file with many columns.
-- [ ] Save the lowest and highest value of every 1,024 rows for fast graphs.
-- [ ] List rejected cells with row and reason. Treat blanks as missing, never zero.
-- [ ] Create, save, reopen and restore projects.
-- [ ] Stop the program at different points while saving, and check the result.
-- [ ] Run tests on all three systems through GitHub Actions.
+- [x] Import CSV and text: separator, decimal comma, encoding, header and units, with a preview.
+- [x] Import Excel: choose the sheet and range. Never run macros. Warn about formulas with no saved value.
+- [x] Convert to Parquet in pieces. Give every row a permanent ID. Test a large file with many columns.
+- [x] Save the lowest and highest value of every 1,024 rows for fast graphs.
+- [x] List rejected cells with row and reason. Treat blanks as missing, never zero.
+- [x] Create, save, reopen and restore projects.
+- [x] Stop the program at different points while saving, and check the result.
+- [x] Run tests on all three systems through GitHub Actions.
 
 **Done when:** the PRD examples import with means of 13 and 97, all four real datasets import correctly, and forced stops never damage a project.
 
@@ -482,4 +489,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 and 1 are merged. Phase 2, the data core, is being built on the branch `phase-2-data-core`.
+Phases 0 and 1 are merged. Phase 2, the data core, is finished on the branch `phase-2-data-core` and waits for the owner's review. After the merge, Phase 3 builds the start, import and worksheet screens on a new branch.

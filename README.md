@@ -41,6 +41,13 @@ cd app && pnpm lint && pnpm build
 cd engine && uv run pytest
 ```
 
+GitHub runs the engine tests on Windows, Mac and Linux after every push that changes code or test data. Two more checks are run by hand from `engine/`:
+
+| Command | What it checks |
+| --- | --- |
+| `INKSCOPE_WORKER=dist/inkscope-worker/inkscope-worker uv run pytest tests/test_worker.py` | The packed engine, after `package.sh` (Git Bash) |
+| `uv run python checks/large_import.py 1000000 200` | Time and memory for 1 million rows and 200 columns (Windows, about 4 GB of free disk space) |
+
 ## Where things are
 
 | Folder | What is in it |

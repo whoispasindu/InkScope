@@ -43,7 +43,8 @@ def write_json(path: Path, value: object) -> None:
     """Writes the whole file under another name first, then switches to it."""
     text = json.dumps(value, ensure_ascii=False, indent=1, allow_nan=False)
     draft = path.with_name(path.name + ".new")
-    with open(draft, "w", encoding="utf-8", newline="\n") as file:
+    draft.unlink(missing_ok=True)  # In a stranger's project this could be a link to a file somewhere else.
+    with open(draft, "x", encoding="utf-8", newline="\n") as file:
         file.write(text)
         file.flush()
         os.fsync(file.fileno())

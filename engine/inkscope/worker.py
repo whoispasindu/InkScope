@@ -16,6 +16,7 @@ from typing import Any
 from .problems import Cancelled, Problem
 
 MAX_ROWS_AT_ONCE = 10_000
+OWN_MISTAKE = "Something went wrong in InkScope. Your data is safe. Please try again."
 
 
 class Worker:
@@ -58,8 +59,8 @@ class Worker:
             self._running = request_id
             self._stop.clear()
             if request_id in self._cancelled_early:
+                self._cancelled_early.remove(request_id)
                 self._stop.set()
-            self._cancelled_early.clear()
         try:
             operation = self._operations.get(request.get("op"))
             if operation is None:
@@ -73,10 +74,13 @@ class Worker:
             answer = {"id": request_id, "error": _system_message(error)}
         except BaseException as error:  # A mistake in our own code. The worker keeps running, so nothing else is lost.
             print(f"{type(error).__name__}: {error}", file=sys.stderr, flush=True)
-            answer = {"id": request_id, "error": "Something went wrong in InkScope. Your data is safe. Please try again."}
+            answer = {"id": request_id, "error": OWN_MISTAKE}
         with self._guard:
             self._running = None
-        self._send(answer)
+        try:
+            self._send(answer)
+        except ValueError:  # JSON has no word for infinite numbers.
+            self._send({"id": request_id, "error": OWN_MISTAKE})
 
     def close(self) -> None:
         if self._project:
@@ -186,19 +190,22 @@ def run() -> None:
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())  # Only answers go to the app, also if a library prints something.
 
     def send(message: dict[str, Any]) -> None:
-        output.write(json.dumps(message, ensure_ascii=False, allow_nan=False) + "\n")
+        output.write(json.dumps(message, allow_nan=False) + "\n")
         output.flush()
 
     worker, jobs = Worker(send), queue.Queue()
 
     def read_requests() -> None:
-        for line in sys.stdin.buffer:
-            request = json.loads(line)
-            if request.get("op") == "cancel":
-                worker.cancel(request["job"])
-            else:
-                jobs.put(request)
-        os._exit(0)  # The app closed the pipe or died, so stop even if a job is running.
+        try:
+            for line in sys.stdin.buffer:
+                request = json.loads(line)
+                if request.get("op") == "cancel":
+                    worker.cancel(request["job"])
+                else:
+                    jobs.put(request)
+            os._exit(0)  # The app closed the pipe or died, so stop even if a job is running.
+        finally:
+            os._exit(1)  # A line that is not a request. Without this the worker would wait for ever.
 
     threading.Thread(target=read_requests, daemon=True).start()
     while True:
