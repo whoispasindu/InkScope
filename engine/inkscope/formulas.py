@@ -117,7 +117,7 @@ class _Reader:
             value = self.sum(depth + 1)
             self._need(")")
             return value
-        if part[0].isdigit() or part[0] == ".":
+        if part[0].isdigit() or (part[0] == "." and len(part) > 1):
             return pl.lit(float(part), dtype=pl.Float64)
         if self.now == "(" and part.lower() in FUNCTIONS:
             self.out[place] = part.lower()

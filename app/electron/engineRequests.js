@@ -11,6 +11,8 @@ const fail = (what) => {
 }
 const matches = (pattern) => (value, name) => (typeof value === 'string' && pattern.test(value) ? value : fail(name))
 const text = (most) => (value, name) => (typeof value === 'string' && value.length <= most ? value : fail(name))
+/** One name, never a way to another folder. The engine checks every other rule for names of files. */
+const fileName = (most) => (value, name) => (/[/\\\p{Cc}]/u.test(text(most)(value, name)) ? fail(name) : value)
 const whole = (least, most) => (value, name) => (Number.isInteger(value) && value >= least && value <= most ? value : fail(name))
 const oneOf = (...allowed) => (value, name) => (allowed.includes(value) ? value : fail(name))
 const yesOrNo = oneOf(true, false)
@@ -227,14 +229,14 @@ export function checkCopy(values) {
 
 // The next ones save files. They have their own channels too, because only `exports.js` knows the folders.
 const folder = whole(0, 100_000)
-const FIGURE_NAMES = object({ folder, names: list(text(300), 500) })
+const FIGURE_NAMES = object({ folder, names: list(fileName(300), 500) })
 const FIGURE_FILES = object({
   folder,
   dpi: whole(50, 1200),
   transparent: yesOrNo,
   svg_text: yesOrNo,
   old: oneOf('ask', 'keep', 'replace'),
-  figures: list(object({ figure, width: figureWidth, name: text(200), marks, kinds: list(oneOf('pdf', 'svg', 'png', 'tiff', 'csv'), 5, 1) }), 100, 1),
+  figures: list(object({ figure, width: figureWidth, name: fileName(200), marks, kinds: list(oneOf('pdf', 'svg', 'png', 'tiff', 'csv'), 5, 1) }), 100, 1),
 })
 const SHEET_EXPORT = object({ table, name: text(1000) })
 const PAGE_STYLE = object({ name: text(60), ...pageStyle })

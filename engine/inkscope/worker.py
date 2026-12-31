@@ -252,6 +252,8 @@ def run() -> None:
         try:
             for line in sys.stdin.buffer:
                 request = json.loads(line)
+                if b"\\ud" in line:  # Half a letter cannot be saved, so a question mark takes its place.
+                    request = json.loads(json.dumps(request, ensure_ascii=False).encode("utf-8", "replace"))
                 if request.get("op") == "cancel":
                     worker.cancel(request["job"])
                 else:

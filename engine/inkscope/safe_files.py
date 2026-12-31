@@ -1,5 +1,6 @@
 """Writing files so that a crash or power cut never leaves half a file in use."""
 import json
+import math
 import os
 import shutil
 import time
@@ -70,6 +71,20 @@ def write_json(path: Path, value: object) -> None:
     replace(draft, path)
 
 
+def plain_json(data: bytes) -> object:
+    """Refuses infinite numbers and halves of letters. They could be read, but never be saved again."""
+    def finite(word: str) -> float:
+        value = float(word)
+        if not math.isfinite(value):
+            raise ValueError(word)
+        return value
+
+    value = json.loads(data, parse_float=finite, parse_constant=finite)
+    if b"\\ud" in data.lower():
+        json.dumps(value, ensure_ascii=False).encode("utf-8")
+    return value
+
+
 def read_json(path: Path) -> object:
     """Reads a JSON file that may come from a stranger."""
     try:
@@ -77,6 +92,6 @@ def read_json(path: Path) -> object:
             data = file.read(MAX_JSON_BYTES + 1)
         if len(data) > MAX_JSON_BYTES:
             raise Problem(f"“{path.name}” is too large to be a project file.")
-        return json.loads(data)
+        return plain_json(data)
     except (ValueError, RecursionError) as error:
         raise Problem(f"“{path.name}” is damaged and cannot be read.") from error
