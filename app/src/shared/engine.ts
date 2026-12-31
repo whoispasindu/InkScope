@@ -232,6 +232,8 @@ interface Bridge {
   bringBackProjects(): Asks<void>
   closeProject(): Asks<void>
   showProjectFolder(): Asks<void>
+  /** The same as Ctrl+V: the part with the focus gets a paste event. */
+  pasteHere(): Asks<void>
   appearance(): Asks<Appearance>
   setAppearance(value: Appearance): Asks<void>
   onProgress(hear: (job: number, state: ImportProgress) => void): () => void

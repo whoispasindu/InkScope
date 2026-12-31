@@ -25,14 +25,18 @@ LONGEST_GOODBYE = 10.0
 OWN_MISTAKE = "Something went wrong in InkScope. Your data is safe. Please try again."
 
 
+# These only read, and tables never change after they are made. So they can run beside the other requests, and the
+# table still scrolls while a long column is measured.
+BESIDE = {"statistics", "column_statistics", "quick_look"}
+
+
 class Worker:
-    """Runs one request after the other and keeps the open project."""
+    """Answers requests and keeps the open project."""
 
     def __init__(self, send: Callable[[dict[str, Any]], None]) -> None:
         self._send = send
-        self._stop = threading.Event()
-        self._running: int | None = None
-        self._cancelled_early: set[int] = set()
+        self._stops: dict[int, threading.Event] = {}
+        self._here = threading.local()  # The stop sign of the job in this thread
         self._guard = threading.Lock()
         self._workspace = None
         self._save_at: float | None = None
@@ -52,26 +56,21 @@ class Worker:
             "list_versions": self._list_versions,
             "restore_version": self._restore_version,
         }
-        self._sheet_requests = SheetRequests(self._opened, self._stop.is_set)
+        self._sheet_requests = SheetRequests(self._opened, self._cancelled)
         self._operations |= self._sheet_requests.operations
 
     def cancel(self, request_id: int) -> None:
         """Called from the reading thread while a job runs, or before it starts."""
         with self._guard:
-            if self._running == request_id:
-                self._stop.set()
-            else:
-                self._cancelled_early.add(request_id)
+            self._stops.setdefault(request_id, threading.Event()).set()
+
+    def _cancelled(self) -> bool:
+        return self._leaving or self._here.stop.is_set()
 
     def handle(self, request: dict[str, Any]) -> None:
         request_id = request.get("id")
         with self._guard:
-            self._running = request_id
-            if not self._leaving:
-                self._stop.clear()
-            if request_id in self._cancelled_early:
-                self._cancelled_early.remove(request_id)
-                self._stop.set()
+            self._here.stop = self._stops.setdefault(request_id, threading.Event())
         try:
             operation = self._operations.get(request.get("op"))
             if operation is None:
@@ -87,7 +86,7 @@ class Worker:
             print(f"{type(error).__name__}: {error}", file=sys.stderr, flush=True)
             answer = {"id": request_id, "error": OWN_MISTAKE}
         with self._guard:
-            self._running = None
+            self._stops.pop(request_id, None)
         try:
             self._send(answer)
         except ValueError:  # JSON has no word for infinite numbers.
@@ -120,9 +119,7 @@ class Worker:
 
     def leave(self) -> None:
         """Called from the reading thread when the app is gone. Stops the running job."""
-        with self._guard:
-            self._leaving = True
-            self._stop.set()
+        self._leaving = True
 
     def close(self) -> None:
         """Saves the last changes first. If that is not possible, the project stays open."""
@@ -183,7 +180,7 @@ class Worker:
         workspace = self._opened()
         if workspace.unsaved:
             workspace.save()
-        added = import_files(workspace.project, request["files"], progress, self._stop.is_set)
+        added = import_files(workspace.project, request["files"], progress, self._cancelled)
         workspace.take_from_project()
         return {"added": added, "project": workspace.describe()}
 
@@ -229,11 +226,15 @@ def run() -> None:
     output = os.fdopen(os.dup(sys.stdout.fileno()), "w", encoding="utf-8", newline="\n")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())  # Only answers go to the app, also if a library prints something.
 
-    def send(message: dict[str, Any]) -> None:
-        output.write(json.dumps(message, allow_nan=False) + "\n")
-        output.flush()
+    one_at_a_time = threading.Lock()
 
-    worker, jobs = Worker(send), queue.Queue()
+    def send(message: dict[str, Any]) -> None:
+        line = json.dumps(message, allow_nan=False) + "\n"
+        with one_at_a_time:
+            output.write(line)
+            output.flush()
+
+    worker, jobs, jobs_beside = Worker(send), queue.Queue(), queue.Queue()
 
     codes = []
 
@@ -245,7 +246,7 @@ def run() -> None:
                 if request.get("op") == "cancel":
                     worker.cancel(request["job"])
                 else:
-                    jobs.put(request)
+                    (jobs_beside if request.get("op") in BESIDE else jobs).put(request)
             code = 0  # The app closed the pipe or died.
         finally:
             codes.append(code)
@@ -254,7 +255,12 @@ def run() -> None:
             time.sleep(LONGEST_GOODBYE)
             os._exit(1)
 
+    def work_beside() -> None:
+        while True:
+            worker.handle(jobs_beside.get())
+
     threading.Thread(target=read_requests, daemon=True).start()
+    threading.Thread(target=work_beside, daemon=True).start()
     while True:
         wait = worker.seconds_to_save()
         try:

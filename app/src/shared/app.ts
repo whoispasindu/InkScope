@@ -9,6 +9,11 @@ export interface AppState {
   project: Project | null
   setProject: (project: Project | null) => void
   show: (screen: ScreenName) => void
+  /** The ID of the sheet that was open last, so it is open again after an import or a visit to another screen */
+  openSheet: string | null
+  setOpenSheet: (id: string | null) => void
+  /** True after the last changes could not be saved */
+  saveFailed: boolean
   /** Files that wait on the import screen */
   files: ChosenFile[]
   setFiles: (files: ChosenFile[]) => void

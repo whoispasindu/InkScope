@@ -6,7 +6,7 @@ import { executeImport, type ImportPlan } from './runImport.ts'
 
 /** Runs one import at a time and keeps what its dialog shows. */
 export function useImportJob() {
-  const { setProject, say, attempt } = useApp()
+  const { setProject, setOpenSheet, say, attempt } = useApp()
   const [job, setJob] = useState<ImportJob | null>(null)
   const [busy, setBusy] = useState(false)
   const running = useRef<AbortController | null>(null)
@@ -35,6 +35,7 @@ export function useImportJob() {
       })
       const done = await executeImport(plan, stop.signal, (progress) => setJob((now) => (now?.phase === 'running' ? { ...now, progress } : now)), attempt)
       setProject(done.project)
+      setOpenSheet(done.rows[0]?.id ?? null)
       setJob({ phase: 'done', targetName: done.project.name, tables: done.rows, skipped: plan.skipped })
     } catch (error) {
       const cancelled = error instanceof EngineProblem && error.cancelled

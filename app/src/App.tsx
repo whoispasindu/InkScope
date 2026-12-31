@@ -15,6 +15,8 @@ export default function App() {
   const [project, setProject] = useState<Project | null>(null)
   const [screen, show] = useState<ScreenName>('start')
   const [files, setFiles] = useState<ChosenFile[]>([])
+  const [openSheet, setOpenSheet] = useState<string | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
   const timer = useRef(0)
 
@@ -64,12 +66,13 @@ export default function App() {
       window.inkscope.onEngineEvent((news) => {
         if (news.event === 'stopped') return say('The calculation engine stopped. Close InkScope and start it again. Your saved data is safe.')
         if (news.event === 'not_saved') say(`Your last changes are not saved yet. ${news.message}`)
+        setSaveFailed(news.event === 'not_saved')
         setProject((now) => now && { ...now, saved: news.event === 'saved' })
       }),
     [say],
   )
 
-  const state = useMemo<AppState>(() => ({ project, setProject, show, files, setFiles, chooseFiles, say, attempt }), [project, files, chooseFiles, say, attempt])
+  const state = useMemo<AppState>(() => ({ project, setProject, show, openSheet, setOpenSheet, saveFailed, files, setFiles, chooseFiles, say, attempt }), [project, openSheet, saveFailed, files, chooseFiles, say, attempt])
   return (
     <AppContext value={state}>
       {screen === 'start' && <StartScreen />}

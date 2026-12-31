@@ -1,0 +1,74 @@
+.sheet-work, .sheet-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sheet-main { background: var(--surface); }
+.sheet-space { flex: 1; }
+.sheet-line { width: 1px; height: 18px; background: var(--line-control); margin: 0 5px; flex: none; }
+.sheet-project { font-size: 16px; font-weight: 650; letter-spacing: -.38px; padding: 0 5px; max-width: 34vw; }
+.sheet-empty { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sheet-empty h1 { margin: 0; font-size: 20px; }
+
+/* Toolbar. The words disappear when there is no room for them. */
+.sheet-toolbar { container-type: inline-size; min-height: 40px; box-sizing: border-box; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 10px; background: linear-gradient(var(--surface), var(--bar-end)); border-bottom: 1px solid var(--line); }
+.sheet-toolbar > strong { display: flex; align-items: center; gap: 6px; font-weight: 600; max-width: 190px; min-width: 0; }
+.sheet-toolbar .anchor > button { padding: 0 7px; gap: 6px; color: var(--text-tool); }
+@container (max-width: 520px) { .sheet-word { display: none; } }
+.sheet-form { width: 310px; box-sizing: border-box; padding: 14px; }
+.sheet-form form, .sheet-form label { display: flex; flex-direction: column; gap: 10px; }
+.sheet-form label { gap: 5px; }
+.sheet-form form > .main { align-self: flex-start; }
+.sheet-condition { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px; }
+.sheet-buttons { display: flex; gap: 8px; }
+.sheet-code { font-family: var(--mono); }
+.sheet-quiet { color: var(--text-quiet); line-height: 1.45; }
+.sheet-problem { color: var(--text-bad); line-height: 1.45; }
+
+/* The value of the active cell */
+.sheet-bar { flex: none; display: flex; align-items: center; height: 35px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
+.sheet-place { width: 88px; box-sizing: border-box; padding: 0 5px; text-align: center; font-weight: 550; font-size: 13px; flex: none; }
+.sheet-fx { font: italic 17px Georgia, serif; color: var(--text-formula); }
+.sheet-bar > .sheet-fx { border-left: 1px solid var(--line); padding: 0 4px 0 11px; color: var(--text-quiet); }
+.sheet-bar > input { border: 0; box-shadow: none; flex: 1; height: 32px; padding: 0 8px; background: transparent; }
+.sheet-bar > input:focus-visible { outline-offset: -2px; }
+.sheet-view { height: 26px; margin-right: 8px; font-size: 12.5px; min-width: 0; flex: 0 1 auto; }
+.sheet-edited { flex: none; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 6px; font-size: 13px; color: var(--text-warn); }
+.sheet-edited::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--mark-edited); }
+
+/* The table. `sheet-size` gives the scroll bars their length, and `sheet-window` stays in view and holds the cells. */
+.sheet-grid { flex: 1; min-height: 0; overflow: auto; user-select: none; cursor: default; }
+.sheet-grid:focus-visible { outline: none; }
+.sheet-size { position: relative; }
+.sheet-window { position: sticky; top: 0; left: 0; overflow: hidden; contain: strict; }
+.sheet-row { position: absolute; top: 0; left: 0; right: 0; height: 30px; }
+.sheet-cell, .sheet-row-head, .sheet-letters > div, .sheet-label > div { position: absolute; top: 0; box-sizing: border-box; padding: 0 9px; border-right: 1px solid var(--grid-line); border-bottom: 1px solid var(--grid-line-row); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sheet-cell { height: 30px; line-height: 29px; text-align: right; background: var(--surface); }
+.sheet-cell.text, .sheet-cell.date { text-align: left; }
+.sheet-cell.calculated { color: var(--text-quiet); }
+.sheet-cell.beside { background: var(--chosen-column); }
+.sheet-cell.chosen { background: var(--chosen-cell); }
+.sheet-cell.active { background: var(--chosen-active); box-shadow: inset 0 0 0 2px var(--cell-frame); }
+.sheet-cell.edited { background: var(--edited); color: var(--text-warn); font-weight: 600; }
+.sheet-cell.edited.chosen { background: color-mix(in srgb, var(--edited), var(--chosen-cell)); }
+.sheet-row-head { left: 0; width: 88px; height: 30px; line-height: 29px; text-align: center; font-size: 12px; background: var(--row-head); color: var(--text-quiet); }
+.sheet-row-head.chosen { background: var(--chosen-head); color: var(--text-chosen); }
+.sheet-fill { position: absolute; width: 8px; height: 8px; background: var(--cell-frame); border: 1px solid var(--surface); cursor: crosshair; }
+.sheet-fill-area { position: absolute; box-sizing: border-box; border: 2px dashed var(--cell-frame); pointer-events: none; }
+.sheet-input { position: absolute; height: 30px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 2px var(--cell-frame); padding: 0 9px; }
+.sheet-input:focus-visible { outline: none; }
+.sheet-head { position: absolute; top: 0; left: 0; right: 0; }
+.sheet-letters { position: relative; height: 30px; }
+.sheet-letters > div { height: 30px; line-height: 26px; border-top: 2px solid var(--line-strong); text-align: center; font-size: 13px; font-weight: 600; background: var(--column-head); color: var(--text-column); }
+.sheet-letters > div.chosen { background: var(--chosen-head); color: var(--text-chosen); }
+.sheet-letters > .sheet-corner { left: 0; width: 88px; background: var(--row-head); }
+.sheet-letters span { margin-left: 5px; }
+.sheet-label { position: relative; height: 26px; }
+.sheet-label > div { height: 26px; line-height: 25px; text-align: center; font-size: 12px; background: var(--label-row); color: var(--text-label-quiet); }
+.sheet-label.sheet-name > div { font-size: 13px; font-weight: 550; color: var(--text-label); }
+.sheet-label.sheet-formula > div { background: var(--formula-row); color: var(--text-formula); }
+.sheet-label > .sheet-row-head { text-align: left; font-size: 12px; font-weight: 400; background: var(--row-head); color: var(--text-quiet); }
+.sheet-label:last-child > div { border-bottom-color: var(--line-strong); }
+
+/* The footer */
+.status-bar strong { font-weight: 600; color: var(--text); }
+.sheet-state, .sheet-saved { display: flex; align-items: center; gap: 7px; flex: none; }
+.sheet-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--mark-ready); }
+.sheet-state.busy::before { background: var(--mark-edited); }
+.sheet-saved.failed { color: var(--text-bad); font-weight: 600; }

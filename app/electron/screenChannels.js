@@ -51,6 +51,8 @@ export function openScreenChannels({ page, engine, files, projects, settings, sh
     return { rows, columns }
   })
 
+  allow('edit:paste', (event) => event.sender.paste())
+
   allow('files:choose', async (event) =>
     files.add(await choose(event, { title: 'Choose data files', filters: DATA_FILES, properties: ['openFile', 'multiSelections'] })),
   )

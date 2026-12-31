@@ -42,7 +42,8 @@ export interface Sheet {
   column: Column
   /** Selects a whole column by its place and scrolls to it. */
   pickColumn: (index: number) => void
-  openTable: (id: string) => void
+  /** With `column`, also selects that column. */
+  openTable: (id: string, column?: number) => void
   /** Changes the open table. An error or a note is shown to the user. Returns true if it worked. */
   change: <K extends Change>(operation: K, values: Omit<Requests[K][0], 'table'>) => Promise<boolean>
   setView: (sort: Sort | null, filter: Filter | null) => Promise<boolean>

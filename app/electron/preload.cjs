@@ -20,6 +20,7 @@ const channels = {
   bringBackProjects: 'projects:bring-back',
   closeProject: 'projects:close',
   showProjectFolder: 'projects:show-folder',
+  pasteHere: 'edit:paste',
   appearance: 'app:appearance',
   setAppearance: 'app:set-appearance',
 }

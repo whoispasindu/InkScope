@@ -103,7 +103,7 @@ def test_an_answer_that_json_cannot_hold_is_an_error():
 def test_two_waiting_jobs_can_both_be_cancelled():
     sent = []
     worker = Worker(sent.append)
-    worker._operations["ping"] = lambda _: worker._stop.is_set()
+    worker._operations["ping"] = lambda _: worker._cancelled()
     worker.cancel(1)
     worker.cancel(2)
     for number in (1, 2, 3):
@@ -181,3 +181,20 @@ def test_a_save_that_fails_is_told_and_nothing_is_lost(tmp_path, monkeypatch):
         assert "disk is full" in sent[-1]["error"]
     assert worker.save_changes() is True and sent[-1] == {"event": "saved"}
     worker.close()
+
+
+def test_the_table_can_be_read_while_a_long_job_runs(monkeypatch):
+    import threading
+
+    sent, started, go = [], threading.Event(), threading.Event()
+    worker = Worker(sent.append)
+    worker._operations["slow"] = lambda _: (started.set(), go.wait(5), worker._cancelled())[-1]
+    beside = threading.Thread(target=worker.handle, args=({"id": 1, "op": "slow"},))
+    beside.start()
+    started.wait(5)
+    worker.handle({"id": 2, "op": "ping"})
+    assert sent == [{"id": 2, "result": "pong"}]
+    worker.cancel(1)
+    go.set()
+    beside.join(5)
+    assert sent[-1] == {"id": 1, "result": True}
