@@ -5,7 +5,7 @@
 import { app } from 'electron'
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { answerDialog, startApp } from './driver.js'
+import { answerDialog, slowRequests, startApp } from './driver.js'
 
 const pictures = process.argv.slice(2).find((value) => !value.startsWith('-') && !value.endsWith('.js'))
 const steps = []
@@ -86,6 +86,7 @@ async function main() {
       break // The next steps need this one.
     }
   }
+  if (slowRequests.length) console.log(`slow answers: ${slowRequests.join(', ')}`)
   if (page.problems.length) console.log(`FAIL messages in the console\n${page.problems.join('\n')}`)
   return failed + page.problems.length
 }
