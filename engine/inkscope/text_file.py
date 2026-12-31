@@ -48,9 +48,9 @@ class TextFormat:
                 raise Problem(f"InkScope does not know the {what} “{value}”.")
 
 
-def detect_format(path: Path) -> TextFormat:
+def detect_format(path: Path, encoding: str | None = None) -> TextFormat:
     """Finds the encoding, separator and decimal mark from the start of the file."""
-    encoding = _detect_encoding(path)
+    encoding = encoding or _detect_encoding(path)
     first = TextFormat(encoding, quoted=False)
     lines = [line for line in _sample_text(path, first).splitlines()[:SAMPLE_ROWS] if line.strip()][-25:]
     if not lines:
@@ -123,10 +123,9 @@ def _decode(decoder: codecs.IncrementalDecoder, raw: bytes, form: TextFormat, fi
 
 def _sample_text(path: Path, form: TextFormat) -> str:
     """The start of the file, cut after the last whole line."""
-    with open(path, "rb") as file:
-        raw = file.read(SAMPLE_BYTES)
-        whole = not file.read(1)
-    text = _plain_lines(_decode(_decoder(form), raw, form, whole))
+    text, whole = _start_of(path, form)
+    if _is_old_mac(text):
+        text = text.replace("\r", "\n")
     if whole:
         return text
     end = text.rfind("\n")
@@ -135,9 +134,16 @@ def _sample_text(path: Path, form: TextFormat) -> str:
     return text[: end + 1]
 
 
-def _plain_lines(text: str) -> str:
+def _start_of(path: Path, form: TextFormat) -> tuple[str, bool]:
+    with open(path, "rb") as file:
+        raw = file.read(SAMPLE_BYTES)
+        whole = not file.read(1)
+    return _decode(_decoder(form), raw, form, whole), whole
+
+
+def _is_old_mac(text: str) -> bool:
     """Very old Mac files end a line with a carriage return only."""
-    return text.replace("\r", "\n") if "\r" in text and "\n" not in text else text
+    return "\r" in text and "\n" not in text
 
 
 def _split_sample(text: str, form: TextFormat) -> tuple[list[list[str]], list[int]]:
@@ -149,6 +155,7 @@ def _split_sample(text: str, form: TextFormat) -> tuple[list[list[str]], list[in
 
 def _split_lines(text: str, separator: str, quoted: bool, limit: int | None = None) -> tuple[list[list[str]], list[int]]:
     """Cells of each row, and the number of the line where each row ends. A quoted cell may contain line breaks."""
+    text = text.replace("\r\n", "\n").replace("\r", " ")
     if separator == "space":
         text = _single_spaces(text.encode()).decode()
     reader = csv.reader(
@@ -201,14 +208,13 @@ def _lines_before(path: Path, form: TextFormat, first_row: int) -> int:
 
 def _read_blocks(path: Path, form: TextFormat, skip_lines: int) -> Iterator[tuple[bytes, int]]:
     """UTF-8 blocks that always end after a whole row, and how many bytes of the file were read."""
-    decoder, waiting, old_mac, read_bytes = _decoder(form), b"", None, 0
+    decoder, waiting, read_bytes = _decoder(form), b"", 0
+    old_mac = _is_old_mac(_start_of(path, form)[0])
     with open(path, "rb") as file:
         while True:
             raw = file.read(BLOCK_BYTES)
             read_bytes += len(raw)
             text = _decode(decoder, raw, form, not raw)
-            if old_mac is None:
-                old_mac = "\r" in text and "\n" not in text
             waiting += (text.replace("\r", "\n") if old_mac else text).encode()
             while skip_lines and (end := waiting.find(b"\n")) >= 0:
                 waiting, skip_lines = waiting[end + 1 :], skip_lines - 1
