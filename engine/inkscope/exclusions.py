@@ -3,7 +3,7 @@
 `Worksheet.used()` gives the same table without these values. Every mean, graph and analysis reads that one, so all
 numbers of a project agree.
 """
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -13,7 +13,7 @@ import polars as pl
 from .problems import Problem
 from .records import LONGEST_REASON, MOST_EXCLUDED, Exclusion
 from .table_store import ROW_ID
-from .worksheet import Worksheet
+from .worksheet import Build, Worksheet
 
 
 def exclude(sheet: Worksheet, cells: Iterable[dict[str, Any]], reason: str) -> Worksheet:
@@ -40,14 +40,28 @@ def put_back(sheet: Worksheet, cells: Iterable[dict[str, Any]]) -> Worksheet:
     return _with(sheet, kept)
 
 
-def reasons(sheet: Worksheet, columns: Iterable[str]) -> dict[int, str]:
-    """For each row ID the reason why these columns are not used there, also through a column they are calculated from."""
+def excluded_rows(sheet: Worksheet, columns: Iterable[str]) -> dict[int, list[Exclusion]]:
+    """For each row ID why these columns are not used there, also through a column they are calculated from."""
     needed = sheet.needed(columns)
-    found: dict[int, str] = {}
+    found: dict[int, list[Exclusion]] = {}
     for one in sheet.record.exclusions:
         if one.column in needed:
-            found.setdefault(one.row, one.reason)
+            found.setdefault(one.row, []).append(one)
     return found
+
+
+def read_excluded(sheet: Worksheet, columns: Sequence[str], build: Build) -> list[dict[str, Any]]:
+    """The points that miss a value because of an exclusion, each with the reason and the columns to put back. `build` gives `row_id`, `x` and `y`."""
+    sheet = sheet.whole()
+    why = excluded_rows(sheet, columns)
+    if not why:
+        return []
+    rows = np.array(sorted(why), dtype=np.int64) - 1
+    return [
+        {"row": row, "x": x, "y": y, "reason": why[row][0].reason, "columns": [one.column for one in why[row]]}
+        for frame in sheet.run(build, columns, rows)
+        for row, x, y in frame.select(ROW_ID, "x", "y").iter_rows() if x is not None and y is not None and np.isfinite(x) and np.isfinite(y)
+    ]
 
 
 def _with(sheet: Worksheet, exclusions: list[Exclusion]) -> Worksheet:

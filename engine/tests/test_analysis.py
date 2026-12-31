@@ -47,7 +47,7 @@ def test_without_16_the_mean_of_four_samples_is_12(sheet_of):
     assert numbers(sheet, "statistics")["mean"] == 13
     found = run(sheet, "statistics", without=[4])
     assert (found["numbers"]["mean"], found["numbers"]["count"], found["missing"]) == (12.0, 3, 0)
-    assert found["excluded"] == [{"row": 4, "x": 4.0, "y": 16.0, "reason": "Bad"}]
+    assert found["excluded"] == [{"row": 4, "x": 4.0, "y": 16.0, "reason": "Bad", "columns": ["c2"]}]
 
 
 def test_statistics_with_a_known_answer(sheet_of):

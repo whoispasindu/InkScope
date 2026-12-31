@@ -3,7 +3,7 @@
 It draws the same as `paintCurves.ts` does on the screen. Y grows downwards, as on the screen.
 """
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -24,6 +24,7 @@ CORNERS = {
     "down": ((0, 1.2), (1.1, -0.8), (-1.1, -0.8)),
     "diamond": ((0, -1.3), (1.15, 0), (0, 1.3), (-1.15, 0)),
 }
+EXCLUDED, CROSS = "#7c8594", 1.45  # The color of excluded points, and how far the cross reaches out of the circle
 SMOOTH_STEPS = 12  # Straight pieces for each smooth one, only for pictures made of pixels
 
 Put = Callable[[Artist], None]
@@ -72,6 +73,11 @@ class CurvePainter:
             self._error_bars()
         if self._settings.kind in ("scatter", "both"):
             self._symbols()
+        for line in self._drawing["fits"]:
+            self._fitted_line(line)
+        for curve in self._shown:
+            if curve["excluded"]:
+                self._excluded(curve)
 
     def _style(self, curve: dict[str, Any]) -> Style:
         return self._settings.styles[curve["key"]]
@@ -168,6 +174,24 @@ class CurvePainter:
             x, y = self._points(curve)
             inside = (x >= plot.left - near) & (x <= plot.right + near) & (y >= plot.top - near) & (y <= plot.bottom + near)
             self._put(symbols(x[inside], y[inside], self._style(curve)))
+
+    def _fitted_line(self, line: dict[str, Any]) -> None:
+        """Dashed where the curve itself is a line, so nobody takes it for data."""
+        curve = next((curve for curve in self._shown if curve["key"] == line["curve"]), None)
+        if curve:
+            x, y = self._points({"x": line["x"], "y": line["y"], "right": curve["right"]})
+            self._put_clipped(line_patch(curve_path(x, y, "straight"), replace(self._style(curve), dash="solid" if self._settings.kind == "scatter" else "dashed")))
+
+    def _excluded(self, curve: dict[str, Any]) -> None:
+        """Open gray circles with a cross"""
+        size, plot = self._style(curve).size, self._plot
+        x, y = self._points({"x": [one["x"] for one in curve["excluded"]], "y": [one["y"] for one in curve["excluded"]], "right": curve["right"]})
+        inside = (x >= plot.left) & (x <= plot.right) & (y >= plot.top) & (y <= plot.bottom)
+        x, y, arm = x[inside], y[inside], size / MM / 2 * CROSS
+        if x.size:
+            self._put(symbols(x, y, Style(EXCLUDED, "circle", size, hollow=True)))
+            ends = np.concatenate([np.stack([x - arm, y - arm, x + arm, y + arm], axis=1), np.stack([x - arm, y + arm, x + arm, y - arm], axis=1)])
+            self._put(lines_patch(ends, EXCLUDED, max(0.2, size / MM / 2 * 0.28)))
 
 
 def _part(values: Any, axis: dict[str, Any]) -> np.ndarray:

@@ -24,6 +24,7 @@ FONTS = ("Arial", "Times New Roman")
 MOST_CURVES = 50
 MOST_BANDS = 10
 MOST_NOTES = 100
+MOST_FITS = 20
 MOST_STYLES = 1000  # Also of curves that are not in the graph now, so they come back as they were.
 MOST_NAME = 200
 
@@ -98,6 +99,8 @@ class GraphSettings:
     connect: str = "straight"
     grid: bool = False
     legend: bool = True
+    excluded: bool = True  # Shows excluded points as open gray symbols with a cross
+    fits: tuple[str, ...] = ()  # The IDs of linear fits. The line of each one is drawn over its curve.
     legend_at: tuple[float, float] | None = None  # From 0 to 1 inside the axes. None chooses the emptiest corner.
     frame: bool = True
     small_ticks: bool = True
@@ -175,6 +178,7 @@ def read_settings(value: Any) -> GraphSettings:
         bands=tuple(_band(item) for item in list_of(data["bands"], MOST_BANDS)),
         errors=_errors(data["errors"]), x_axis=_axis(data["x_axis"]), y_axis=_axis(data["y_axis"]), right_axis=_axis(data["right_axis"]),
         connect=one_of(data["connect"], ("straight", "smooth", "step")), grid=yes_no(data["grid"]), legend=yes_no(data["legend"]),
+        excluded=yes_no(data["excluded"]), fits=_fits(data["fits"]),
         legend_at=None if data["legend_at"] is None else _pair(data["legend_at"]), frame=yes_no(data["frame"]),
         small_ticks=yes_no(data["small_ticks"]), ticks=one_of(data["ticks"], ("inside", "outside")), page=_page(data["page"]),
         notes=tuple(_note(item) for item in list_of(data["notes"], MOST_NOTES)), styles=_styles(data["styles"]),
@@ -198,6 +202,13 @@ def _columns(value: Any) -> tuple[str, ...]:
     if len(set(names)) != len(names):
         refuse()
     return names
+
+
+def _fits(value: Any) -> tuple[str, ...]:
+    fits = tuple(word(item, ID) for item in list_of(value, MOST_FITS))
+    if len(set(fits)) != len(fits):
+        refuse()
+    return fits
 
 
 def _pair(value: Any) -> tuple[float, float]:

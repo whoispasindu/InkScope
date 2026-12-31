@@ -46,6 +46,7 @@ class Worksheet:
         self._formulas: dict[str, Formula] = {}
         self._left_out: dict[str, pl.DataFrame] = {}  # Only in the table that `used` gives
         self._used: Worksheet | None = None
+        self._whole: Worksheet | None = None  # The same table with them
         for i, column in enumerate(record.columns):
             if column.formula:
                 self._formulas[column.id] = read_formula(column.formula, record.columns[:i], stored=True)
@@ -70,7 +71,7 @@ class Worksheet:
             return self
         if self._used is None:
             used = self.changed()
-            used.version = self.version
+            used.version, used._whole = self.version, self
             rows: dict[str, list[int]] = {}
             for one in self.record.exclusions:
                 rows.setdefault(one.column, []).append(one.row)
@@ -80,6 +81,10 @@ class Worksheet:
             }
             self._used = used
         return self._used
+
+    def whole(self) -> "Worksheet":
+        """The same table with its excluded values"""
+        return self._whole or self
 
     def formula(self, column: str) -> Formula | None:
         return self._formulas.get(column)

@@ -10,6 +10,7 @@ import polars as pl
 from .columns import column_letter
 from .drawn_graph import drawn_curve
 from .error_bars import error_column, error_of_mean
+from .exclusions import read_excluded
 from .graph_axes import AxisRange, clean_float
 from .graph_groups import group_keys, group_values
 from .graph_records import GraphSettings, Style, symbol_size, with_styles
@@ -338,7 +339,18 @@ def finish_xy(sheet: Worksheet, settings: GraphSettings, plan: XyPlan, x_axis: d
                 found[place] = [one_per_place(join(found[place]), x_axis, y_axes[place], (settings.page.width, settings.page.height))]
         else:
             found[place].append(points)
-    return [_drawn(plan, spec, stats, join(parts)) for spec, stats, parts in zip(plan.specs, plan.stats, found, strict=True)]
+    return [
+        _drawn(plan, spec, stats, join(parts), _excluded(sheet, settings, plan, spec, stats.lifted) if settings.excluded else [])
+        for spec, stats, parts in zip(plan.specs, plan.stats, found, strict=True)
+    ]
+
+
+def _excluded(sheet: Worksheet, settings: GraphSettings, plan: XyPlan, spec: CurveSpec, lifted: float) -> list[dict[str, Any]]:
+    y = pl.col(spec.column).cast(pl.Float64) + lifted
+    return read_excluded(
+        sheet, _needed(settings, [spec], plan.grouped, False),
+        lambda part: part.filter(_in_curve(sheet, settings, spec, plan.grouped)).select(ROW_ID, _x_numbers(sheet, spec.x_column).alias("x"), y.alias("y")),
+    )
 
 
 def _points(sheet: Worksheet, settings: GraphSettings, plan: XyPlan, spec: CurveSpec, part: pl.DataFrame, lifted: float) -> Points:
@@ -350,7 +362,7 @@ def _points(sheet: Worksheet, settings: GraphSettings, plan: XyPlan, spec: Curve
     return Points(rows["x"].to_numpy(), rows["y"].to_numpy(), rows["row"].to_numpy(), rows["error"].to_numpy() if plan.show_err and spec.err_column else None)
 
 
-def _drawn(plan: XyPlan, spec: CurveSpec, stats: CurveStats, points: Points) -> dict[str, Any]:
+def _drawn(plan: XyPlan, spec: CurveSpec, stats: CurveStats, points: Points, excluded: list[dict[str, Any]]) -> dict[str, Any]:
     has_errors = plan.show_err and (plan.means is not None or spec.err_column is not None)
     errors = [] if points.error is None else points.error.tolist()
     return drawn_curve(
@@ -358,5 +370,5 @@ def _drawn(plan: XyPlan, spec: CurveSpec, stats: CurveStats, points: Points) -> 
         x_column=spec.x_column, right=spec.right, ordered=stats.ordered, lifted=stats.lifted,
         x=points.x.tolist(), y=points.y.tolist(), row_id=[] if points.row is None else points.row.tolist(),
         error=[None if value != value else value for value in errors] if has_errors else None,
-        n=None if plan.means is None else [] if points.n is None else points.n.tolist(),
+        n=None if plan.means is None else [] if points.n is None else points.n.tolist(), excluded=excluded,
     )

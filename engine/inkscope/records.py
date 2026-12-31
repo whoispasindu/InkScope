@@ -120,6 +120,7 @@ class ProjectState:
         analyses = tuple(_analysis(item) for item in _list(data, "analyses")) if "analyses" in data else ()  # Format 3 had no analyses.
         _check(len({item.id for item in analyses}) == len(analyses), "two analyses have the same ID")
         _check({analysis.settings.table for analysis in analyses} <= {item.id for item in tables}, "an analysis has no table")
+        _check({fit for graph in graphs for fit in graph.settings.fits} <= {item.id for item in analyses}, "a graph has a line without an analysis")
         return ProjectState(tables, sources, graphs, figures, analyses)
 
 
@@ -170,8 +171,11 @@ def _source(value: Any) -> SourceRecord:
 
 
 def _graph(value: Any) -> GraphRecord:
+    data = _object(value, "a graph")
+    if isinstance(data.get("settings"), dict):
+        data = data | {"settings": {"excluded": True, "fits": []} | data["settings"]}  # Format 3 had neither.
     try:
-        return read_graph(value)
+        return read_graph(data)
     except Problem as problem:
         raise Problem(DAMAGED + "a graph cannot be read.") from problem
 

@@ -1,6 +1,6 @@
 """The data of an analysis: its curves or groups, and the points inside the chosen range."""
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Any
@@ -10,14 +10,15 @@ import polars as pl
 
 from .analysis_records import AnalysisSettings
 from .columns import column_letter
-from .exclusions import reasons
+from .exclusions import read_excluded
 from .graph_groups import group_keys, group_values
 from .problems import Problem
 from .quick_look import x_of as nearest_x
+from .records import MOST_EXCLUDED
 from .source_rows import Cancelled
 from .table_store import ROW_ID
 from .thinning import LONG_LINE, STRETCHES, Points, join, keep_peaks
-from .worksheet import Rows, Worksheet
+from .worksheet import Build, Rows, Worksheet
 
 ENERGY = {"Pa": "J/m³", "kPa": "kJ/m³", "MPa": "MJ/m³", "GPa": "GJ/m³"}
 
@@ -94,23 +95,18 @@ class Dataset:
     @cached_property
     def excluded(self) -> list[dict[str, Any]]:
         """The excluded points inside the range, with their reasons"""
-        why = reasons(self.sheet, self.columns)
-        if not why:
-            return []
-        parts = list(self._read(self.sheet, np.array(sorted(why), dtype=np.int64) - 1, self.inside))
-        lowest, highest = (self.rows.start, self.rows.stop) if isinstance(self.rows, range) else (0, self.sheet.rows)
-        return [
-            {"row": row, "x": x, "y": y, "reason": why[row]}
-            for part in parts for row, x, y in zip(part.row.tolist(), part.x.tolist(), part.y.tolist(), strict=True)
-            if np.isfinite(x) and np.isfinite(y) and lowest < row <= highest
-        ]
+        found = read_excluded(self.sheet, self.columns, self._points(self.inside))
+        return found if self.rows is None else [one for one in found if self.rows.start < one["row"] <= self.rows.stop]
 
-    def _read(self, sheet: Worksheet, rows: Rows | None, only: Callable[[pl.LazyFrame], pl.LazyFrame]) -> Iterator[Points]:
-        """For statistics, the number of the row takes the place of X."""
-        x = pl.col(ROW_ID).cast(pl.Float64) if self.settings.kind == "statistics" else _number(self.x)
-        for frame in sheet.run(lambda part: only(part).select(ROW_ID, x.alias("x"), _number(self.y).alias("y")), self.columns, rows, self.cancelled):
+    def _read(self, sheet: Worksheet, rows: Rows | None, only: Build) -> Iterator[Points]:
+        for frame in sheet.run(self._points(only), self.columns, rows, self.cancelled):
             if frame.height:
                 yield Points(*(frame[name].fill_null(float("nan")).to_numpy() for name in ("x", "y")), frame[ROW_ID].to_numpy())
+
+    def _points(self, only: Build) -> Build:
+        """For statistics, the number of the row takes the place of X."""
+        x = pl.col(ROW_ID).cast(pl.Float64) if self.settings.kind == "statistics" else _number(self.x)
+        return lambda part: only(part).select(ROW_ID, x.alias("x"), _number(self.y).alias("y"))
 
 
 def datasets(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled) -> list[Dataset]:
@@ -127,6 +123,20 @@ def datasets(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled)
             raise Problem(f"“{sheet.columns[settings.group].name}” has no values to use as groups.")
         return [one(key, name, settings.ys[0], value) for key, (value, name) in zip(group_keys(groups), groups, strict=True)]
     return [one(y, sheet.columns[y].name, y) for y in settings.ys]
+
+
+def rows_of(sheet: Worksheet, settings: AnalysisSettings, key: str, cancelled: Cancelled) -> tuple[str, list[int]]:
+    """The Y column of one dataset, and the row IDs of its points inside the range"""
+    dataset = next((one for one in datasets(sheet, settings, cancelled) if one.key == key), None)
+    if dataset is None:
+        raise Problem("This curve is not in the graph any more.")
+    check(dataset)
+    rows: list[int] = []
+    for part in dataset.good_points():
+        rows += part.row.tolist()
+        if len(rows) > MOST_EXCLUDED:
+            raise Problem(f"This part has more than {MOST_EXCLUDED:,} points. Choose a smaller part, or give the analysis a range.")
+    return dataset.y, rows
 
 
 def check(dataset: Dataset) -> None:

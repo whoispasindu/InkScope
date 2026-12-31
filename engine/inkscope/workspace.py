@@ -118,13 +118,13 @@ class Workspace:
     def graphs_by_id(self) -> dict[str, GraphRecord]:
         return {graph.id: graph for graph in self._now.graphs}
 
-    def to_draw(self, item_id: str) -> tuple[GraphRecord | FigureRecord, dict[str, GraphRecord], dict[str, Worksheet]]:
+    def to_draw(self, item_id: str) -> tuple[GraphRecord | FigureRecord, dict[str, GraphRecord], dict[str, Worksheet], dict[str, AnalysisSettings]]:
         """A graph or a page with everything it shows, all from the same moment. Another request can change the project meanwhile."""
         now = self._now
         found = next((item for item in (*now.graphs, *now.figures) if item.id == item_id), None)
         if found is None:
             raise Problem("This graph or page is not in the project any more.")
-        return found, {graph.id: graph for graph in now.graphs}, {sheet.record.id: sheet.used() for sheet in now.sheets}
+        return found, {graph.id: graph for graph in now.graphs}, {sheet.record.id: sheet.used() for sheet in now.sheets}, {fit.id: fit.settings for fit in now.analyses}
 
     def figure(self, figure_id: str) -> FigureRecord:
         found = next((figure for figure in self._now.figures if figure.id == figure_id), None)
@@ -154,6 +154,10 @@ class Workspace:
             raise Problem("This analysis is not in the project any more.")
         return found
 
+    def fits(self) -> dict[str, AnalysisSettings]:
+        """The settings of all analyses by ID, for the lines in graphs"""
+        return {analysis.id: analysis.settings for analysis in self._now.analyses}
+
     def add_analysis(self, name: str, settings: AnalysisSettings) -> str:
         """Returns the ID of the new analysis."""
         analysis = AnalysisRecord(new_id(), _free_name(name, self._now.analyses, "analysis"), self._checked(settings))
@@ -167,8 +171,13 @@ class Workspace:
             self._step(replace(self._now, analyses=tuple(after if analysis is before else analysis for analysis in self._now.analyses)))
 
     def remove_analysis(self, analysis_id: str) -> None:
+        """Its line leaves the graphs in the same step, so undo brings back everything."""
         gone = self.analysis(analysis_id)
-        self._step(replace(self._now, analyses=tuple(analysis for analysis in self._now.analyses if analysis is not gone)))
+        graphs = tuple(
+            replace(graph, settings=replace(graph.settings, fits=tuple(fit for fit in graph.settings.fits if fit != analysis_id)))
+            if analysis_id in graph.settings.fits else graph for graph in self._now.graphs
+        )
+        self._step(replace(self._now, graphs=graphs, analyses=tuple(analysis for analysis in self._now.analyses if analysis is not gone)))
 
     def refuse_if_used(self, table_id: str, column: str) -> None:
         """A column that a graph or an analysis uses cannot go away."""
@@ -180,6 +189,8 @@ class Workspace:
     def _checked[Settings: (GraphSettings, AnalysisSettings)](self, settings: Settings) -> Settings:
         if not settings.columns() <= set(self.sheet(settings.table).columns):
             raise Problem("This column is not in the table any more.")
+        if isinstance(settings, GraphSettings) and not set(settings.fits) <= set(self.fits()):
+            raise Problem("This analysis is not in the project any more.")
         return settings
 
     def undo(self) -> dict[str, str]:

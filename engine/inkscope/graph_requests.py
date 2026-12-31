@@ -38,7 +38,7 @@ class GraphRequests:
         """Takes settings and not an ID, so a graph can be seen before it is added to the project."""
         from .graph_drawing import draw
         settings = read_settings(request["graph"])
-        return draw(self._sheet(settings.table), settings, self._cancelled)
+        return draw(self._sheet(settings.table), settings, self._cancelled, self._opened().fits())
 
     def _suggest_graph(self, request: Request) -> dict[str, Any]:
         from .graph_choices import suggest

@@ -245,7 +245,7 @@ def test_an_analysis_from_start_to_end(app, tmp_path):
     assert app.result("run_analysis", analysis=now)["datasets"][0]["numbers"]["max"] == 90, "a try changes nothing"
     assert app.result("exclude_values", table=table, cells=[top], reason="The grip slipped")["project"]["tables"][0]["excluded"] == 1
     found = app.result("run_analysis", analysis=now)["datasets"][0]
-    assert found["numbers"]["max"] == 10 and found["excluded"] == [{"row": 4, "x": 4, "y": 90, "reason": "The grip slipped"}]
+    assert found["numbers"]["max"] == 10 and found["excluded"] == [{"row": 4, "x": 4, "y": 90, "reason": "The grip slipped", "columns": ["c2"]}]
     assert app.result("column_statistics", table=table, column="c2")["max"] == 10
     assert app.result("undo")["table"] == table
     app.result("exclude_values", table=table, cells=[top], reason="Again")

@@ -4,11 +4,11 @@ from conftest import go_on
 
 from inkscope.cell_changes import set_cell
 from inkscope.column_changes import add_column, remove_column
-from inkscope.exclusions import exclude, put_back, reasons
+from inkscope.exclusions import exclude, excluded_rows, put_back
 from inkscope.graph_drawing import draw
 from inkscope.graph_records import GraphSettings, with_styles
 from inkscope.problems import Problem
-from inkscope.records import MOST_EXCLUDED
+from inkscope.records import MOST_EXCLUDED, Exclusion
 from inkscope.shown_cells import read_block
 from inkscope.statistics import describe
 
@@ -44,7 +44,7 @@ def test_a_new_reason_replaces_the_old_one(sheet_of):
 def test_a_calculated_value_follows_the_one_it_comes_from(sheet_of):
     sheet = add_column(sheet_of(STRENGTH), "Double", "number", "B * 2")
     without = exclude(sheet, [cell(4)], "Bad")
-    assert mean(without, "c3") == 24 and reasons(without, ["c3"]) == {4: "Bad"} and reasons(without, ["c1"]) == {}
+    assert mean(without, "c3") == 24 and excluded_rows(without, ["c3"]) == {4: [Exclusion("c2", 4, "Bad")]} and excluded_rows(without, ["c1"]) == {}
     own = exclude(sheet, [cell(1, "c3")], "Only here")
     assert (mean(own, "c3"), mean(own)) == (28, 13)
     assert remove_column(own, "c3").record.exclusions == ()

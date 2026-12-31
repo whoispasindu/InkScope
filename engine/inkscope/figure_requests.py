@@ -5,14 +5,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .problems import Problem
 from .sheet_requests import Request
 from .source_rows import Cancelled
 
 if TYPE_CHECKING:
     from .workspace import Workspace
-
-SHEET_SEPARATORS = {".csv": ",", ".tsv": "\t"}
 
 
 class FigureRequests:
@@ -111,20 +108,8 @@ class FigureRequests:
         return (vector_file if kind in ("pdf", "svg") else pixel_file)(drawn, one["marks"], look, kind)
 
     def _save_sheet(self, request: Request) -> dict[str, Any]:
-        """The window for choosing a file name has already asked before it replaces a file."""
-        from .csv_files import write_sheet
-        from .ids import new_id
-        from .safe_files import replace, sync_file
-        workspace, path = self._opened(), Path(request["path"])
+        from .csv_files import save_table, write_sheet
+        workspace = self._opened()
         sheet, view = workspace.sheet(request["table"]), workspace.view(request["table"])
-        separator = SHEET_SEPARATORS.get(path.suffix.lower())
-        if separator is None:
-            raise Problem("Choose a name that ends with .csv or .tsv.")
-        draft = path.with_name(f".inkscope-{new_id()}.part")
-        try:
-            rows = write_sheet(draft, sheet, view, separator, lambda done: self._tell(request, {"done": done}), self._cancelled)
-            sync_file(draft)
-            replace(draft, path)
-        finally:
-            draft.unlink(missing_ok=True)
+        rows = save_table(Path(request["path"]), lambda draft, separator: write_sheet(draft, sheet, view, separator, lambda done: self._tell(request, {"done": done}), self._cancelled))
         return {"rows": rows, "hidden": sheet.rows - rows}
