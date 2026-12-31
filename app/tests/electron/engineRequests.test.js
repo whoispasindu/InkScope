@@ -81,7 +81,7 @@ test('a graph needs every setting, and a change can have only one', () => {
   assert.deepEqual(check('draw_graph', { graph }), { graph })
   const { ys: _ys, ...withoutYs } = graph
   refuses('draw_graph', { graph: withoutYs })
-  const change = { graph: table, changes: { x_axis: { low: 5 }, styles: { c2: { color: '#111111' } } }, join: false }
+  const change = { graph: table, changes: { x_axis: { low: 5 }, styles: { c2: { color: '#111111' } } } }
   assert.deepEqual(check('change_graph', change), change)
 })
 
@@ -89,5 +89,5 @@ test('strange graph settings are refused', () => {
   for (const wrong of [
     { kind: 'pie' }, { ys: ['../x'] }, { styles: { c2: { color: 'url(x)' } } }, { styles: { evil: style } }, { styles: { c2: { ...style, path: 1 } } }, { page: { width: Infinity } },
     { x_axis: { low: NaN } }, { x_axis: { low: '1' } }, { bands: [['c2']] }, { legend_at: [0, 2] }, { notes: [{ x: 0, y: 0, text: 5 }] }, { folder: 'C:/' }, { styles: [] }, null,
-  ]) refuses('change_graph', { graph: table, changes: wrong, join: false })
+  ]) refuses('change_graph', { graph: table, changes: wrong })
 })

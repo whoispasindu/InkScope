@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Changed, Column, Filter, Project, Requests, Sort, Table } from '../shared/engine.ts'
+import type { Changed, Column, Filter, Project, Requests, Sort, Table } from '../engine.ts'
 
 /** A cell by its place on the screen: the first shown row and the first column are 0. */
 export interface Place {
@@ -27,6 +27,9 @@ export const areaOf = ({ anchor, focus }: Selection): Area => ({
   right: Math.max(anchor.column, focus.column),
 })
 
+/** All rows of one column. The active cell is the first one. */
+export const wholeColumn = (index: number, rows: number): Selection => ({ anchor: { row: Math.max(0, rows - 1), column: index }, focus: { row: 0, column: index } })
+
 /** Requests that change a table and answer with the new project. */
 type Change = { [K in keyof Requests]: Requests[K][1] extends Changed ? (Requests[K][0] extends { table: string } ? K : never) : never }[keyof Requests]
 
@@ -47,8 +50,6 @@ export interface Sheet {
   /** Changes the open table. An error or a note is shown to the user. Returns true if it worked. */
   change: <K extends Change>(operation: K, values: Omit<Requests[K][0], 'table'>) => Promise<boolean>
   setView: (sort: Sort | null, filter: Filter | null) => Promise<boolean>
-  undo: () => Promise<void>
-  redo: () => Promise<void>
 }
 
 export const SheetContext = createContext<Sheet | null>(null)

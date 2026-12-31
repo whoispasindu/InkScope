@@ -1,9 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Dialog, type MenuItem } from '../shared/controls.tsx'
-import { Icon, type IconName } from '../shared/Icon.tsx'
-import { whole } from '../shared/text.ts'
-import './panels.css'
-import { useSheet } from './sheet.ts'
+import { useApp } from '../app.ts'
+import { Dialog, type MenuItem } from '../controls.tsx'
+import type { Project } from '../engine.ts'
+import { kindInfo } from '../graphKinds.ts'
+import { Icon, type IconName } from '../Icon.tsx'
+import { whole } from '../text.ts'
+import './project.css'
+import { useOpenSheet } from '../sheet/useOpenSheet.ts'
 
 const MAX_RESULTS = 50
 
@@ -16,9 +19,10 @@ interface SearchResult {
   run: () => void
 }
 
-/** Quick project-wide search for sheets, columns and commands, opened with Ctrl+K. */
-export function SearchDialog({ commands, onClose }: { commands: MenuItem[]; onClose: () => void }) {
-  const { project, openTable } = useSheet()
+/** Quick project-wide search for sheets, graphs, columns and commands, opened with Ctrl+K. */
+export function SearchDialog({ project, commands, onClose }: { project: Project; commands: MenuItem[]; onClose: () => void }) {
+  const { show, setOpenGraph } = useApp()
+  const openTable = useOpenSheet()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const listId = useId()
@@ -37,7 +41,15 @@ export function SearchDialog({ commands, onClose }: { commands: MenuItem[]; onCl
       if (words.every((word) => text.includes(word))) (name.toLowerCase().startsWith(lower) ? starts : others).push(result())
     }
     for (const sheet of project.tables) {
-      offer(sheet.name, '', () => ({ id: sheet.id, icon: 'table', iconColor: 'var(--icon-table)', title: sheet.name, run: () => openTable(sheet.id) }))
+      offer(sheet.name, '', () => ({ id: sheet.id, icon: 'table', iconColor: 'var(--icon-table)', title: sheet.name, run: () => openTable(sheet) }))
+    }
+    for (const graph of project.graphs) {
+      const { icon, color, name } = kindInfo(graph.kind)
+      const open = () => {
+        setOpenGraph(graph.id)
+        show('graph')
+      }
+      offer(graph.name, name, () => ({ id: graph.id, icon, iconColor: color, title: graph.name, meta: name, run: open }))
     }
     if (lower) {
       for (const sheet of project.tables) {
@@ -48,7 +60,7 @@ export function SearchDialog({ commands, onClose }: { commands: MenuItem[]; onCl
             iconColor: 'var(--icon-table)',
             title: `${column.name || column.letter}${column.unit ? ` (${column.unit})` : ''}`,
             meta: `${sheet.name}, column ${column.letter}`,
-            run: () => openTable(sheet.id, index),
+            run: () => openTable(sheet, index),
           })),
         )
       }
@@ -58,7 +70,7 @@ export function SearchDialog({ commands, onClose }: { commands: MenuItem[]; onCl
     }
     const found = [...starts, ...others]
     return { items: found.slice(0, MAX_RESULTS), extra: Math.max(0, found.length - MAX_RESULTS) }
-  }, [commands, openTable, project.tables, trimmed])
+  }, [commands, openTable, project, setOpenGraph, show, trimmed])
   const choose = (item: SearchResult) => {
     onClose()
     item.run()
@@ -86,7 +98,7 @@ export function SearchDialog({ commands, onClose }: { commands: MenuItem[]; onCl
 
   return (
     <Dialog title="Search this project" width={560} onClose={onClose}>
-      <div className="sheet-search-box">
+      <div className="search-box">
         <Icon name="search" size={16} />
         <input
           role="combobox"
@@ -94,7 +106,7 @@ export function SearchDialog({ commands, onClose }: { commands: MenuItem[]; onCl
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={activeOptionId}
-          placeholder="Search sheets, columns and commands"
+          placeholder="Search sheets, graphs, columns and commands"
           spellCheck={false}
           value={query}
           onChange={(event) => {
@@ -105,7 +117,7 @@ export function SearchDialog({ commands, onClose }: { commands: MenuItem[]; onCl
         />
       </div>
 
-      <div id={listId} className="sheet-search-list" role="listbox" aria-label="Search results">
+      <div id={listId} className="search-list" role="listbox" aria-label="Search results">
         {items.map((item, index) => {
           const selected = index === safeIndex
           return (
@@ -119,24 +131,24 @@ export function SearchDialog({ commands, onClose }: { commands: MenuItem[]; onCl
               role="option"
               aria-selected={selected}
               tabIndex={-1}
-              className="sheet-search-item"
+              className="search-item"
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => choose(item)}
             >
               <Icon name={item.icon} size={16} color={item.iconColor} />
-              <span className="sheet-search-main cut" title={item.title}>
+              <span className="search-main cut" title={item.title}>
                 {item.title}
               </span>
               {item.meta && (
-                <span className="sheet-search-meta cut" title={item.meta}>
+                <span className="search-meta cut" title={item.meta}>
                   {item.meta}
                 </span>
               )}
             </button>
           )
         })}
-        {items.length === 0 && trimmed && <p className="sheet-search-empty">Nothing found for “{trimmed}”.</p>}
-        {extra > 0 && <p className="sheet-search-more">And {whole(extra)} more. Type more letters.</p>}
+        {items.length === 0 && trimmed && <p className="search-empty">Nothing found for “{trimmed}”.</p>}
+        {extra > 0 && <p className="search-more">And {whole(extra)} more. Type more letters.</p>}
       </div>
     </Dialog>
   )

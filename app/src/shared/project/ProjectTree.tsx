@@ -1,0 +1,68 @@
+import { useState, type ReactNode } from 'react'
+import { useApp } from '../app.ts'
+import type { Project } from '../engine.ts'
+import { kindInfo } from '../graphKinds.ts'
+import { Icon, type IconName } from '../Icon.tsx'
+import { many } from '../text.ts'
+
+interface ProjectTreeProps {
+  project: Project
+  /** The IDs of the open sheet and the open graph */
+  sheet?: string
+  graph?: string
+  onSheet: (id: string) => void
+  /** Closes the list if it covers the page. */
+  onPick: () => void
+}
+
+/** The sheets and graphs of the project, in folders. */
+export function ProjectTree({ project, sheet, graph, onSheet, onPick }: ProjectTreeProps) {
+  const { show, setOpenGraph, makeGraph } = useApp()
+  const pick = (act: () => void) => () => {
+    act()
+    onPick()
+  }
+  const openGraph = (id: string) => {
+    setOpenGraph(id)
+    show('graph')
+  }
+  return (
+    <div className="project-tree">
+      <Folder name="Sheets" icon="sheets" color="var(--icon-table)">
+        {project.tables.map((item) => (
+          <Leaf key={item.id} text={`${item.name} · ${many(item.rows, 'row')}`} icon="table" color="var(--icon-table)" chosen={item.id === sheet} onPick={pick(() => onSheet(item.id))} />
+        ))}
+      </Folder>
+      <Folder name="Graphs" icon="folder" color="var(--icon-folder)">
+        {project.graphs.map((item) => {
+          const { icon, color } = kindInfo(item.kind)
+          return <Leaf key={item.id} text={item.name} icon={icon} color={color} chosen={item.id === graph} onPick={pick(() => openGraph(item.id))} />
+        })}
+        <Leaf text="New graph" icon="plus" color="var(--text-sidebar)" chosen={false} onPick={pick(() => makeGraph({ table: sheet ?? project.tables[0].id }))} />
+      </Folder>
+    </div>
+  )
+}
+
+function Folder({ name, icon, color, children }: { name: string; icon: IconName; color: string; children: ReactNode }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <>
+      <button type="button" className="leaf project-folder" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name={open ? 'down' : 'next'} size={14} />
+        <Icon name={icon} color={color} />
+        <span>{name}</span>
+      </button>
+      {open && children}
+    </>
+  )
+}
+
+function Leaf({ text, icon, color, chosen, onPick }: { text: string; icon: IconName; color: string; chosen: boolean; onPick: () => void }) {
+  return (
+    <button type="button" className="leaf project-leaf" aria-current={chosen ? 'true' : undefined} onClick={onPick}>
+      <Icon name={icon} size={17} color={color} />
+      <span className="cut" title={text}>{text}</span>
+    </button>
+  )
+}

@@ -1,4 +1,4 @@
-import { isCommand } from '../shared/text.ts'
+import { isCommand } from '../text.ts'
 import type { Place } from './sheet.ts'
 
 interface Size {

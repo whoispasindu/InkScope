@@ -99,6 +99,8 @@ export interface Table {
   /** Cells of the original file that could not be read */
   rejected: number
   edited: number
+  /** Another number after every change of its values, names or units */
+  version: number
   columns: Column[]
   /** Null while all rows are shown in their own order */
   view: { rows: number; sort: Sort | null; filter: Filter | null } | null
@@ -347,8 +349,7 @@ export interface Requests {
   /** The same choice of columns as each kind of graph. `graph` is null if that kind cannot work, and `why` says why. */
   graph_kinds: [{ graph: GraphSettings }, { kind: GraphKind; graph: GraphSettings | null; why: string; suggested: boolean }[]]
   add_graph: [{ name: string; graph: GraphSettings }, ChangedGraph]
-  /** With `join`, this and the last change of the same graph are one step for undo. */
-  change_graph: [{ graph: string; changes: GraphChanges; join: boolean }, ChangedGraph]
+  change_graph: [{ graph: string; changes: GraphChanges }, ChangedGraph]
   remove_graph: [{ graph: string }, ChangedGraph]
   undo: [object, ChangedGraph & { table: string }]
   redo: [object, ChangedGraph & { table: string }]

@@ -1,12 +1,13 @@
+import { useApp } from '../shared/app.ts'
 import { Fold, MenuButton, Select, TextField, type MenuItem } from '../shared/controls.tsx'
 import type { Role } from '../shared/engine.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { many } from '../shared/text.ts'
 import { ColumnStatistics } from './ColumnStatistics.tsx'
-import { columnLabel, MAX_LISTED_COLUMNS, moreColumnsText } from './columns.ts'
+import { columnLabel, MAX_LISTED_COLUMNS, moreColumnsText } from '../shared/sheet/columns.ts'
 import './panels.css'
 import { QuickLook } from './QuickLook.tsx'
-import { useSheet } from './sheet.ts'
+import { useSheet } from '../shared/sheet/sheet.ts'
 
 const ROLES: readonly (readonly [Role, string])[] = [
   ['X', 'X'],
@@ -32,6 +33,7 @@ const DECIMALS: readonly (readonly [string, string])[] = [
 
 /** The right panel showing properties, quick look, statistics and source of the selected column. */
 export function ColumnPanel() {
+  const { makeGraph } = useApp()
   const { project, table, column, pickColumn, change } = useSheet()
 
   const currentLabel = columnLabel(column)
@@ -157,6 +159,14 @@ export function ColumnPanel() {
           )}
         </Fold>
       </div>
+      {column.kind === 'number' && (
+        <div className="sheet-make-graph">
+          <button type="button" onClick={() => makeGraph({ table: table.id, ys: column.role === 'Y' ? [column.id] : [] })}>
+            <Icon name="graph" />
+            Make a graph from this column
+          </button>
+        </div>
+      )}
     </aside>
   )
 }

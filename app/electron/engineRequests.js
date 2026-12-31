@@ -162,7 +162,7 @@ export const ENGINE_REQUESTS = {
   suggest_graph: object({ table }),
   graph_kinds: object({ graph: graphSettings }),
   add_graph: object({ name: text(1000), graph: graphSettings }),
-  change_graph: object({ graph, changes: graphChanges, join: yesOrNo }),
+  change_graph: object({ graph, changes: graphChanges }),
   remove_graph: object({ graph }),
   undo: object({}),
   redo: object({}),

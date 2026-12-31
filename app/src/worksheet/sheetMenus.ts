@@ -1,4 +1,5 @@
-import type { SheetState } from './useSheetState.ts'
+import { areaOf } from '../shared/sheet/sheet.ts'
+import type { SheetState } from '../shared/sheet/useSheetState.ts'
 
 /** For the toolbar and for the Worksheet menu */
 export function sortItems({ table, column, setView }: SheetState) {
@@ -19,4 +20,11 @@ export function newColumnItems({ table, change, openTable }: SheetState) {
     { text: 'Add a column for text', run: add('text') },
     { text: 'Add a column for dates', run: add('date') },
   ]
+}
+
+/** The selected Y columns with numbers, for a new graph. Empty lets the engine choose, also when only one cell is active. */
+export function graphColumns({ table, selection }: SheetState): string[] {
+  const { top, bottom, left, right } = areaOf(selection)
+  if (top === bottom && left === right) return []
+  return table.columns.slice(left, right + 1).filter((column) => column.kind === 'number' && column.role === 'Y').map((column) => column.id)
 }

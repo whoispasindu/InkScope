@@ -1,6 +1,6 @@
-import { useApp } from '../shared/app.ts'
-import { askApp, type Block } from '../shared/engine.ts'
-import { many } from '../shared/text.ts'
+import { useApp } from '../app.ts'
+import { askApp, type Block } from '../engine.ts'
+import { many } from '../text.ts'
 import { areaOf, type Area } from './sheet.ts'
 import type { SheetState } from './useSheetState.ts'
 

@@ -1,4 +1,4 @@
-import { askEngine, EngineProblem, type Cell, type RowBlock, type Table } from '../shared/engine.ts'
+import { askEngine, EngineProblem, type Cell, type RowBlock, type Table } from '../engine.ts'
 import type { Area } from './sheet.ts'
 
 const BLOCK_ROWS = 100

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { askEngine } from '../shared/engine.ts'
 import { useApp } from '../shared/app.ts'
-import type { SheetState } from './useSheetState.ts'
+import type { SheetState } from '../shared/sheet/useSheetState.ts'
 
 export function FormulaForm({ sheet, onDone }: { sheet: SheetState; onDone: () => void }) {
   const { setProject } = useApp()

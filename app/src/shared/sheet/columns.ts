@@ -1,6 +1,6 @@
-import { columnTag } from '../shared/cells.ts'
-import type { Column } from '../shared/engine.ts'
-import { keys, whole } from '../shared/text.ts'
+import { columnTag } from '../cells.ts'
+import type { Column } from '../engine.ts'
+import { keys, whole } from '../text.ts'
 
 /** Longer lists would make the page slow. The search finds the other columns. */
 export const MAX_LISTED_COLUMNS = 300

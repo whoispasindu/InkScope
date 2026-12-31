@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useApp } from '../shared/app.ts'
-import type { Table } from '../shared/engine.ts'
+import { useApp } from '../app.ts'
+import type { Table } from '../engine.ts'
 
 /** Asks the engine about the selected column after a short pause, aborting any older request. */
 export function useColumnQuery<T>(

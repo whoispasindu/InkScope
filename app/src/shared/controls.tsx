@@ -10,6 +10,10 @@ export interface MenuItem {
   off?: boolean
   /** For a menu where one item is chosen */
   chosen?: boolean
+  /** Shown before the text, such as a curve sample */
+  before?: ReactNode
+  /** Stable key when two items can have the same text */
+  id?: string
 }
 
 /** A button with a list below it. Arrow keys move through the list. */
@@ -34,7 +38,7 @@ export function MenuButton({ items, label, title, className, right, children }: 
         <div className={right ? 'pop menu right' : 'pop menu'} role="menu">
           {items.map((item) => (
             <button
-              key={item.text}
+              key={item.id ?? item.text}
               role={item.chosen === undefined ? 'menuitem' : 'menuitemradio'}
               aria-checked={item.chosen}
               disabled={item.off}
@@ -43,6 +47,7 @@ export function MenuButton({ items, label, title, className, right, children }: 
                 item.run()
               }}
             >
+              {item.before}
               <span className="cut">{item.text}</span>
               {item.keys && <span className="keys">{item.keys}</span>}
               {item.chosen && <Icon name="tick" />}
@@ -99,8 +104,8 @@ export function Fold({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-/** An input that keeps what is typed until Enter or until it loses the focus. Escape brings the old text back. */
-export function TextField({ value, onDone, label, mono, numeric }: { value: string; onDone: (value: string) => void; label?: string; mono?: boolean; numeric?: boolean }) {
+/** An input that keeps what is typed until Enter or until it loses the focus. Escape brings the old text back. `data-saved` lets Ctrl+Z undo the last change of the project. */
+export function TextField({ value, onDone, label, placeholder, mono, numeric }: { value: string; onDone: (value: string) => void; label?: string; placeholder?: string; mono?: boolean; numeric?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null)
   const done = () => {
     if (draft !== null && draft !== value) onDone(draft)
@@ -109,6 +114,8 @@ export function TextField({ value, onDone, label, mono, numeric }: { value: stri
   return (
     <input
       aria-label={label}
+      placeholder={placeholder}
+      data-saved={draft === null ? '' : undefined}
       value={draft ?? value}
       spellCheck={false}
       inputMode={numeric ? 'numeric' : undefined}

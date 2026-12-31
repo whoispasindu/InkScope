@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
-import { Dialog } from '../shared/controls.tsx'
-import { keys } from '../shared/text.ts'
-import './panels.css'
+import { Dialog } from '../controls.tsx'
+import { keys } from '../text.ts'
+import './project.css'
 
 /** Six short steps explaining how to work with data in the Worksheet screen. */
 export function ShortGuide({ onClose }: { onClose: () => void }) {
@@ -38,10 +38,10 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title="Short guide" width={560} onClose={onClose}>
-      <ol className="sheet-guide">
+      <ol className="guide">
         {steps.map((step, index) => (
           <li key={step.title}>
-            <span className="sheet-guide-num" aria-hidden="true">
+            <span className="guide-num" aria-hidden="true">
               {index + 1}
             </span>
             <div>
@@ -85,7 +85,7 @@ export function ShortcutList({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title="Keyboard shortcuts" width={520} onClose={onClose}>
-      <dl className="sheet-shortcuts">
+      <dl className="shortcuts">
         {shortcuts.map(([action, shortcut]) => (
           <Fragment key={action}>
             <dt>{action}</dt>
