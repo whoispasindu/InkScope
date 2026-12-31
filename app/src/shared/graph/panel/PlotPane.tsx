@@ -224,7 +224,7 @@ export function PlotPane() {
       )}
 
       {fits.length > 0 && (
-        <Fold title="Fitted lines">
+        <Fold title="From reports">
           <div className="rows">
             {fits.map((fit) => (
               <div className="row plot-fit" key={fit.id}>

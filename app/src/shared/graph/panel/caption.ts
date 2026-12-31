@@ -1,6 +1,8 @@
-import type { Drawing, ErrorKind, GraphSettings } from '../../engine.ts'
+import type { Drawing, ErrorKind, FittedLine, GraphSettings } from '../../engine.ts'
 import { many, whole } from '../../text.ts'
 import { resultNumber } from '../../analysisText.ts'
+import { curveWords, parameterList } from '../../curveWords.ts'
+import { SHAPE_NAMES, signalText } from '../../signalWords.ts'
 import { curveName, curveStyle, isXY } from '../../figure/curves.ts'
 
 const ERROR_TEXT: Record<Exclude<ErrorKind, 'none'>, string> = {
@@ -32,21 +34,42 @@ function sampleText(range: [number, number] | null): string {
   return low === high ? ` (n = ${whole(low)})` : ` (n = ${whole(low)} to ${whole(high)})`
 }
 
-/** One sentence for each fitted line, and one for points that are not used. */
+/** What an analysis adds to a curve. `ofCurve` is empty, or “ of Gel A”. */
+function fitText(fit: FittedLine, ofCurve: string): string {
+  switch (fit.kind) {
+    case 'line': {
+      const { slope, intercept, r2, count } = fit.numbers
+      const equation = `y = ${resultNumber(slope)}·x ${intercept < 0 ? '−' : '+'} ${resultNumber(Math.abs(intercept))}`
+      return `The line${ofCurve} is a linear fit: ${equation}${r2 === null ? '' : `, R² = ${r2.toFixed(4)}`}, n = ${whole(count)}.`
+    }
+    case 'curve': {
+      const { r2, count } = fit.numbers
+      const { inText, equation } = curveWords(fit.settings.curve)
+      return `The fitted curve${ofCurve} is ${/^[aeio]/.test(inText) ? 'an' : 'a'} ${inText}: ${equation}, with ${parameterList(fit.parameters)} (value ± SE${r2 === null ? '' : `, R² = ${r2.toFixed(4)}`}, n = ${whole(count)}).`
+    }
+    case 'peaks': {
+      const { r2, peaks } = fit.numbers
+      const { signal } = fit.settings
+      const sum = fit.x.length ? ` The fitted curve is the sum of ${many(peaks, `${SHAPE_NAMES[signal.shape]} peak`)}${r2 === null ? '' : ` (R² = ${r2.toFixed(4)})`}.` : ''
+      return `The numbers beside the curve${ofCurve} are the positions of its peaks (${signalText(signal, fit.curve)}).${sum}`
+    }
+    case 'smooth':
+      return `The new curve${ofCurve} was made from the measured one (${signalText(fit.settings.signal, fit.curve)}).`
+  }
+}
+
+/** One sentence for each analysis, and one for points that are not used. */
 function addedText(settings: GraphSettings, drawing: Drawing): string {
   const shown = drawing.curves.filter((curve) => curveStyle(settings, curve).show)
-  const lines = drawing.fits.flatMap(({ curve: key, numbers }) => {
-    const curve = shown.find((item) => item.key === key)
-    if (!curve) return []
-    const { slope, intercept, r2, count } = numbers
-    const equation = `y = ${resultNumber(slope)}·x ${intercept < 0 ? '−' : '+'} ${resultNumber(Math.abs(intercept))}`
-    return [`The line${shown.length > 1 ? ` of ${curveName(settings, curve)}` : ''} is a linear fit: ${equation}${r2 === null ? '' : `, R² = ${r2.toFixed(4)}`}, n = ${whole(count)}.`]
+  const lines = drawing.fits.flatMap((fit) => {
+    const curve = shown.find((item) => item.key === fit.curve)
+    return curve ? [fitText(fit, shown.length > 1 ? ` of ${curveName(settings, curve)}` : '')] : []
   })
   if (settings.excluded && shown.some((curve) => curve.excluded.length)) lines.push('Crossed open symbols were excluded from every calculation.')
   return lines.map((line) => ` ${line}`).join('')
 }
 
-/** A ready-to-paste caption that describes the points, the error bars and the fitted lines. */
+/** A ready-to-paste caption that describes the points, the error bars and what analyses add. */
 export const caption = (settings: GraphSettings, drawing: Drawing) => dataText(settings, drawing) + addedText(settings, drawing)
 
 function dataText(settings: GraphSettings, drawing: Drawing): string {

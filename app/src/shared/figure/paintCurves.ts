@@ -244,17 +244,17 @@ function drawSymbols(ctx: CanvasRenderingContext2D, layout: FigureLayout): void 
   ctx.restore()
 }
 
-/** The lines of saved linear fits. They are dashed where the curve itself is a line, so nobody takes them for data. */
-function drawFittedLines(ctx: CanvasRenderingContext2D, settings: GraphSettings, drawing: Drawing, layout: FigureLayout): void {
+/** The lines and curves of saved analyses */
+function drawFittedLines(ctx: CanvasRenderingContext2D, drawing: Drawing, layout: FigureLayout): void {
   for (const line of drawing.fits) {
     const curve = layout.shown.find((item) => item.key === line.curve)
-    if (!curve) continue
+    if (!curve || !line.x.length) continue
     const style = layout.styleOf(curve)
-    ctx.strokeStyle = style.color
+    ctx.strokeStyle = line.colors.find((color) => color !== style.color) ?? style.color
     ctx.lineWidth = style.width * PT
     ctx.lineJoin = 'round'
     ctx.lineCap = 'butt'
-    ctx.setLineDash([...DASH_MM[settings.kind === 'scatter' ? 'solid' : 'dashed']])
+    ctx.setLineDash([...DASH_MM[line.dash]])
     ctx.beginPath()
     const points = collectValidPoints({ x: line.x, y: line.y, right: curve.right }, layout)
     traceCurve(ctx, points.xs, points.ys, 'straight')
@@ -380,7 +380,7 @@ export function paintCurves(
     ctx.beginPath()
     ctx.rect(layout.plot.left, layout.plot.top, layout.plot.width, layout.plot.height)
     ctx.clip()
-    drawFittedLines(ctx, settings, drawing, layout)
+    drawFittedLines(ctx, drawing, layout)
     ctx.restore()
   }
   drawExcluded(ctx, layout)

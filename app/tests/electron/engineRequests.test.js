@@ -92,7 +92,13 @@ test('strange graph settings are refused', () => {
   ]) refuses('change_graph', { graph: table, changes: wrong })
 })
 
-const analysis = { kind: 'line', table, ys: ['c2', 'c4'], x: '', group: '', range: 'x', start: 0, end: 50, percent: false, gap: 'stop', decimals: -1 }
+const parameter = { name: 'A', start: 1.5, low: null, high: null, fixed: false }
+const curve = { function: 'own', order: 3, equation: 'A*x^b', weights: 'counts', parameters: [parameter] }
+const signal = {
+  smoothing: 'polynomial', width: 11, order: 2, baseline: 'points', stiffness: 6, knots: [{ curve: 'c2', x: 1, y: 2 }],
+  direction: 'up', least: 3, apart: null, shape: 'none', added: [{ curve: '=Gel B', x: 4 }], removed: [],
+}
+const analysis = { kind: 'line', table, ys: ['c2', 'c4'], x: '', group: '', range: 'x', start: 0, end: 50, percent: false, gap: 'stop', decimals: -1, curve, signal }
 const place = { row: 4, column: 'c2' }
 
 test('good analysis requests pass and keep their values', () => {
@@ -100,7 +106,7 @@ test('good analysis requests pass and keep their values', () => {
     run_analysis: { analysis, without: [place] },
     move_analysis: { analysis, table },
     add_analysis: { name: 'Stiffness', analysis },
-    change_analysis: { analysis: table, changes: { name: 'Stiffness', decimals: 2 } },
+    change_analysis: { analysis: table, changes: { name: 'Stiffness', decimals: 2, curve: { order: 4 }, signal: { added: [] } } },
     remove_analysis: { analysis: table },
     exclude_values: { table, cells: [place], reason: 'It slipped' },
     put_back_values: { table, cells: [place] },
@@ -121,6 +127,14 @@ test('strange analysis requests are refused', () => {
   for (const wrong of [{ kind: 'eval' }, { table: '../x' }, { ys: ['B'] }, { ys: 'c2' }, { x: 'x' }, { range: 'some' }, { start: NaN }, { end: Infinity }, { percent: 1 }, { gap: '' }, { decimals: 1.5 }, { decimals: -2 }, { more: 1 }]) {
     refuses('run_analysis', { analysis: { ...analysis, ...wrong } })
     refuses('change_analysis', { analysis: table, changes: wrong })
+  }
+  for (const wrong of [{ function: 'eval' }, { order: 7 }, { equation: 'x'.repeat(1001) }, { weights: 1 }, { more: 1 }, { parameters: [{ name: 'A' }] }, { parameters: [{ ...parameter, name: '__proto__' }] }, { parameters: [{ ...parameter, start: NaN }] }, { parameters: Array(51).fill(parameter) }]) {
+    refuses('run_analysis', { analysis: { ...analysis, curve: { ...curve, ...wrong } } })
+    refuses('change_analysis', { analysis: table, changes: { curve: wrong } })
+  }
+  for (const wrong of [{ smoothing: 'more' }, { width: 1 }, { width: 5.5 }, { order: 5 }, { baseline: '' }, { stiffness: 2 }, { knots: [{ curve: 'c2', x: 1 }] }, { least: 101 }, { apart: -1 }, { shape: 'voigt' }, { added: [{ curve: '../x', x: 1 }] }, { removed: Array(501).fill({ curve: 'c2', x: 1 }) }]) {
+    refuses('run_analysis', { analysis: { ...analysis, signal: { ...signal, ...wrong } } })
+    refuses('change_analysis', { analysis: table, changes: { signal: wrong } })
   }
   const { ys: _ys, ...withoutYs } = analysis
   refuses('add_analysis', { name: 'Fit', analysis: withoutYs })

@@ -12,7 +12,22 @@ export function resultNumber(value: number | null, decimals = -1): string {
   const size = Math.abs(Number(value.toPrecision(4)))
   if (size < 1e5 && size >= 1e-4) return size >= 1e4 ? String(Math.round(value)) : value.toPrecision(4)
   const [digits, power] = value.toExponential(3).split('e')
-  return `${digits} × 10${power.startsWith('-') ? '⁻' : ''}${[...power.slice(1)].map((digit) => RAISED[Number(digit)]).join('')}`
+  return `${digits} × ${tenTo(Number(power))}`
+}
+
+const tenTo = (power: number) => `10${power < 0 ? '⁻' : ''}${[...String(Math.abs(power))].map((digit) => RAISED[Number(digit)]).join('')}`
+
+/** As journals write it: the error has two digits, and the value stops at the same place. With `decimals`, both follow the choice of the user. */
+export function valueWithError(value: number | null, error: number | null, decimals = -1): string {
+  if (value === null || !error || decimals >= 0) return resultNumber(value, decimals) + (value !== null && error ? ` ± ${resultNumber(error, decimals)}` : '')
+  const place = 1 - Math.floor(Math.log10(Number(error.toPrecision(2)))) // Digits after the point
+  const size = Math.floor(Math.log10(Math.max(Math.abs(value), error)))
+  if (size < -3 || size > 6) {
+    const digits = Math.min(12, Math.max(0, place + size))
+    return `(${(value / 10 ** size).toFixed(digits)} ± ${(error / 10 ** size).toFixed(digits)}) × ${tenTo(size)}`
+  }
+  const tidy = (number: number) => (place >= 0 ? number.toFixed(place) : String(Math.round(number / 10 ** -place) * 10 ** -place))
+  return `${tidy(value)} ± ${tidy(error)}`
 }
 
 /** One X of a report */
@@ -44,6 +59,19 @@ export function mainNumbers(result: AnalysisResult, place: number, decimals = -1
       case 'highest': {
         const { numbers, units } = result.datasets[place]
         return [[withUnit('Highest value', units.y), numbers && show(numbers.y)]]
+      }
+      case 'curve': {
+        const { numbers, more } = result.datasets[place]
+        const parameters = more?.parameters.filter((one) => one.state !== 'calculated') ?? []
+        return [...parameters.map(({ name, unit, value, se }): [string, string] => [withUnit(name, unit), valueWithError(value, se, decimals)]), ['R²', numbers?.r2?.toFixed(5)]]
+      }
+      case 'peaks': {
+        const { numbers, units } = result.datasets[place]
+        return [['Peaks', numbers && whole(numbers.peaks)], [withUnit('Highest peak at', units.x), numbers && show(numbers.highest_x)], [withUnit('Its height', units.y), numbers && show(numbers.highest)]]
+      }
+      case 'smooth': {
+        const { numbers, units } = result.datasets[place]
+        return [[withUnit('Highest value', units.y), numbers && show(numbers.highest)], [withUnit('Noise removed', units.y), numbers?.noise === null ? null : numbers && show(numbers.noise)]]
       }
     }
   })()

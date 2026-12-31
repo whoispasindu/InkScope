@@ -1,4 +1,4 @@
-import { ANALYSIS_KINDS } from '../shared/analysisKinds.ts'
+import { GRAPH_ANALYSIS_KINDS } from '../shared/analysisKinds.ts'
 import { useApp } from '../shared/app.ts'
 import { kindInfo } from '../shared/graphKinds.ts'
 import { Icon } from '../shared/Icon.tsx'
@@ -30,7 +30,7 @@ export function PlotButtons() {
         </button>
       ))}
       <span className="project-line" />
-      {ANALYSIS_KINDS.map(({ kind, name: text, icon }) => (
+      {GRAPH_ANALYSIS_KINDS.map(({ kind, name: text, icon }) => (
         <button key={kind} className="tool" title={text} aria-label={text} onClick={() => void makeAnalysis(curveAnalysis(kind, settings))}>
           <Icon name={icon} color="var(--icon-purple)" />
         </button>

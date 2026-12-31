@@ -149,10 +149,35 @@ const figureParts = {
 const figureChanges = partly(object(figureParts))
 const figureWidth = number(0, 300)
 
+/** The same parts as `CurveSettings` and `SignalSettings` in `engine/inkscope/fit_settings.py`. The engine reads an equation, and never runs it as code. */
+const parameterName = matches(/^[A-Za-z][A-Za-z0-9_]{0,999}$/)
+const curveSettings = object({
+  function: oneOf('gaussian', 'lorentzian', 'decay', 'rise', 'power', 'polynomial', 'own'),
+  order: whole(2, 6),
+  equation: text(1000),
+  weights: oneOf('same', 'counts', 'relative'),
+  parameters: list(object({ name: parameterName, start: orNull(anyNumber), low: orNull(anyNumber), high: orNull(anyNumber), fixed: yesOrNo }), 50),
+})
+const places = list(object({ curve, x: anyNumber }), 500)
+const signalSettings = object({
+  smoothing: oneOf('none', 'polynomial', 'mean'),
+  width: whole(3, 201),
+  order: whole(2, 4),
+  baseline: oneOf('none', 'auto', 'ends', 'points'),
+  stiffness: whole(3, 9),
+  knots: list(object({ curve, x: anyNumber, y: anyNumber }), 500),
+  direction: oneOf('up', 'down'),
+  least: number(0, 100),
+  apart: orNull(number(0, 1e300)),
+  shape: oneOf('none', 'gaussian', 'lorentzian'),
+  added: places,
+  removed: places,
+})
+
 /** The same parts as `AnalysisSettings` in `engine/inkscope/analysis_records.py`. */
 const analysis = matches(/^[0-9a-f]{12}$/)
 const analysisParts = {
-  kind: oneOf('statistics', 'line', 'area', 'highest'),
+  kind: oneOf('statistics', 'line', 'area', 'highest', 'curve', 'peaks', 'smooth'),
   table,
   ys: list(column, 1000),
   x: columnOrNone,
@@ -163,6 +188,8 @@ const analysisParts = {
   percent: yesOrNo,
   gap: oneOf('stop', 'join'),
   decimals: whole(-1, 10),
+  curve: curveSettings,
+  signal: signalSettings,
 }
 const analysisSettings = object(analysisParts)
 const cells = list(object({ row, column }), 10_000, 1)

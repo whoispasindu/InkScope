@@ -161,7 +161,7 @@ export interface GraphSettings {
   legend: boolean
   /** Shows excluded points as open gray symbols with a cross. */
   excluded: boolean
-  /** The IDs of linear fits. The line of each one is drawn over its curve. */
+  /** The IDs of analyses that add a line, a curve or the names of peaks */
   fits: string[]
   /** From 0 to 1 inside the axes. Null chooses the emptiest corner. */
   legend_at: [number, number] | null
@@ -339,13 +339,29 @@ export interface ExcludedPoint {
   columns: string[]
 }
 
-/** The line of a saved linear fit over its curve. `curve` is the key of the curve. */
-export interface FittedLine {
+/** What a saved analysis adds to a curve of a graph: a line, a fitted or a new curve, or the names of its peaks. */
+export type FittedLine = {
   analysis: string
+  /** The key of the curve */
   curve: string
+  /** No points if there are only names */
   x: number[]
   y: number[]
-  numbers: LineNumbers
+  dash: 'solid' | 'dashed'
+  /** It has the first of these that the curve does not have. Without any, it has the color of the curve. */
+  colors: string[]
+  parameters: FittedParameter[]
+  labels: PeakLabel[]
+  settings: AnalysisSettings
+} & ({ kind: 'line'; numbers: LineNumbers } | { kind: 'curve'; numbers: CurveNumbers } | { kind: 'peaks'; numbers: PeaksNumbers } | { kind: 'smooth'; numbers: { count: number } })
+
+/** The position of a peak, which stands beside it in a graph */
+export interface PeakLabel {
+  x: number
+  y: number
+  value: number
+  /** For a peak that points down */
+  below: boolean
 }
 
 export interface DrawnAxis {
@@ -379,7 +395,53 @@ export interface Drawing {
   fits: FittedLine[]
 }
 
-export type AnalysisKind = 'statistics' | 'line' | 'area' | 'highest'
+export type AnalysisKind = 'statistics' | 'line' | 'area' | 'highest' | 'curve' | 'peaks' | 'smooth'
+
+/** What the user chose for one parameter of a curve. Null is chosen by InkScope. */
+export interface ParameterSettings {
+  name: string
+  start: number | null
+  low: number | null
+  high: number | null
+  fixed: boolean
+}
+
+/** Of a curve fit. `engine/inkscope/fit_settings.py` explains each part. */
+export interface CurveSettings {
+  function: 'gaussian' | 'lorentzian' | 'decay' | 'rise' | 'power' | 'polynomial' | 'own'
+  /** Of the polynomial */
+  order: number
+  equation: string
+  /** 1 / Y for counts, and 1 / Y² for relative errors */
+  weights: 'same' | 'counts' | 'relative'
+  parameters: ParameterSettings[]
+}
+
+/** A place on one curve that the user clicked. `curve` is the key of the dataset. */
+export interface CurvePlace {
+  curve: string
+  x: number
+}
+
+/** Of peaks, and of a smooth curve */
+export interface SignalSettings {
+  /** `polynomial` is the method of Savitzky and Golay. */
+  smoothing: 'none' | 'polynomial' | 'mean'
+  /** How many points smooth one point. Always odd. */
+  width: number
+  order: number
+  baseline: 'none' | 'auto' | 'ends' | 'points'
+  stiffness: number
+  knots: (CurvePlace & { y: number })[]
+  direction: 'up' | 'down'
+  /** How far a peak must stand out, in percent of the strongest one */
+  least: number
+  /** The smallest distance of two peaks. Null is chosen by InkScope. */
+  apart: number | null
+  shape: 'none' | 'gaussian' | 'lorentzian'
+  added: CurvePlace[]
+  removed: CurvePlace[]
+}
 
 /** All settings of an analysis. `engine/inkscope/analysis_records.py` explains each part. */
 export interface AnalysisSettings {
@@ -399,6 +461,8 @@ export interface AnalysisSettings {
   gap: 'stop' | 'join'
   /** Only for what the user sees. -1 is automatic. */
   decimals: number
+  curve: CurveSettings
+  signal: SignalSettings
 }
 
 export interface Analysis extends AnalysisSettings {
@@ -406,7 +470,7 @@ export interface Analysis extends AnalysisSettings {
   name: string
 }
 
-export type AnalysisChanges = Partial<Omit<Analysis, 'id' | 'table'>>
+export type AnalysisChanges = Partial<Omit<Analysis, 'id' | 'table' | 'curve' | 'signal'>> & { curve?: Partial<CurveSettings>; signal?: Partial<SignalSettings> }
 
 /** A long curve comes with fewer points, but with every peak. */
 export interface Points {
@@ -469,6 +533,108 @@ export interface HighestNumbers {
   after: number | null
 }
 
+/** `limit`: it stopped at a limit of the user. `calculated`: from the other parameters, such as the area of a peak. `none`: there is no result. */
+export interface FittedParameter {
+  name: string
+  unit: string
+  value: number | null
+  se: number | null
+  ci95: number | null
+  /** Where the search began, and where it would begin without the choice of the user. Null for a calculated one. */
+  start: number | null
+  automatic: number | null
+  state: 'found' | 'fixed' | 'limit' | 'calculated' | 'none'
+}
+
+export interface CurveNumbers {
+  count: number
+  residual_sd: number
+  r2: number | null
+  adjusted_r2: number | null
+  steps: number
+  x_low: number
+  x_high: number
+}
+
+/** Points without rows, for drawing */
+export type DrawnPoints = Omit<Points, 'row'>
+
+export interface CurveDetails {
+  parameters: FittedParameter[]
+  curve: DrawnPoints | null
+  /** The curve with the starting values */
+  start: DrawnPoints | null
+  residuals: Points | null
+  warnings: string[]
+  equation_problem: string
+}
+
+export interface PeaksNumbers {
+  count: number
+  peaks: number
+  highest_x: number
+  highest: number
+  area: number
+  /** What smoothing took away, as a standard deviation. Null without smoothing. */
+  noise: number | null
+  /** Null if the peaks are not fitted */
+  r2: number | null
+  residual_sd: number | null
+}
+
+export interface FoundPeak {
+  row: number
+  /** Its highest measured point */
+  at: number
+  top: number
+  /** The part that belongs to it */
+  from_x: number
+  to_x: number
+  /** Measured or fitted. The width is null if the peak overlaps another one above half of its height. */
+  x: number
+  height: number
+  width: number | null
+  area: number
+  /** In percent of all areas */
+  share: number | null
+  /** Only for fitted peaks */
+  errors: { x: number | null; height: number | null; width: number | null; area: number | null } | null
+  /** False if only the user sees a peak here */
+  found: boolean
+  /** The X that the user clicked */
+  added: number | null
+}
+
+export interface SignalDetails {
+  smooth: DrawnPoints | null
+  baseline: DrawnPoints | null
+  new: DrawnPoints
+  /** A first baseline for the user to change */
+  knots: { x: number; y: number }[]
+  warnings: string[]
+}
+
+export interface PeaksDetails extends SignalDetails {
+  /** The distance of two peaks that was used */
+  apart: number
+  peaks: FoundPeak[]
+  fit: { measured: DrawnPoints; sum: DrawnPoints; each: DrawnPoints[]; residuals: Points; steps: number } | null
+  fit_problem: string
+}
+
+export interface SmoothNumbers {
+  count: number
+  raw_highest: number
+  raw_lowest: number
+  highest: number
+  lowest: number
+  noise: number | null
+  /** How much lower smoothing makes the highest point, in percent */
+  lost: number
+  baseline_low: number | null
+  baseline_high: number | null
+}
+
 interface DatasetParts {
   /** The ID of the Y column, or `=` and the name of a group */
   key: string
@@ -499,13 +665,20 @@ export type AreaDataset = DatasetParts & {
   more: { steps: { row: number; x_from: number; x_to: number; area: number; total: number }[]; total: Points } | null
 }
 export type HighestDataset = DatasetParts & { numbers: HighestNumbers | null; more: null }
-export type Dataset = StatisticsDataset | LineDataset | AreaDataset | HighestDataset
+/** The details of a curve can be there without numbers, so the user sees what to change. */
+export type CurveDataset = DatasetParts & { numbers: CurveNumbers | null; more: CurveDetails | null }
+export type PeaksDataset = DatasetParts & { numbers: PeaksNumbers | null; more: PeaksDetails | null }
+export type SmoothDataset = DatasetParts & { numbers: SmoothNumbers | null; more: SignalDetails | null }
+export type Dataset = StatisticsDataset | LineDataset | AreaDataset | HighestDataset | CurveDataset | PeaksDataset | SmoothDataset
 
 export type AnalysisResult =
   | { kind: 'statistics'; datasets: StatisticsDataset[] }
   | { kind: 'line'; datasets: LineDataset[] }
   | { kind: 'area'; datasets: AreaDataset[] }
   | { kind: 'highest'; datasets: HighestDataset[] }
+  | { kind: 'curve'; datasets: CurveDataset[] }
+  | { kind: 'peaks'; datasets: PeaksDataset[] }
+  | { kind: 'smooth'; datasets: SmoothDataset[] }
 
 /** `row` is a row ID. */
 export interface CellPlace {
