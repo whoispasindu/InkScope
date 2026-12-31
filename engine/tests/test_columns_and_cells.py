@@ -2,8 +2,10 @@ from datetime import datetime
 
 import pytest
 
+from conftest import FIXTURES
 from inkscope.cells import DEFAULT_MISSING, NOT_A_DATE, NOT_A_NUMBER, TOO_LARGE, convert
 from inkscope.columns import ColumnPlan, Layout, column_letter, detect_layout, plan_columns
+from inkscope.importing import prepare
 from inkscope.source_rows import make_piece
 from inkscope.table_store import ROW_ID
 
@@ -144,3 +146,30 @@ def test_convert_counts_changed_numbers_and_left_out_cells():
     result = convert(piece, plans, DEFAULT_MISSING, "point", 1)
     assert result.changed == {"c1": 2}
     assert result.left_out == {"c2": 1}
+
+
+def test_plan_columns_detects_y_error_columns():
+    rows = [
+        ["Time", "sd", "Stress (MPa)", "Stress SD (MPa)", "strain_se", "Force", "Force-std.err", "Speed", "observed", "Error note", "Val", "uncertainty"],
+        ["1", "0.1", "10", "0.5", "0.2", "20", "1.0", "5", "6", "ok", "8", "0.3"],
+    ]
+    plans = plan_columns(rows, Layout(1, "brackets", 2), "point")
+    assert [p.role for p in plans] == [
+        "X",
+        "Y",        # Right of X, not Y
+        "Y",
+        "Y error",  # Right of Y, has whole word "sd"
+        "Y",        # Right of Y error, not Y
+        "Y",
+        "Y error",  # Split at "-" and "." -> "std" / "err"
+        "Y",        # "speed" does not contain whole word "se"
+        "Y",        # "observed" does not contain whole word "se"
+        "Label",    # Text column, never Y error
+        "Y",
+        "Y error",  # Right of Y, has "uncertainty"
+    ]
+
+
+def test_tensile_fixture_roles():
+    ready = prepare(FIXTURES / "tensile.csv", {})
+    assert [plan.role for plan in ready.plans] == ["X", "Y", "Y error", "Y", "Y error", "Y", "Y error"]

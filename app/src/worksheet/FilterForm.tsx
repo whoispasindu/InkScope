@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Select } from '../shared/controls.tsx'
 import type { Filter, Kind } from '../shared/engine.ts'
-import type { SheetState } from './useSheetState.ts'
+import type { SheetState } from '../shared/sheet/useSheetState.ts'
 
 const TESTS: Record<Kind, readonly (readonly [Filter['test'], string])[]> = {
   number: [['at_least', 'is at least'], ['at_most', 'is at most'], ['is', 'is exactly']],

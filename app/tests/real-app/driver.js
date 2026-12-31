@@ -23,7 +23,7 @@ ipcMain.handle = (channel, act) =>
 export async function startApp() {
   const folder = mkdtempSync(path.join(tmpdir(), 'inkscope-test-'))
   app.setPath('userData', path.join(folder, 'settings'))
-  app.setPath('documents', path.join(folder, 'documents'))
+  app.setPath('home', path.join(folder, 'home'))
   await import('../../electron/main.js')
   await app.whenReady()
   while (!BrowserWindow.getAllWindows().length) await wait(20)

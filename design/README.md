@@ -85,6 +85,22 @@ The Import page really reads lines from the files in `fixtures/real/`. Only the 
 | **Worksheet** | A sheet is renamed on its tab, with a double-click or F2. Quick look does not mark the active cell. |
 | **Worksheet** | Search finds sheets, columns and commands |
 
+## Small decisions made while building Phase 4
+
+These add to the approved Graph and New graph screens. Their look did not change.
+
+| Screen | Decision |
+| --- | --- |
+| **Graph, New graph** | Both screens share the same frame, tools and settings. Plot Details has five tabs: Data, Plot, Axes, Errors and Page. |
+| **Data tab** | The type, the columns and the group of a finished graph can be changed at any time. Colors and symbols stay. |
+| **Data tab** | Rows with the same X can be drawn one by one, or as their mean with error bars |
+| **Plot tab** | A curve can use a second Y axis on the right. The area between two curves can be shaded. |
+| **Errors tab** | Errors come from repeated rows, or from a column marked "Y error". For a column, the user says what its numbers are. |
+| **Axes** | In titles and notes, `^` makes a superscript, `_` a subscript, and `\alpha` a Greek letter. Dates have their own axis. |
+| **Axes** | Column graphs and histograms always start at zero, because a cut column misleads the reader |
+| **Page** | A very long curve is drawn with fewer points that keep every peak. Zooming into the data shows more of them. |
+| **Not built** | Axis breaks. Our tester did not ask for them. |
+
 ## New graph, Page and Export: new screens
 
 The first version was too plain. The second has the detail of the original graph page.

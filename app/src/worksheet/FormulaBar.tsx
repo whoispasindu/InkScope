@@ -1,9 +1,9 @@
 import { useState, useSyncExternalStore } from 'react'
 import { editText } from '../shared/cells.ts'
 import { many, whole } from '../shared/text.ts'
-import type { CellStore } from './cellStore.ts'
-import { areaOf } from './sheet.ts'
-import type { SheetState } from './useSheetState.ts'
+import type { CellStore } from '../shared/sheet/cellStore.ts'
+import { areaOf } from '../shared/sheet/sheet.ts'
+import type { SheetState } from '../shared/sheet/useSheetState.ts'
 
 const TESTS = { at_least: 'at least', at_most: 'at most', is: 'is', contains: 'contains' }
 

@@ -1,25 +1,20 @@
 """What a project remembers about its tables and files, and the checks for records written by a stranger."""
 import re
-import uuid
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any
 
 from .formulas import read_formula
+from .graph_records import GraphRecord, read_graph
+from .ids import COLUMN_ID, ID
 from .problems import Problem
 
 DAMAGED = "This project is damaged: "
-ID = re.compile(r"[0-9a-f]{12}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-COLUMN_ID = re.compile(r"c[1-9]\d{0,5}")
 BAD_IN_NAMES = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 RESERVED = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", re.IGNORECASE)
 MAX_TEXT = 100_000
 MAX_ADDED_ROWS = 5_000_000  # Rows that were typed or pasted below the imported ones
 MOST_DECIMALS = 10
-
-
-def new_id() -> str:
-    return uuid.uuid4().hex[:12]
 
 
 def safe_name(name: str) -> str:
@@ -86,6 +81,7 @@ class SourceRecord:
 class ProjectState:
     tables: tuple[TableRecord, ...] = ()
     sources: tuple[SourceRecord, ...] = ()
+    graphs: tuple[GraphRecord, ...] = ()
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -99,7 +95,10 @@ class ProjectState:
         _check(len({item.id for item in sources}) == len(sources), "two files have the same ID")
         _check(len({item.id for item in tables}) == len(tables), "two tables have the same ID")
         _check({table.source for table in tables} <= {item.id for item in sources}, "a table has no original file")
-        return ProjectState(tables, sources)
+        graphs = tuple(_graph(item) for item in _list(data, "graphs")) if "graphs" in data else ()  # Format 1 had no graphs.
+        _check(len({item.id for item in graphs}) == len(graphs), "two graphs have the same ID")
+        _check({graph.settings.table for graph in graphs} <= {item.id for item in tables}, "a graph has no table")
+        return ProjectState(tables, sources, graphs)
 
 
 def _check(good: bool, what: str) -> None:
@@ -146,6 +145,13 @@ def _source(value: Any) -> SourceRecord:
     name = text(data, "name")
     _check(data["keep"] == "link" or safe_name(name) == name, "a file name is not safe")
     return SourceRecord(text(data, "id", ID), name, data["keep"], whole(data, "size"), text(data, "sha256", SHA256), whole(data, "modified"), text(data, "path"))
+
+
+def _graph(value: Any) -> GraphRecord:
+    try:
+        return read_graph(value)
+    except Problem as problem:
+        raise Problem(DAMAGED + "a graph cannot be read.") from problem
 
 
 def _table(value: Any) -> TableRecord:

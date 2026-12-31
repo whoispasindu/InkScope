@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ImportScreen } from './import/ImportScreen.tsx'
-import { AppContext, type AppState, type ScreenName } from './shared/app.ts'
-import { askApp, EngineProblem, type ChosenFile, type Project } from './shared/engine.ts'
+import { GraphScreen } from './graph/GraphScreen.tsx'
+import { NewGraphScreen } from './graph/NewGraphScreen.tsx'
+import { AppContext, type AppState, type NewGraph, type ScreenName } from './shared/app.ts'
+import { askApp, askEngine, EngineProblem, type ChosenFile, type Project } from './shared/engine.ts'
+import type { Selection } from './shared/sheet/sheet.ts'
 import { StartScreen } from './start/StartScreen.tsx'
 import { WorksheetScreen } from './worksheet/WorksheetScreen.tsx'
 
@@ -16,9 +19,19 @@ export default function App() {
   const [screen, show] = useState<ScreenName>('start')
   const [files, setFiles] = useState<ChosenFile[]>([])
   const [openSheet, setOpenSheet] = useState<string | null>(null)
+  const [selections, setSelections] = useState<Record<string, Selection>>({})
+  const [openGraph, setOpenGraph] = useState<string | null>(null)
+  const [newGraph, setNewGraph] = useState<NewGraph | null>(null)
+  const [waiting, setWaiting] = useState(0)
   const [saveFailed, setSaveFailed] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
   const timer = useRef(0)
+  // A message about one project makes no sense in the next one.
+  const [lastProject, setLastProject] = useState(project?.id)
+  if (lastProject !== project?.id) {
+    setLastProject(project?.id)
+    setMessage(null)
+  }
 
   const say = useCallback((text: string, action?: Message['action']) => {
     window.clearTimeout(timer.current)
@@ -37,6 +50,44 @@ export default function App() {
     },
     [say],
   )
+
+  const change = useCallback<AppState['change']>(
+    async (operation, values) => {
+      setWaiting((now) => now + 1)
+      const answer = await attempt(() => askEngine(operation, values))
+      setWaiting((now) => now - 1)
+      if (answer) setProject(answer.project)
+      if (answer?.note) say(answer.note)
+      return answer
+    },
+    [attempt, say],
+  )
+  const makeGraph = useCallback((start: NewGraph) => {
+    setNewGraph(start)
+    show('new graph')
+  }, [])
+  /** If the step belongs to another page, a message says so, because nothing changes on this one. */
+  const goBack = useCallback(
+    async (way: 'undo' | 'redo') => {
+      const answer = await change(way, {})
+      if (!answer) return
+      setMessage(null) // “Undo brings it back” is no longer true.
+      const word = way === 'undo' ? 'Undone' : 'Done again'
+      const graph = answer.project.graphs.find((item) => item.id === answer.graph)
+      const table = answer.project.tables.find((item) => item.id === answer.table)
+      if (graph) {
+        setOpenGraph(graph.id)
+        if (screen !== 'graph') say(`${word} in the graph “${graph.name}”.`, { text: 'Show', run: () => show('graph') })
+      }
+      if (table) {
+        setOpenSheet(table.id)
+        if (screen !== 'worksheet') say(`${word} in the sheet “${table.name}”.`, { text: 'Show', run: () => show('worksheet') })
+      }
+    },
+    [change, say, screen],
+  )
+  const undo = useCallback(() => goBack('undo'), [goBack])
+  const redo = useCallback(() => goBack('redo'), [goBack])
 
   /** New files join the ones that already wait. */
   const addFiles = useCallback((added: ChosenFile[] | undefined) => {
@@ -72,12 +123,20 @@ export default function App() {
     [say],
   )
 
-  const state = useMemo<AppState>(() => ({ project, setProject, show, openSheet, setOpenSheet, saveFailed, files, setFiles, chooseFiles, say, attempt }), [project, openSheet, saveFailed, files, chooseFiles, say, attempt])
+  const state = useMemo<AppState>(
+    () => ({
+      project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, setOpenGraph, newGraph, makeGraph,
+      saveFailed, files, setFiles, chooseFiles, say, attempt, change, waiting, undo, redo,
+    }),
+    [project, screen, openSheet, selections, openGraph, newGraph, makeGraph, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
+  )
   return (
     <AppContext value={state}>
       {screen === 'start' && <StartScreen />}
       {screen === 'import' && <ImportScreen />}
       {screen === 'worksheet' && project && <WorksheetScreen key={project.id} project={project} />}
+      {screen === 'graph' && project && <GraphScreen key={project.id} project={project} />}
+      {screen === 'new graph' && project && newGraph && <NewGraphScreen key={JSON.stringify(newGraph)} project={project} start={newGraph} />}
       <div className="toast" role="status">
         {message && (
           <div>

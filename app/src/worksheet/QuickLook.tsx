@@ -1,8 +1,8 @@
 import { askEngine } from '../shared/engine.ts'
-import { columnColor } from './columns.ts'
+import { columnColor } from '../shared/sheet/columns.ts'
 import './panels.css'
-import { useSheet } from './sheet.ts'
-import { useColumnQuery } from './useColumnQuery.ts'
+import { useSheet } from '../shared/sheet/sheet.ts'
+import { useColumnQuery } from '../shared/sheet/useColumnQuery.ts'
 
 function nice(value: number): number {
   if (value === 0) return 0

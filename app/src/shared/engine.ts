@@ -99,9 +99,140 @@ export interface Table {
   /** Cells of the original file that could not be read */
   rejected: number
   edited: number
+  /** Another number after every change of its values, names or units */
+  version: number
   columns: Column[]
   /** Null while all rows are shown in their own order */
   view: { rows: number; sort: Sort | null; filter: Filter | null } | null
+}
+
+export type GraphKind = 'line' | 'scatter' | 'both' | 'stacked' | 'column' | 'histogram'
+export type ErrorKind = 'none' | 'sd' | 'se' | 'ci95'
+
+/** How one curve looks. Sizes and widths are in points. */
+export interface CurveStyle {
+  color: string
+  shape: 'circle' | 'square' | 'triangle' | 'diamond' | 'down'
+  size: number
+  width: number
+  dash: 'solid' | 'dashed' | 'dotted'
+  hollow: boolean
+  show: boolean
+  /** Empty takes the name from the data. */
+  name: string
+}
+
+/** What is null is chosen by the engine. Dates are microseconds since 1970. */
+export interface AxisSettings {
+  title: string | null
+  low: number | null
+  high: number | null
+  step: number | null
+  log: boolean
+}
+
+/** All settings of a graph. `engine/inkscope/graph_records.py` explains each part. */
+export interface GraphSettings {
+  kind: GraphKind
+  table: string
+  /** Empty takes the nearest X column on the left of each Y column. */
+  x: string
+  ys: string[]
+  /** The Y columns that use the axis on the right */
+  right: string[]
+  group: string
+  /** `mean` joins the rows with the same X. */
+  same_x: 'each' | 'mean'
+  /** Of stacked curves, in percent of the largest curve */
+  offset: number
+  /** 0 is automatic. */
+  bins: number
+  /** Pairs of curve keys. The area between the two curves is shaded. */
+  bands: [string, string][]
+  errors: { show: ErrorKind; band: boolean; cap: number; width: number }
+  x_axis: AxisSettings
+  y_axis: AxisSettings
+  right_axis: AxisSettings
+  connect: 'straight' | 'smooth' | 'step'
+  grid: boolean
+  legend: boolean
+  /** From 0 to 1 inside the axes. Null chooses the emptiest corner. */
+  legend_at: [number, number] | null
+  frame: boolean
+  small_ticks: boolean
+  ticks: 'inside' | 'outside'
+  /** In millimetres. The text size is in points. */
+  page: { width: number; height: number; font: 'Arial' | 'Times New Roman'; size: number }
+  /** In millimetres from the left and top of the page */
+  notes: { x: number; y: number; text: string }[]
+  /** By the key of the curve: the ID of its Y column, or `=` and the name of its group */
+  styles: Record<string, CurveStyle>
+}
+
+export interface Graph extends GraphSettings {
+  id: string
+  name: string
+}
+
+/** Any part can be left out, also a part of a part. */
+export type GraphChanges = {
+  [K in keyof Omit<Graph, 'id' | 'styles' | 'errors' | 'x_axis' | 'y_axis' | 'right_axis' | 'page'>]?: Graph[K]
+} & { [K in 'errors' | 'x_axis' | 'y_axis' | 'right_axis' | 'page']?: Partial<Graph[K]> } & { styles?: Record<string, Partial<CurveStyle>> }
+
+/** One curve, one group of a column graph, or the bars of a histogram, ready to draw */
+export interface DrawnCurve {
+  key: string
+  name: string
+  /** The IDs of its columns. For a column graph or a histogram, `x_column` is empty. */
+  column: string
+  x_column: string
+  right: boolean
+  /** The style in the settings, or a new one for a curve that has none yet */
+  style: CurveStyle
+  /** How many points it has in the data. Very long curves are drawn with fewer. */
+  points: number
+  /** False if X goes back and forth, so a line would cross itself. */
+  ordered: boolean
+  /** How far a stacked curve is moved up. `y` already has it. */
+  lifted: number
+  x: number[]
+  y: number[]
+  /** The row of each point. Empty if a point stands for more than one row. */
+  row_id: number[]
+  /** Half the length of each error bar, or null without error bars. A point without an error has null. */
+  error: (number | null)[] | null
+  /** How many rows each point stands for, or null if each point is one row */
+  n: number[] | null
+}
+
+export interface DrawnAxis {
+  title: string
+  auto_title: string
+  kind: 'number' | 'date' | 'names'
+  low: number
+  high: number
+  log: boolean
+  /** What the engine chose or would choose. The step is null on a logarithmic or a date axis. */
+  auto: { low: number; high: number; step: number | null }
+  ticks: { at: number; text: string }[]
+  small_ticks: number[]
+  /** Points that this axis cannot show, because they are zero or below on a logarithmic scale */
+  not_shown: number
+}
+
+export interface Drawing {
+  curves: DrawnCurve[]
+  /** Of a histogram: the left edge of the first bar, the width of a bar, and the number of rows in each */
+  bars: { start: number; width: number; counts: number[]; auto_count: number } | null
+  x_axis: DrawnAxis
+  y_axis: DrawnAxis
+  right_axis: DrawnAxis | null
+  /** Rows of the table that are not drawn because a value is missing */
+  left_out: number
+  /** The different units on the left axis, if there is more than one */
+  mixed_units: string[]
+  /** Where error bars come from: from repeated rows, from error columns, or there is nothing to show */
+  errors_from: 'rows' | 'columns' | 'nothing'
 }
 
 export interface Source {
@@ -116,6 +247,7 @@ export interface Project {
   folder: string
   tables: Table[]
   sources: Source[]
+  graphs: Graph[]
   can_undo: boolean
   can_redo: boolean
   saved: boolean
@@ -177,6 +309,11 @@ export interface Changed {
   note: string
 }
 
+export type ChangedGraph = Changed & {
+  /** The ID of the graph that changed, or empty */
+  graph: string
+}
+
 export type EngineEvent = { event: 'saved' } | { event: 'not_saved'; message: string } | { event: 'stopped' }
 
 export type Block = { table: string; start: number; count: number; columns: string[] }
@@ -191,6 +328,8 @@ export interface Requests {
   check_sources: [object, Record<string, 'same' | 'changed' | 'missing' | 'not checked'>]
   read_rows: [Block, RowBlock]
   read_rejected: [{ table: string; start: number; count: number }, { column: string[]; file_row: number[]; text: string[]; reason: string[] }]
+  /** The place of a row on the screen. Null if a filter hides it. */
+  find_row: [{ table: string; row_id: number }, number | null]
   set_view: [{ table: string; sort: Sort | null; filter: Filter | null }, Changed]
   statistics: [Block, Statistics]
   column_statistics: [{ table: string; column: string }, Statistics]
@@ -203,8 +342,17 @@ export interface Requests {
   change_column: [{ table: string; column: string; changes: Partial<Pick<Column, 'name' | 'unit' | 'comment' | 'role' | 'decimals' | 'formula'>> }, Changed]
   remove_column: [{ table: string; column: string }, Changed]
   rename_table: [{ table: string; name: string }, Changed]
-  undo: [object, Changed & { table: string }]
-  redo: [object, Changed & { table: string }]
+  /** Takes the settings, so a graph can be seen before it is in the project. An error says what to choose first. */
+  draw_graph: [{ graph: GraphSettings }, Drawing]
+  /** `groups` are the columns that can color points or name the columns of a graph. */
+  suggest_graph: [{ table: string }, { graph: GraphSettings; groups: string[] }]
+  /** The same choice of columns as each kind of graph. `graph` is null if that kind cannot work, and `why` says why. */
+  graph_kinds: [{ graph: GraphSettings }, { kind: GraphKind; graph: GraphSettings | null; why: string; suggested: boolean }[]]
+  add_graph: [{ name: string; graph: GraphSettings }, ChangedGraph]
+  change_graph: [{ graph: string; changes: GraphChanges }, ChangedGraph]
+  remove_graph: [{ graph: string }, ChangedGraph]
+  undo: [object, ChangedGraph & { table: string }]
+  redo: [object, ChangedGraph & { table: string }]
 }
 
 type Answer<T> = { result: T } | { error: string; cancelled: boolean }

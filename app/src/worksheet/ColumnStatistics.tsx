@@ -2,8 +2,8 @@ import { formatNumber } from '../shared/cells.ts'
 import { askEngine } from '../shared/engine.ts'
 import { whole } from '../shared/text.ts'
 import './panels.css'
-import { useSheet } from './sheet.ts'
-import { useColumnQuery } from './useColumnQuery.ts'
+import { useSheet } from '../shared/sheet/sheet.ts'
+import { useColumnQuery } from '../shared/sheet/useColumnQuery.ts'
 
 const loadStatistics = (table: string, column: string, signal: AbortSignal) =>
   askEngine('column_statistics', { table, column }, { signal })

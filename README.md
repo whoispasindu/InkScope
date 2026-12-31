@@ -2,7 +2,7 @@
 
 A free, private research app for Windows, Mac and Linux. Open your data, make a paper-ready graph, and later write the paper, all in one place and all on your own computer.
 
-> **Status: early development.** The worksheet works: import, edit, sort, filter and calculate. Graphs come next. There is no version to download yet. [Plan.md](Plan.md) shows what is finished and what comes next.
+> **Status: early development.** The worksheet works: import, edit, sort, filter and calculate. So do graphs: six types, with error bars, logarithmic axes and a second Y axis. Saving a figure as PDF or PNG comes next. There is no version to download yet. [Plan.md](Plan.md) shows what is finished and what comes next.
 
 ## What it will do
 
@@ -45,7 +45,7 @@ GitHub runs the engine tests on Windows, Mac and Linux after every push that cha
 
 | Command | What it checks |
 | --- | --- |
-| `pnpm test:app` in `app/` | The real app: every step from importing a file to saving. Add a folder at the end to get a picture of each screen. |
+| `pnpm test:app` in `app/` | The real app: every step from importing a file to a finished graph. Add a folder at the end to get a picture of each screen. |
 | `pnpm test:speed <project folder>` in `app/` | How fast the app answers, best with a project of millions of rows |
 | `INKSCOPE_WORKER=dist/inkscope-worker/inkscope-worker uv run pytest tests/test_worker.py` in `engine/` | The packed engine, after `package.sh` (Git Bash) |
 | `uv run python checks/large_import.py 1000000 200` in `engine/` | Time and memory for 1 million rows and 200 columns (Windows, about 4 GB of free disk space) |

@@ -1,0 +1,56 @@
+/* The frame around every page of a project. */
+.project-work, .project-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.project-main { background: var(--surface); }
+.project-space { flex: 1; }
+.project-line { width: 1px; height: 18px; background: var(--line-control); margin: 0 5px; flex: none; }
+.project-name { font-size: 16px; font-weight: 650; letter-spacing: -.38px; padding: 0 5px; max-width: 34vw; }
+.project-empty { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.project-empty h1 { margin: 0; font-size: 20px; }
+
+/* Left sidebar: Project Explorer */
+.project-tree { flex: 1; min-height: 90px; overflow: auto; padding: 8px 9px; }
+.project-folder { gap: 5px; padding: 0 5px; font-weight: 600; }
+.project-folder .icon:first-child { stroke-width: 2.3; color: var(--text-sidebar); }
+.project-leaf { padding-left: 31px; gap: 6px; }
+.side-list { flex: none; max-height: 46%; box-sizing: border-box; overflow: auto; margin: 0 9px; padding: 5px 0 9px; border-top: 1px solid var(--line-sidebar); }
+.side-head { padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--text-sidebar); }
+.side-head span { flex: 1; }
+.side-leaf { padding-left: 15px; gap: 6px; }
+.side-more { margin: 4px 0 0; padding: 3px 8px 4px 15px; font-size: 12.5px; line-height: 1.45; color: var(--text-sidebar); }
+
+/* The footer */
+.status-bar strong { font-weight: 600; color: var(--text); }
+.project-state, .project-saved { display: flex; align-items: center; gap: 7px; flex: none; }
+.project-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--mark-ready); }
+.project-state.busy::before { background: var(--mark-edited); }
+.project-saved.failed { color: var(--text-bad); font-weight: 600; }
+
+/* Search dialog */
+.search-box { position: relative; margin-top: 10px; }
+.search-box .icon { position: absolute; left: 9px; top: 8px; color: var(--text-faint); pointer-events: none; }
+.search-box input { height: 34px; padding-left: 33px; }
+.search-list { flex: 1; min-height: 0; max-height: 52vh; overflow: auto; margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+.search-item { width: 100%; height: 34px; padding: 0 10px; gap: 9px; text-align: left; }
+.search-item[aria-selected='true'] { background: var(--chosen-tab); color: var(--link); }
+.search-item[aria-selected='true']:hover { background: var(--chosen-tab); }
+.search-main { flex: 1; min-width: 0; }
+.search-meta { flex: none; max-width: 45%; font-size: 12px; color: var(--text-quiet); }
+.search-item[aria-selected='true'] .search-meta { color: var(--text-chosen); }
+.search-empty { padding: 18px 8px; text-align: center; color: var(--text-quiet); }
+.search-more { padding: 8px 10px 4px; font-size: 12.5px; color: var(--text-quiet); }
+
+/* Help dialogs */
+.guide { flex: 1; min-height: 0; overflow: auto; margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 11px; }
+.guide li { display: flex; gap: 11px; align-items: flex-start; line-height: 1.5; }
+.guide-num { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: var(--chosen-tab); color: var(--link); font-size: 12px; font-weight: 650; display: flex; align-items: center; justify-content: center; }
+.guide strong { display: block; font-weight: 600; margin-bottom: 2px; }
+.guide p { color: var(--text-quiet); font-size: 13px; }
+.guide code { font-family: var(--mono); font-size: 12.5px; color: var(--text-formula); }
+.shortcuts { flex: 1; min-height: 0; overflow: auto; margin: 10px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 18px; align-items: center; }
+.shortcuts dt { color: var(--text); }
+.shortcuts dd { margin: 0; text-align: right; font-size: 12.5px; color: var(--text-quiet); font-variant-numeric: tabular-nums; }
+
+/* Worksheet, Graph and the pages that follow */
+.page-tabs { flex: none; height: 43px; box-sizing: border-box; display: flex; justify-content: center; align-items: center; gap: 2px; padding: 0 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
+.page-tabs button { flex: 1 1 0; min-width: 0; max-width: 158px; justify-content: center; gap: 6px; padding: 0 4px; font-weight: 500; color: var(--text-tab); }
+.page-tabs button[aria-current] { background: var(--chosen-tab); color: var(--link); font-weight: 600; }

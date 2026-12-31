@@ -1,0 +1,152 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { useApp } from '../app.ts'
+import { MenuButton, type MenuItem } from '../controls.tsx'
+import { askApp, type Project } from '../engine.ts'
+import { Icon } from '../Icon.tsx'
+import { isCommand, keys } from '../text.ts'
+import { TitleBar, type Menu } from '../TitleBar.tsx'
+import { useSidePanels } from '../useSidePanels.ts'
+import { ShortcutList, ShortGuide } from './HelpDialogs.tsx'
+import { ProjectTree } from './ProjectTree.tsx'
+import { SearchDialog } from './SearchDialog.tsx'
+import './project.css'
+
+interface ProjectFrameProps {
+  project: Project
+  /** The IDs of the open sheet and the open graph, for the project list */
+  sheet?: string
+  graph?: string
+  onSheet: (id: string) => void
+  /** Menu items of this page. They come after the ones that every page has. */
+  edit?: MenuItem[]
+  view?: MenuItem[]
+  menus: Menu[]
+  /** Below the sheets and graphs in the project list. `done` closes the list if it covers the page. */
+  side: (done: () => void) => ReactNode
+  panelName: string
+  panel: ReactNode
+  status: ReactNode
+  /** A main button at the end of the top bar */
+  action?: ReactNode
+  /** Undo and redo of the page itself, for changes that are not in the project yet */
+  history?: { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean }
+  children: ReactNode
+}
+
+type OpenDialog = 'search' | 'guide' | 'shortcuts' | null
+
+/** Everything around a page of a project: menus, project list, tabs, undo, side panel and the line at the bottom. */
+export function ProjectFrame({ project, sheet, graph, onSheet, edit = [], view = [], menus, side, panelName, panel, status, action, history, children }: ProjectFrameProps) {
+  const { chooseFiles, show, attempt, undo, redo, waiting, saveFailed } = useApp()
+  const [dialog, setDialog] = useState<OpenDialog>(null)
+  const { showLeft, showRight, leftCovers, setLeft, toggleLeft, toggleRight } = useSidePanels()
+
+  const importData = { text: 'Import data', keys: keys('Ctrl+I'), run: () => void chooseFiles() }
+  const otherProject = { text: 'Open another project', keys: keys('Ctrl+O'), run: () => show('start') }
+  const showFolder = { text: 'Show the project folder', run: () => void attempt(() => askApp('showProjectFolder')) }
+  const back = { text: 'Undo', keys: keys('Ctrl+Z'), off: !(history ? history.canUndo : project.can_undo), run: history?.undo ?? (() => void undo()) }
+  const again = { text: 'Redo', keys: keys('Ctrl+Y'), off: !(history ? history.canRedo : project.can_redo), run: history?.redo ?? (() => void redo()) }
+  const search = { text: 'Search this project', keys: keys('Ctrl+K'), run: () => setDialog('search') }
+  const allMenus: Menu[] = [
+    { name: 'File', items: [importData, otherProject, showFolder] },
+    { name: 'Edit', items: [back, again, ...edit, search] },
+    {
+      name: 'View',
+      items: [
+        { text: `${showLeft ? 'Hide' : 'Show'} project list`, run: toggleLeft },
+        { text: `${showRight ? 'Hide' : 'Show'} ${panelName}`, run: toggleRight },
+        ...view,
+      ],
+    },
+    ...menus,
+    {
+      name: 'Help',
+      items: [
+        { text: 'Short guide', run: () => setDialog('guide') },
+        { text: 'Keyboard shortcuts', run: () => setDialog('shortcuts') },
+      ],
+    },
+  ]
+
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (dialog || !isCommand(event) || event.altKey) return
+      const typing = (event.target as HTMLElement).matches('input:not([data-saved]), textarea')
+      const letter = event.key.toLowerCase()
+      const isRedo = letter === 'y' || (letter === 'z' && event.shiftKey)
+      const item: MenuItem | undefined = isRedo ? again : { k: search, i: importData, o: otherProject, z: back }[letter]
+      if (!item || (typing && (item === back || item === again))) return // While typing, undo belongs to the field.
+      event.preventDefault()
+      if (!item.off) item.run()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+
+  const afterPick = () => leftCovers && setLeft(false)
+  return (
+    <div className="screen">
+      <TitleBar menus={allMenus} />
+      <div className="body">
+        {showLeft && (
+          <nav className="sidebar" aria-label="Project">
+            <div className="sidebar-head">
+              <h2>Project Explorer</h2>
+              <button className="tool" title="Import data" aria-label="Import data into this project" onClick={importData.run}><Icon name="plus" /></button>
+              <button className="tool" title="Hide project list" aria-label="Hide project list" onClick={toggleLeft}><Icon name="leftPanel" /></button>
+            </div>
+            <ProjectTree project={project} sheet={sheet} graph={graph} onSheet={onSheet} onPick={afterPick} />
+            {side(afterPick)}
+          </nav>
+        )}
+        <div className="project-work">
+          <div className="action-bar">
+            {!showLeft && <button className="tool" title="Show project list" aria-label="Show project list" onClick={toggleLeft}><Icon name="leftPanel" /></button>}
+            <MenuButton className="project-name" items={[otherProject, showFolder]}>
+              <span className="cut">{project.name}</span>
+              <Icon name="down" size={16} />
+            </MenuButton>
+            <span className="project-space" />
+            <button className="tool" title={`Search this project (${search.keys})`} aria-label="Search this project" onClick={search.run}><Icon name="search" /></button>
+            <button className="tool" title={`Undo (${back.keys})`} aria-label="Undo" disabled={back.off} onClick={back.run}><Icon name="undo" /></button>
+            <button className="tool" title={`Redo (${again.keys})`} aria-label="Redo" disabled={again.off} onClick={again.run}><Icon name="redo" /></button>
+            <span className="project-line" />
+            {action ?? <button className="box big" onClick={importData.run}><Icon name="import" />Import data</button>}
+            <button className="tool" title={`Show or hide ${panelName}`} aria-label={`Show or hide ${panelName}`} aria-pressed={showRight} onClick={toggleRight}><Icon name="rightPanel" /></button>
+          </div>
+          <div className="body">
+            <main className="project-main">
+              <PageTabs project={project} />
+              {children}
+            </main>
+            {showRight && panel}
+          </div>
+        </div>
+      </div>
+      <footer className="status-bar">
+        <span className={waiting ? 'project-state busy' : 'project-state'}>{waiting ? 'Working…' : 'Ready'}</span>
+        {status}
+        <span className={saveFailed ? 'project-saved failed' : 'project-saved'}>
+          <Icon name={saveFailed ? 'warn' : 'okay'} size={14} />
+          {saveFailed ? 'Not saved' : project.saved ? 'Saved on this computer' : 'Saving…'}
+        </span>
+      </footer>
+      {dialog === 'search' && <SearchDialog project={project} commands={allMenus.flatMap((menu) => menu.items).filter((item) => item !== search)} onClose={() => setDialog(null)} />}
+      {dialog === 'guide' && <ShortGuide onClose={() => setDialog(null)} />}
+      {dialog === 'shortcuts' && <ShortcutList onClose={() => setDialog(null)} />}
+    </div>
+  )
+}
+
+/** The pages of a project. Analysis, Manuscript and Library follow when they work. */
+function PageTabs({ project }: { project: Project }) {
+  const { screen, show, openSheet, makeGraph } = useApp()
+  const onSheet = screen === 'worksheet'
+  const openGraphs = () => (project.graphs.length ? show('graph') : makeGraph({ table: openSheet ?? project.tables[0].id }))
+  return (
+    <div className="page-tabs">
+      <button aria-current={onSheet ? 'page' : undefined} onClick={() => show('worksheet')}><Icon name="table" />Worksheet</button>
+      <button aria-current={onSheet ? undefined : 'page'} onClick={() => onSheet && openGraphs()}><Icon name="graph" />Graph</button>
+    </div>
+  )
+}

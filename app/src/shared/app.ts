@@ -1,17 +1,38 @@
-import { createContext, useContext } from 'react'
-import type { ChosenFile, Project } from './engine.ts'
+import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
+import type { Changed, ChosenFile, GraphKind, Project, Requests } from './engine.ts'
+import type { Selection } from './sheet/sheet.ts'
 
-export type ScreenName = 'start' | 'import' | 'worksheet'
+export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph'
+
+/** Where the page for a new graph starts. What is left out is suggested by the engine. */
+export interface NewGraph {
+  table: string
+  ys?: string[]
+  kind?: GraphKind
+}
+
+/** Requests that change the project and answer with the new one */
+export type ProjectChange = { [K in keyof Requests]: Requests[K][1] extends Changed ? K : never }[keyof Requests]
 
 /** What every screen can use from the app around it. */
 export interface AppState {
   /** The open project, or null */
   project: Project | null
   setProject: (project: Project | null) => void
+  screen: ScreenName
   show: (screen: ScreenName) => void
   /** The ID of the sheet that was open last, so it is open again after an import or a visit to another screen */
   openSheet: string | null
   setOpenSheet: (id: string | null) => void
+  /** The selected cells of each sheet, by its ID. The worksheet and the data below a graph share them. */
+  selections: Record<string, Selection>
+  setSelections: Dispatch<SetStateAction<Record<string, Selection>>>
+  /** The ID of the graph that was open last */
+  openGraph: string | null
+  setOpenGraph: (id: string | null) => void
+  newGraph: NewGraph | null
+  /** Shows the page where the type and the columns of a graph are chosen. */
+  makeGraph: (start: NewGraph) => void
   /** True after the last changes could not be saved */
   saveFailed: boolean
   /** Files that wait on the import screen */
@@ -23,6 +44,12 @@ export interface AppState {
   say: (message: string, action?: { text: string; run: () => void }) => void
   /** Runs something that can fail, and shows the reason. Returns undefined after a failure. */
   attempt: <T>(work: () => Promise<T>) => Promise<T | undefined>
+  /** Sends a change of the project to the engine and shows the new project. Returns undefined after a failure. */
+  change: <K extends ProjectChange>(operation: K, values: Requests[K][0]) => Promise<Requests[K][1] | undefined>
+  /** Changes that are not answered yet */
+  waiting: number
+  undo: () => Promise<void>
+  redo: () => Promise<void>
 }
 
 export const AppContext = createContext<AppState | null>(null)

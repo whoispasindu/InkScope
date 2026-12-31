@@ -12,6 +12,9 @@ export const whole = (value: number) => value.toLocaleString('en-US')
 /** “1 row”, “2,300 rows” */
 export const many = (count: number, word: string) => `${whole(count)} ${word}${count === 1 ? '' : 's'}`
 
+/** “a”, “a and b”, “a, b and c” */
+export const joinWords = (words: readonly string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)
+
 export function fileSize(bytes: number): string {
   if (bytes < 1000) return many(bytes, 'byte')
   const [size, unit] = bytes < 1e6 ? [bytes / 1e3, 'KB'] : bytes < 1e9 ? [bytes / 1e6, 'MB'] : [bytes / 1e9, 'GB']

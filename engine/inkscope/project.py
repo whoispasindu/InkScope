@@ -4,6 +4,7 @@ Data files never change after they are written. A save writes a new version file
 last, in one step. A crash leaves the old version or the new one, never a mixture.
 """
 import datetime
+import errno
 import re
 import shutil
 from dataclasses import dataclass, replace
@@ -12,13 +13,14 @@ from typing import Any
 
 from .edits import TableEdits, read_edits
 from .folder_lock import FolderLock
+from .ids import ID, new_id
 from .problems import Problem
-from .records import ID, ProjectState, TableRecord, new_id, safe_name, text, whole
+from .records import ProjectState, TableRecord, safe_name, text, whole
 from .safe_files import read_json, sync_folder, write_json
 from .safe_files import replace as rename
 from .table_store import StoredColumn, StoredTable, check_table
 
-FORMAT = 1
+FORMAT = 2  # 2 added graphs
 KEPT_VERSIONS = 30  # Automatic versions. Versions with a name are always kept.
 KEPT_NEWEST = 10  # After these, only the last version of each day is kept.
 MANIFEST, LOCK = "project.json", "project.lock"
@@ -63,6 +65,11 @@ class Project:
             folder.mkdir()
         except FileExistsError as error:
             raise Problem(f"A folder with the name “{name}” already exists here.") from error
+        except OSError as error:
+            if error.errno == errno.ENOSPC or not parent.is_dir():
+                raise
+            # Windows says “not found” if its protection against ransomware blocks an app.
+            raise Problem("This computer does not let InkScope write in this folder. Choose another folder, outside Documents and Desktop.") from error
         lock = FolderLock(folder / LOCK)
         try:
             for part in FOLDERS:

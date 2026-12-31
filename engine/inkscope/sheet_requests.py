@@ -19,6 +19,7 @@ class SheetRequests:
         self.operations: dict[str, Callable[[Request], Any]] = {
             "read_rows": self._read_rows,
             "copy_cells": self._copy_cells,
+            "find_row": self._find_row,
             "set_view": self._set_view,
             "statistics": self._statistics,
             "column_statistics": self._column_statistics,
@@ -65,6 +66,12 @@ class SheetRequests:
         from .shown_cells import copy_text
         sheet, rows = self._rows(request)
         return copy_text(sheet, rows, request["columns"])
+
+    def _find_row(self, request: Request) -> int | None:
+        """Where a row is shown now. None if a filter hides it or if it is not in the table."""
+        from .view import place_of_row
+        sheet, view = self._sheet(request)
+        return place_of_row(sheet, view, request["row_id"])
 
     def _set_view(self, request: Request) -> dict[str, Any]:
         from .view import Filter, Sort
@@ -115,6 +122,7 @@ class SheetRequests:
 
     def _remove_column(self, request: Request) -> dict[str, Any]:
         from .column_changes import remove_column
+        self._opened().refuse_if_drawn(request["table"], request["column"])
         return self._changed((remove_column(self._sheet(request)[0], request["column"]), ""))
 
     def _rename_table(self, request: Request) -> dict[str, Any]:
@@ -122,5 +130,5 @@ class SheetRequests:
         return self._done()
 
     def _go(self, way: str) -> dict[str, Any]:
-        table = getattr(self._opened(), way)()
-        return {**self._done(), "table": table}
+        table, graph = getattr(self._opened(), way)()
+        return {**self._done(), "table": table, "graph": graph}

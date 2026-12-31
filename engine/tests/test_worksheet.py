@@ -13,7 +13,7 @@ from inkscope.problems import Cancelled, Problem
 from inkscope.project import Project
 from inkscope.quick_look import quick_look
 from inkscope.shown_cells import copy_text, read_block, shown_rows
-from inkscope.statistics import describe
+from inkscope.statistics import describe, describe_by
 from inkscope.table_store import TableWriter
 from inkscope.view import Filter, Sort, make_view
 from inkscope.workspace import Workspace
@@ -68,8 +68,8 @@ def test_an_edit_shows_the_value_before_and_can_be_undone(small):
     assert note == "" and values(only(small), "c2") == [30, 99, 34, None, 10]
     block = read_block(only(small), range(0, 3), ["c1", "c2"])
     assert block["edited"] == [{"row": 1, "column": "c2", "before": 32.0}] and only(small).edited == 1
-    assert small.undo() == only(small).record.id and values(only(small), "c2")[1] == 32
-    assert small.redo() == only(small).record.id and values(only(small), "c2")[1] == 99
+    assert small.undo() == (only(small).record.id, "") and values(only(small), "c2")[1] == 32
+    assert small.redo() == (only(small).record.id, "") and values(only(small), "c2")[1] == 99
     with pytest.raises(Problem, match="nothing to redo"):
         small.redo()
 
@@ -242,6 +242,51 @@ def test_statistics_keep_the_digits_of_large_numbers(small):
     assert describe(sheet, ["c1"], None, go_on).sd == pytest.approx(math.sqrt(22.5), rel=1e-12)
 
 
+def test_describe_by_across_parts(tmp_path, monkeypatch):
+    add = TableWriter.add
+    monkeypatch.setattr(TableWriter, "add", lambda self, frame: [add(self, part) for part in frame.iter_slices(2)])
+    path = tmp_path / "groups.csv"
+    path.write_text(
+        "grp,x,val\n"
+        "b,1,1000000004\n"
+        "a,1,10\n"
+        "b,1,1000000007\n"
+        "a,1,20\n"
+        "b,1,1000000013\n"
+        ",1,99\n"
+        "b,1,1000000016\n"
+        "c,1,5\n"
+        "b,1,1000000010\n"
+        "a,1,\n"
+    )
+    project = Project.create(tmp_path, "Groups")
+    try:
+        import_files(project, [{"path": str(path)}], lambda _: None, go_on)
+        sheet = Workspace(project)._now.sheets[0]
+        assert len(sheet.record.part_rows) == 5
+        result = describe_by(sheet, "c3", ["c1"], go_on)
+        assert result.columns == ["c1", "count", "mean", "sd"]
+        assert result["c1"].to_list() == ["a", "b", "c"]
+        assert result["count"].to_list() == [2, 5, 1]
+        assert result["mean"][0] == pytest.approx(15.0)
+        assert result["sd"][0] == pytest.approx(stdev([10.0, 20.0]))
+        assert result["mean"][1] == pytest.approx(1000000010.0)
+        assert result["sd"][1] == pytest.approx(math.sqrt(22.5), rel=1e-12)
+        assert result["mean"][2] == pytest.approx(5.0)
+        assert result["sd"][2] is None
+
+        # Multi-column grouping and empty result when all values are null
+        two = describe_by(sheet, "c3", ["c1", "c2"], go_on)
+        assert two.columns == ["c1", "c2", "count", "mean", "sd"] and two.height == 3
+        cleared, _ = clear_cells(sheet, None, 0, sheet.rows, ["c3"])
+        empty = describe_by(cleared, "c3", ["c1"], go_on)
+        assert empty.height == 0 and empty.columns == ["c1", "count", "mean", "sd"]
+        with pytest.raises(Cancelled):
+            describe_by(sheet, "c3", ["c1"], lambda: True)
+    finally:
+        project.close()
+
+
 def test_quick_look(small):
     look = quick_look(only(small), "c2", go_on)
     assert (look.x_name, look.x_unit, look.ordered) == ("x", "s", True)
@@ -268,7 +313,7 @@ def test_undo_takes_back_an_import(small, tmp_path):
     import_files(small.project, [{"path": str(path)}], lambda _: None, go_on)
     small.take_from_project()
     assert len(small.describe()["tables"]) == 2 and values(only(small), "c2")[0] == 1
-    assert small.undo() == "" and len(small.describe()["tables"]) == 1
+    assert small.undo() == ("", "") and len(small.describe()["tables"]) == 1
     small.undo()
     assert values(only(small), "c2")[0] == 30
 

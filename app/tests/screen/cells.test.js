@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { columnTag, editText, formatCell } from '../../src/shared/cells.ts'
-import { moveWithKey } from '../../src/worksheet/gridKeys.ts'
+import { moveWithKey } from '../../src/shared/sheet/gridKeys.ts'
 
 globalThis.window = { inkscope: { system: 'win32' } }
 

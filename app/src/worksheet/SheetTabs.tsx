@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Table } from '../shared/engine.ts'
 import { Icon } from '../shared/Icon.tsx'
 import './panels.css'
-import { useSheet } from './sheet.ts'
+import { useSheet } from '../shared/sheet/sheet.ts'
 
 /** The row of sheet tabs below the table, with keyboard navigation and in-place rename. */
 export function SheetTabs() {

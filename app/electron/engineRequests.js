@@ -15,21 +15,34 @@ const whole = (least, most) => (value, name) => (Number.isInteger(value) && valu
 const oneOf = (...allowed) => (value, name) => (allowed.includes(value) ? value : fail(name))
 const yesOrNo = oneOf(true, false)
 const orNull = (check) => (value, name) => (value === null ? null : check(value, name))
+const number = (least, most) => (value, name) => (typeof value === 'number' && value >= least && value <= most ? value : fail(name))
 const optional = (check) => Object.assign((value, name) => check(value, name), { optional: true })
 const list = (check, most, least = 0) => (value, name) =>
   Array.isArray(value) && value.length >= least && value.length <= most ? value.map((item) => check(item, name)) : fail(name)
 
 /** An object with exactly these parts. The result is a new object, so nothing else can travel with it. */
-const object = (parts) => (value, name) => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(name)
-  for (const key of Object.keys(value)) if (!Object.hasOwn(parts, key)) fail(`${name} has the unknown part “${key.slice(0, 40)}”`)
-  const checked = {}
-  for (const [key, check] of Object.entries(parts)) {
-    if (value[key] !== undefined) checked[key] = check(value[key], key)
-    else if (!check.optional) fail(`${name} needs “${key}”`)
+const object = (parts) => {
+  const check = (value, name) => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(name)
+    for (const key of Object.keys(value)) if (!Object.hasOwn(parts, key)) fail(`${name} has the unknown part “${key.slice(0, 40)}”`)
+    const checked = {}
+    for (const [key, checkPart] of Object.entries(parts)) {
+      if (value[key] !== undefined) checked[key] = checkPart(value[key], key)
+      else if (!checkPart.optional) fail(`${name} needs “${key}”`)
+    }
+    return checked
   }
-  return checked
+  return Object.assign(check, { parts })
 }
+
+/** An object with any number of names, all checked in the same way. */
+const namedBy = (checkKey, checkValue, most) => (value, name) => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).length > most) fail(name)
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [checkKey(key, name), checkValue(item, name)]))
+}
+
+/** The same object, but every part may be left out, also inside its parts. */
+const partly = (check) => (check.parts ? object(Object.fromEntries(Object.entries(check.parts).map(([key, part]) => [key, optional(partly(part))]))) : check)
 
 const table = matches(/^[0-9a-f]{12}$/)
 const column = matches(/^c[1-9]\d{0,5}$/)
@@ -48,10 +61,7 @@ const columnChoice = object({
   use: optional(yesOrNo),
   date_order: optional(oneOf('ymd', 'dmy', 'mdy')),
 })
-const columnChoices = (value, label) => {
-  if (typeof value !== 'object' || value === null || Object.keys(value).length > MAX_COLUMNS) fail(label)
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [/^\d{1,5}$/.test(key) ? key : fail(label), columnChoice(item, label)]))
-}
+const columnChoices = namedBy(matches(/^\d{1,5}$/), columnChoice, MAX_COLUMNS)
 const importChoices = object({
   encoding: optional(text(40)),
   separator: optional(oneOf('comma', 'semicolon', 'tab', 'space')),
@@ -66,6 +76,51 @@ const importChoices = object({
   columns: optional(columnChoices),
 })
 
+const graph = matches(/^[0-9a-f]{12}$/)
+const curve = matches(/^(c[1-9]\d{0,5}|=[^]{0,300})$/)
+const pair = (check) => list(check, 2, 2)
+const anyNumber = number(-1e300, 1e300)
+const columnOrNone = matches(/^(c[1-9]\d{0,5})?$/)
+const axis = object({ title: orNull(text(500)), low: orNull(anyNumber), high: orNull(anyNumber), step: orNull(anyNumber), log: yesOrNo })
+const curveStyle = object({
+  color: matches(/^#[0-9a-f]{6}$/),
+  shape: oneOf('circle', 'square', 'triangle', 'diamond', 'down'),
+  size: number(0.5, 40),
+  width: number(0.1, 20),
+  dash: oneOf('solid', 'dashed', 'dotted'),
+  hollow: yesOrNo,
+  show: yesOrNo,
+  name,
+})
+/** The same parts as `GraphSettings` in `engine/inkscope/graph_records.py`. The engine explains wrong numbers to the user. */
+const settings = {
+  kind: oneOf('line', 'scatter', 'both', 'stacked', 'column', 'histogram'),
+  table,
+  x: columnOrNone,
+  ys: list(column, 1000),
+  right: list(column, 1000),
+  group: columnOrNone,
+  same_x: oneOf('each', 'mean'),
+  offset: number(0, 1000),
+  bins: whole(0, 1_000_000),
+  bands: list(pair(curve), 10),
+  errors: object({ show: oneOf('none', 'sd', 'se', 'ci95'), band: yesOrNo, cap: number(0, 10), width: number(0.1, 10) }),
+  x_axis: axis,
+  y_axis: axis,
+  right_axis: axis,
+  connect: oneOf('straight', 'smooth', 'step'),
+  grid: yesOrNo,
+  legend: yesOrNo,
+  legend_at: orNull(pair(number(0, 1))),
+  frame: yesOrNo,
+  small_ticks: yesOrNo,
+  ticks: oneOf('inside', 'outside'),
+  page: object({ width: anyNumber, height: anyNumber, font: oneOf('Arial', 'Times New Roman'), size: number(4, 36) }),
+  notes: list(object({ x: number(-1000, 1000), y: number(-1000, 1000), text: text(1000) }), 100),
+}
+const graphSettings = object({ ...settings, styles: namedBy(curve, curveStyle, 1000) })
+const graphChanges = partly(object({ ...settings, name: text(1000), styles: namedBy(curve, partly(curveStyle), 1000) }))
+
 export const ENGINE_REQUESTS = {
   ping: object({}),
   list_sheets: object({ file }),
@@ -75,6 +130,7 @@ export const ENGINE_REQUESTS = {
   check_sources: object({}),
   read_rows: object({ table, start: row, count: whole(0, 2000), columns: list(column, 400, 1) }),
   read_rejected: object({ table, start: row, count: whole(0, 2000) }),
+  find_row: object({ table, row_id: row }),
   set_view: object({
     table,
     sort: orNull(object({ column, descending: yesOrNo })),
@@ -102,6 +158,12 @@ export const ENGINE_REQUESTS = {
   }),
   remove_column: object({ table, column }),
   rename_table: object({ table, name }),
+  draw_graph: object({ graph: graphSettings }),
+  suggest_graph: object({ table }),
+  graph_kinds: object({ graph: graphSettings }),
+  add_graph: object({ name: text(1000), graph: graphSettings }),
+  change_graph: object({ graph, changes: graphChanges }),
+  remove_graph: object({ graph }),
   undo: object({}),
   redo: object({}),
 }

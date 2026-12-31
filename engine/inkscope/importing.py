@@ -9,10 +9,11 @@ from typing import Any
 from . import excel_file, text_file
 from .cells import convert
 from .columns import ROLES, ColumnPlan, Layout, detect_layout, plan_columns
+from .ids import new_id
 from .problems import Cancelled as StoppedByUser
 from .problems import Problem
 from .project import Project, add_to_state, move_into_place
-from .records import ColumnRecord, ProjectState, TableRecord, new_id
+from .records import ColumnRecord, ProjectState, TableRecord
 from .source_rows import MAX_COLUMNS, Cancelled, Piece
 from .sources import keep_original
 from .table_store import POLARS_TYPES, StoredColumn, TableWriter

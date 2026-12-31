@@ -2,16 +2,18 @@
 
 Every change makes new immutable tables, so undo only goes back to the ones before.
 """
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 from weakref import WeakKeyDictionary
 
 from .columns import column_letter
 from .edits import TableEdits, write_edits
 from .formulas import with_letters
+from .graph_records import GraphRecord, GraphSettings, read_graph_name
+from .ids import new_id
 from .problems import Problem
 from .project import Project
-from .records import ProjectState, SourceRecord, new_id
+from .records import ProjectState, SourceRecord
 from .source_rows import Cancelled
 from .view import Filter, Sort, View, make_view
 from .worksheet import Worksheet
@@ -23,6 +25,7 @@ MOST_STEPS = 100
 class _Moment:
     sheets: tuple[Worksheet, ...]
     sources: tuple[SourceRecord, ...]
+    graphs: tuple[GraphRecord, ...]
 
 
 class Workspace:
@@ -65,11 +68,51 @@ class Workspace:
         sheet = self.sheet(table_id)
         self.change(sheet.changed(record=replace(sheet.record, name=name)))
 
-    def undo(self) -> str:
-        """Goes one step back. Returns the ID of the table that changed, or nothing if a table came or went."""
+    def graph(self, graph_id: str) -> GraphRecord:
+        found = next((graph for graph in self._now.graphs if graph.id == graph_id), None)
+        if found is None:
+            raise Problem("This graph is not in the project any more.")
+        return found
+
+    def add_graph(self, name: str, settings: GraphSettings) -> str:
+        """Returns the ID of the new graph."""
+        graph = GraphRecord(new_id(), self._free_graph_name(name), self._checked(settings))
+        self._step(replace(self._now, graphs=(*self._now.graphs, graph)))
+        return graph.id
+
+    def change_graph(self, graph_id: str, name: str, settings: GraphSettings) -> None:
+        before = self.graph(graph_id)
+        after = GraphRecord(graph_id, name if name == before.name else self._free_graph_name(name, graph_id), self._checked(settings))
+        if after == before:
+            return
+        self._step(replace(self._now, graphs=tuple(after if graph is before else graph for graph in self._now.graphs)))
+
+    def remove_graph(self, graph_id: str) -> None:
+        gone = self.graph(graph_id)
+        self._step(replace(self._now, graphs=tuple(graph for graph in self._now.graphs if graph is not gone)))
+
+    def refuse_if_drawn(self, table_id: str, column: str) -> None:
+        """A column that a graph uses cannot go away."""
+        for graph in self._now.graphs:
+            if graph.settings.table == table_id and column in graph.settings.columns():
+                raise Problem(f"The graph “{graph.name}” uses this column. Change or delete the graph first.")
+
+    def _free_graph_name(self, name: str, own_id: str = "") -> str:
+        name = read_graph_name(name)
+        if any(graph.name == name and graph.id != own_id for graph in self._now.graphs):
+            raise Problem(f"Another graph has the name “{name}”.")
+        return name
+
+    def _checked(self, settings: GraphSettings) -> GraphSettings:
+        if not settings.columns() <= set(self.sheet(settings.table).columns):
+            raise Problem("This column is not in the table any more.")
+        return settings
+
+    def undo(self) -> tuple[str, str]:
+        """Goes one step back. Returns the IDs of the table and of the graph that changed, or nothing if one came or went."""
         return self._go(self._undo, self._redo, "There is nothing to undo.")
 
-    def redo(self) -> str:
+    def redo(self) -> tuple[str, str]:
         return self._go(self._redo, self._undo, "There is nothing to redo.")
 
     def take_from_project(self) -> None:
@@ -79,7 +122,7 @@ class Workspace:
 
     def save(self, name: str = "") -> int:
         tables = tuple(replace(sheet.record, edits=self._edits_id(sheet)) for sheet in self._now.sheets)
-        number = self.project.save(ProjectState(tables, self._now.sources), name)
+        number = self.project.save(ProjectState(tables, self._now.sources, self._now.graphs), name)
         self.unsaved = False
         return number
 
@@ -89,13 +132,14 @@ class Workspace:
             "id": self.project.id, "name": self.project.name, "folder": str(self.project.folder),
             "tables": [self._describe_table(sheet) for sheet in self._now.sheets],
             "sources": [{"id": source.id, "name": source.name, "keep": source.keep} for source in self._now.sources],
+            "graphs": [{"id": graph.id, "name": graph.name, **asdict(graph.settings)} for graph in self._now.graphs],
             "can_undo": bool(self._undo), "can_redo": bool(self._redo), "saved": not self.unsaved,
         }
 
     def _describe_table(self, sheet: Worksheet) -> dict[str, Any]:
         record, view = sheet.record, self.view(sheet.record.id)
         return {
-            "id": record.id, "name": record.name, "source": record.source, "rows": record.rows, "rejected": record.rejected, "edited": sheet.edited,
+            "id": record.id, "name": record.name, "source": record.source, "rows": record.rows, "rejected": record.rejected, "edited": sheet.edited, "version": sheet.version,
             "columns": [
                 {
                     "id": column.id, "letter": column_letter(i), "kind": column.kind, "name": column.name, "unit": column.unit, "comment": column.comment,
@@ -119,7 +163,7 @@ class Workspace:
             if record.edits:
                 self._edit_files[edits] = record.edits
             sheets.append(Worksheet(self.project.table_folder(record), record, edits))
-        return _Moment(tuple(sheets), state.sources)
+        return _Moment(tuple(sheets), state.sources, state.graphs)
 
     def _edits_id(self, sheet: Worksheet) -> str:
         """The file with the changed cells of this table. It is written only if the cells changed."""
@@ -139,15 +183,15 @@ class Workspace:
         self._redo = []
         self._switch(new)
 
-    def _go(self, back: list[_Moment], forward: list[_Moment], nothing: str) -> str:
+    def _go(self, back: list[_Moment], forward: list[_Moment], nothing: str) -> tuple[str, str]:
         if not back:
             raise Problem(nothing)
         before = self._now
         forward.append(before)
         self._switch(back.pop())
-        if len(before.sheets) != len(self._now.sheets):
-            return ""
-        return next((new.record.id for old, new in zip(before.sheets, self._now.sheets, strict=True) if old is not new), "")
+        tables = [] if len(before.sheets) != len(self._now.sheets) else zip(before.sheets, self._now.sheets, strict=True)
+        graphs = [] if len(before.graphs) != len(self._now.graphs) else zip(before.graphs, self._now.graphs, strict=True)
+        return next((new.record.id for old, new in tables if old is not new), ""), next((new.id for old, new in graphs if old is not new), "")
 
     def _switch(self, new: _Moment) -> None:
         """A sorted or filtered view stays as it is, unless its rows or columns are gone."""
