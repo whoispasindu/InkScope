@@ -1,0 +1,260 @@
+# InkScope design
+
+The clickable designs are Claude artifacts. This file records what we decided and why.
+
+| Screen | Design | Status |
+| --- | --- | --- |
+| Worksheet | [InkScope Worksheet design](https://claude.ai/artifact/RrvuUbbkFwxybdAEE5XT4w) | Approved, 31 December 2026 |
+| Graph | Same artifact, the frame called Graph | Approved, 31 December 2026 |
+| Start | Same artifact, the frame called Start | Approved, 31 December 2026 |
+| Import | Same artifact, the frame called Import | Approved, 31 December 2026 |
+| New graph | Same artifact, the frame called New graph | Approved, 31 December 2026 |
+| Page with several graphs | Same artifact, the frame called Page | Approved, 31 December 2026 |
+| Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
+| Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
+| Dark mode and motion | In every frame, half-circle button at the top right | Waiting for the owner's approval |
+
+The link is private to the owner until they share it.
+
+## Worksheet: compared with the original design
+
+The second version follows the original closely. The first one was too plain.
+
+| Decision | What |
+| --- | --- |
+| **Keep** | The five tabs: Worksheet, Graph, Analysis, Manuscript, Library. Tabs that are not ready say when they come. |
+| **Keep** | Project Explorer, with the list of columns below it |
+| **Keep** | Colored graph buttons, yellow label rows, the `F(x)=` row, and headings such as `B(Y)` |
+| **Keep** | Column Properties panel with sections that fold, and the original icons and Inter font |
+| **Change** | The menu sits in the title bar, with Windows buttons on the right and Ctrl shortcuts |
+| **Change** | The window fills the screen, with solid colors instead of a wallpaper and blur. This is also faster. |
+| **Change** | Edits apply at once, with undo. Edited cells are yellow, and pointing at one shows the old value. |
+| **Change** | "Review changes" became "Import data". Approval is only for the paper, in Phase 9. |
+| **Change** | Blue is slightly darker, so white text on it is easy to read |
+| **Change** | The Project Explorer is neutral gray instead of blue and lavender, including its folders and selected rows |
+| **Add** | Quick look: a small live curve of the selected column |
+| **Add** | Sort, Filter and Formula. Sorting and filtering change only the view, and row numbers stay with their data. |
+
+## Graph: compared with the original design
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Graph tabs, tools on the left, millimetre rulers, Object Manager, plot buttons at the bottom, and Plot Details on the right |
+| **Change** | Plot Details has four tabs: Plot, Axes, Error bars and Page. One long list was hard to search. |
+| **Change** | The page has a real size in millimetres, with 85, 120 and 180 mm ready to choose. 100% zoom is the real size. |
+| **Change** | Every change applies at once, with undo |
+| **Add** | Click a point to see its values and where it comes from. "Show in data" opens the table below the graph, and clicking a cell there selects its point. |
+| **Add** | Error bars name what they show (SD, SE or 95% confidence), with a sentence ready for the figure caption |
+| **Add** | A line at the bottom checks the width and the smallest text, and warns when something will not fit |
+| **Add** | Each curve has its own shape as well as its own color. A black and white choice is included. |
+| **Add** | The legend chooses the emptiest corner until someone drags it |
+
+The three sample graphs use the same rubber data: mean stress of five materials, largest stress of each, and every measured point of NR60. Means and SDs were checked against NumPy.
+
+## Start and Import: new screens
+
+The original design has no such screens, so these follow the approved style.
+
+| Screen | Decision |
+| --- | --- |
+| **Start** | Import data, New project and Open project on the left. Recent projects and four example projects, one from each field, on the right. |
+| **Start** | Removing a project from the list never deletes its folder, and can be undone. A project whose folder is gone stays in the list with "Find folder". |
+| **Start** | An empty list invites the user to import data or try an example |
+| **Start** | A bad project name is explained while typing, including names Windows does not allow |
+| **Import** | Files on the left, the result in the middle, settings on the right. Several files can be imported at once. |
+| **Import** | InkScope detects the separator, decimal mark, names, units and first data row. Every change shows its real result at once. |
+| **Import** | The preview looks like the Worksheet. "Original text" shows the file itself, with the names, units and skipped rows marked. |
+| **Import** | Cells that are not numbers are red. The user can treat them as missing or make the column text. Otherwise they stay empty and are listed after the import. |
+| **Import** | Excel files show their sheets with checkboxes, and a cell range. Macros never run. |
+| **Import** | For very large files, the app asks whether to copy the file or link to it |
+| **Import** | Progress shows rows and time left. Cancel adds nothing to the project. |
+
+The Import page really reads lines from the files in `fixtures/real/`. Only the progress is acted out. The 1.86 GB file is the one from our speed test.
+
+## New graph, Page and Export: new screens
+
+The first version was too plain. The second has the detail of the original graph page.
+
+| Screen | Decision |
+| --- | --- |
+| **All three** | Tools on the left, millimetre rulers, Object Manager, and settings in tabs, as in the original |
+| **New graph, Page** | A data table below the graph. Clicking a point selects its row, and clicking a row marks its point. Pointing at a point, column or bar shows its values. |
+| **New graph, Page** | Eye buttons hide a curve. Color, symbol, size, axis range, step and logarithmic scale can be changed. A bad number is refused with a reason. |
+| **New graph** | Clicking a column letter uses that column. The panel shows how many points are drawn, and the mean, SD, smallest and largest value. |
+| **New graph** | Six types, the ones planned for Phase 4: line, scatter, line and symbol, column, histogram, stacked curves. Each small picture is drawn from the chosen table. |
+| **New graph** | One type is suggested for each table. A type that cannot work is dimmed and says why. |
+| **New graph** | It warns about lines through unordered X values, too many symbols, and columns with different units on one axis. Each warning has a one-click fix. |
+| **New graph** | It always says how many rows are left out because of missing values |
+| **New graph** | Stacked curves say how far each curve is moved up, and the axis title says so too |
+| **Page** | Six layouts, up to six panels. Click an empty panel to add a graph, or drag one panel onto another to swap them. |
+| **Page** | Changes to a panel stay on the page and never change the graph itself |
+| **Page** | Axes line up by default. Two panels, one above the other, can share an X axis if their X titles and scales are the same. |
+| **Page** | Font, text size, panel letters and colors can be saved as a style and used again |
+| **Page** | It checks for names that touch, legends over data, small text, little space, empty panels and pages that are too high |
+| **Page** | InkScope writes a figure caption, with the meaning of the error bars. The user can change it, copy it, or have it written again. |
+| **Export** | A table lists every file before it is made: name, size on paper, pixels, and whether it is already in the folder |
+| **Export** | Ready choices for a journal, a thesis, Word or slides, and later editing. The numbers behind a figure can be saved as CSV. |
+| **Export** | PDF, SVG, PNG and TIFF, several figures and types at once. An 85 mm figure at 600 dpi is exactly 2,008 pixels wide. |
+| **Export** | A new width gives the data more or less space. Text keeps its size in points. |
+| **Export** | The figure can be seen in real size, in gray, and as a person who does not see green well sees it |
+| **Export** | An old file is never replaced without asking. "Keep both" is the main choice. If the folder is missing, nothing is saved and the app says so. |
+
+## Other original screens: what to keep, change or remove
+
+These screens are designed at the start of their own phase. This list is the starting point, made by using every screen of the original on 31 December 2026. The numbers in it come from the original's own sample data.
+
+### Analysis (Phases 6 to 8)
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Reports with sections that fold, yellow table headings, and a graph beside the numbers |
+| **Keep** | Report outline on the left, Analysis Settings on the right, and a tab for each report at the bottom |
+| **Keep** | The source range at the top of each report. A click opens the data. |
+| **Keep** | Results that update by themselves, decimals that change only the display, and "Export results" |
+| **Change** | Every report keeps its own data, rows and settings. In the original, changing the rows in one report changed all four. |
+| **Change** | Make as many reports as you like, and name them. The original has exactly four. |
+| **Change** | "Peak stress" becomes "Highest value". Finding real peaks comes in Phase 7. |
+| **Change** | Colors follow the approved style, with a gray sidebar |
+| **Add** | Exclude a point with a reason, show it differently, and undo it |
+| **Add** | Start from a selected part of a graph, and run a saved analysis on another dataset |
+| **Remove** | The SD beside the highest value. It is always 4.5% of the value, so it is not a measurement. |
+| **Remove** | "Approved data" and "1 pending edit". Approval is only for the paper. |
+
+### Review changes and history (Phase 9)
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Old and new values side by side, the graph before and after, and Discard, Inspect and Approve |
+| **Keep** | Going back makes a new version, so nothing is lost |
+| **Change** | Review only what changes in the paper. Edits in the Worksheet apply at once. |
+| **Change** | Review many changes together. The original allows one at a time. |
+| **Change** | List every sentence, table, caption and figure that changes, with its file and line |
+| **Change** | Numbers reach the paper through `generated/results.tex`. The original searches for the old sentence and replaces it. When we reworded that sentence, the table changed to 204 but the sentence kept 189, with no warning. |
+| **Change** | The "Review changes" button appears only when a paper is linked |
+| **Change** | "Measurement history" becomes "Versions", with date, time and what changed |
+
+### Manuscript (Phase 10)
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Files and outline on the left, LaTeX in the middle, PDF on the right, with a divider that moves |
+| **Keep** | Bold, italic, section, equation, figure and Cite buttons, and find in the text |
+| **Keep** | Recompile, automatic compile, page numbers, zoom, and "Editor only" or "Preview only" |
+| **Keep** | After an error, the last good PDF stays |
+| **Change** | A real PDF made by LaTeX. The original draws an imitation that understands only its own sample. |
+| **Change** | After an error, mark the PDF as old and jump to the line. The original only shows a short message. |
+| **Change** | Figures go into the paper as PDF, not PNG, so they stay sharp |
+| **Change** | Recompile uses our main blue, and the area behind the PDF is light gray like the Graph page |
+| **Add** | Insert a linked number at the cursor, and show where each number is used |
+| **Add** | Notice when a file was changed outside the app, for example in Overleaf |
+| **Remove for now** | Visual Editor. It is in the "Later" list, because it can damage LaTeX it does not understand. |
+| **Remove for now** | The two arrows that jump between text and PDF. They are in the "Later" list too. |
+
+### Library (Phase 11)
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Collections, colored tags, "Cited in paper", "Uncited", "Unfiled" and Trash, with counts |
+| **Keep** | The table with sorting, search and a choice of columns |
+| **Keep** | Item details on the right: information, abstract, private notes, tags and collections |
+| **Keep** | A cited item cannot go to the Trash. Every citation key is different. |
+| **Change** | Cite at the cursor, as often as needed, and list every place. In the original, a citation is only on or off, always lands before the first figure, and a second click removes it. |
+| **Change** | A key already used in a paper cannot change. The original allows it. |
+| **Change** | Collections can be renamed and deleted. The original can only add them. |
+| **Change** | Folders are gray, as in the Project Explorer |
+| **Add** | Import BibTeX from Zotero, Mendeley and others. The original can only add items by hand. |
+| **Remove** | "Related". It only shows other items from the same collection. |
+| **Remove for now** | PDF attachments and DOI lookup. They are in the "Later" list. |
+
+### Small windows, menus and the window itself
+
+| Original | Decision |
+| --- | --- |
+| Search project | **Keep**, with Ctrl+K, in Phase 3. Its names must match the tabs: it says "Data", "Analyze", "Figures" and "Write". |
+| Workspace guide | **Change** to a Help menu with the short guide and Windows shortcuts, in Phase 3 |
+| Menus | **Change.** Each page shows only the menus it needs. The original shows ten everywhere. |
+| Tools and Window menus | **Remove.** The tabs and buttons already do this. |
+| Create figure | **Replaced** by the New graph page |
+| Export | **Replaced** by the Export page. Exporting the data moves to the Worksheet, and LaTeX to the Manuscript. |
+| Series colors | **Replaced** by the colors in the settings panel |
+| Project details | **Replaced** by the project menu and the Start page |
+| Reset demo | **Remove.** Example projects on the Start page do this job. |
+| Mac window buttons, wallpaper and "Reopen project" | **Remove.** The app uses the normal window of each system. |
+| Only values from 0 to 10,000 kPa | **Remove.** Real data can have any number and unit. |
+
+## Shared style
+
+| Part | Choice |
+| --- | --- |
+| Font | Inter, included with the app so it looks the same on Windows, Mac and Linux. 13.5 px; 12 px is the smallest. |
+| Icons | The line icons from the original design |
+| Main blue | `#0A6FE6`; text and links `#0062D1`; selection `#D5E9FF` and `#E0EEFF` |
+| Text | `#202228`, quiet text `#555E6D` |
+| Project list | Gray `#F4F4F5`, selected row `#DEDEDF`, lines `#D9D9DC`. No blue. |
+| Label rows | Yellow `#FFF9DD`; formulas `#F7F3FD` with purple text; edited cells `#FFF0C5` |
+| Data colors | Blue `#087AFF`, red `#F0523A`, green `#0B957C`, purple `#7551CB`, orange `#C77700`, in this order. They passed our color-blindness check. Calculated columns are purple. |
+| Sizes | Buttons 30 to 33 px high, rows 30 px (24 px when compact), corners 7 to 10 px |
+| Keyboard focus | 2 px blue outline |
+
+## Rules the design follows
+
+- Never average columns that have different units. The status bar says why instead.
+- Never change a cell to something that is not a number. Say what was refused.
+- Formulas allow only a fixed list of functions, and only columns to the left. This also prevents circular formulas.
+- Columns always start at zero, because other starts make differences look larger than they are.
+- A graph of single measurements has no error bars. The panel says why.
+- A logarithmic axis says how many points it cannot show.
+- Smooth lines pass through every point and never go above or below their neighbors.
+- A bad number is refused with a reason, and the graph does not change.
+- Below 1,160 px the properties panel closes; below 940 px the project list closes. Both can be opened again. On the Graph screen, opened settings sit beside the graph down to 780 px, so the change stays visible.
+
+## Whole path: the frame for the newcomer test
+
+The seven approved frames each show sample data and do not share it. The frame called **Whole path** joins the same seven screens around one project. What you import can be edited, graphed, put on a page and exported.
+
+- It is built from the same sources as the seven frames, so the screens are the same.
+- The file window is a stand-in with three files: `penguins.csv`, one absorption spectrum, and a PDF that is refused.
+- The task for the tester is in [newcomer-test.md](newcomer-test.md). The notes for the person watching are in [newcomer-test-notes.md](newcomer-test-notes.md).
+
+Building it showed four things that the real app must also do:
+
+- File names and column names can be long. Lists cut them with "…" and show the full name when you point at them.
+- Column names from files use `_` between words. In a graph title it becomes a space, so `body_mass_g` is not drawn with a subscript. `T_c` keeps its subscript.
+- Two panels share an X axis only if both are linear or both are logarithmic. Before, sharing them stopped the page.
+- Export warns when a page still has an empty panel.
+
+The quick look in the Worksheet draws points, not a line, when the X values are not in order.
+
+## Dark mode
+
+The newcomer test showed that a dark mode is needed. Every screen now has one.
+
+- The half-circle button next to the window buttons offers **Light**, **Dark** and **Same as this computer**. The last one is the normal choice. One choice counts for all screens.
+- The light colors did not change. They are still the approved ones.
+- **The page of a figure stays white in dark mode**, because that is how it is printed and exported. Only the app around it is dark.
+- Data colors are the same in both modes, so a curve never changes color.
+- The left sidebar is neutral gray in both modes, with no blue.
+- In the app, every color gets a name, with one light and one dark value, in one shared file. A screen never writes a color code itself.
+
+| Part | Light | Dark |
+| --- | --- | --- |
+| Area around the page | `#e6e7eb` | `#111316` |
+| Window | `#f9f9fb` | `#16181c` |
+| Left sidebar | `#f4f4f5` | `#1a1c20` |
+| Table, inputs, cards | `#ffffff` | `#1e2126` |
+| Name and unit rows | `#fff9dd` | `#2c291c` |
+| Main text | `#202228` | `#e8eaee` |
+| Links and chosen tabs | `#0062d1` | `#7db4ff` |
+| Main button | `#0a6fe6` | `#0a6fe6` |
+
+## Motion
+
+- Buttons, inputs and switches change softly in 0.14 to 0.17 seconds.
+- Menus, windows, side panels and messages fade or slide in within 0.2 seconds.
+- Tables, graphs and dragging have no animation. They must follow the hand at once.
+- If the computer is set to show less motion, all of this is off.
+- After a click, the design does its work in about 10 milliseconds, with 344 rows. The real app has larger data, so Phase 3 and Phase 4 must measure this again.
+
+## Not in this design yet
+
+Nothing is really saved by the Export page, and its preview is drawn by the design, not by Matplotlib. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.

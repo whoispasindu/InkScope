@@ -1,111 +1,137 @@
-# InkScope plan (one developer)
+# InkScope plan
 
-Written 31 December 2026. InkScope is the new name for the app the older documents call "Lattice".
-
-This plan decides **what to build and in what order**. The [PRD](reference/Research_Workspace_PRD.md) stays the reference for **how each feature should behave**. Codes such as `WS03` or `G1` point to it. Where the two disagree on scope or order, follow this plan.
+Rewritten 31 December 2026 from the owner's answers. This file decides **what to build and in what order**. The [PRD](reference/Research_Workspace_PRD.md) describes **how each feature should behave**; codes such as `WS03` or `G1` point to it. Where they disagree, follow this plan. The PRD calls the app "Lattice", its old name.
 
 ## 1. The goal
 
-> Correct one measurement, see everything it affects, approve once, and the figure and numbers in your real LaTeX paper update. Your own wording is never touched.
+> **InkScope is a free, open-source and private research app for Windows, Mac and Linux. A researcher can go from raw data to graphs, analysis and a finished paper in one place.**
 
-If a task does not help that sentence, it waits.
+We build it one part at a time. **Worksheet and graphs come first**, good enough to use instead of OriginPro for everyday figures. The special feature comes later: correct a number once, and the figures and paper follow.
 
-### Why the old plan had to shrink
+### What we decided
 
-The PRD schedules five full-time engineers for 32 weeks. That is 160 engineer-weeks, or about three years for one person. This plan keeps the core idea and moves the rest to [Later](#7-later-not-in-version-1).
+| Question | Answer | What it means for the plan |
+| --- | --- | --- |
+| Who is it for? | Any researcher in the world | Public releases, clear help, tested on many computers |
+| Business model | Free, with paid extras later | Everything on your own PC stays free. Only online services may cost money. |
+| Main problem | One app for data, graphs, writing and references | All five parts are in version 1.0 |
+| Best part first | Worksheet and graphs | They become the first public release |
+| Fields | Materials, chemistry, biology, physics | Every release is tested with a real dataset from each |
+| Files | CSV, text and Excel | Both are in the first release |
+| Data size | Very large: many millions of rows | Large-file design from the start |
+| Analysis | Basics, curve fitting, peaks and baseline, statistical tests | Three analysis phases before 1.0 |
+| Paper | LaTeX first, Word next | Word users can insert exported figures until Word links arrive |
+| Security | Offline, safe to open files, password-locked copies | See [Security](#security) |
+| Window | Electron | See [Why Electron](#why-electron) |
+| Team | One full-time person working with Claude, no deadline | Quality before speed, but every release stays small |
 
-There are no dates here, because there is nothing yet to base them on. Write down the days spent on Phases 0 to 2, then estimate the rest from that.
+### Not the goal
+
+InkScope will not copy every OriginPro feature. It will do the common tasks well. It also will not need an account, the internet or AI for any free feature.
 
 ## 2. Phases at a glance
 
 | Phase | What you can do at the end | Size | Status |
 | --- | --- | --- | --- |
-| 0. Get ready | Know that every risky tool works on this PC | S | Not started |
-| 1. UI design | Click through the main screens, adjusted for Windows, before coding them | M | Not started |
-| 2. Correct numbers | Turn a CSV into a checked mean and a figure | S | Not started |
-| 3. Linked paper | See that number and figure inside a real LaTeX paper | S | Not started |
-| 4. Safe approval | Preview, approve, reject and restore a correction | M | Not started |
-| **Milestone A** | **The core idea is proven, without a user interface** | | |
-| 5. Desktop app | Do the same correction in a window | L | Not started |
-| 6. Graph | Style the figure and click a point to find its row | M | Not started |
-| 7. Manuscript | Edit and compile the paper inside the app, offline | L | Not started |
-| **Milestone B** | **Version 0.1: use it on your own paper** | | |
-| 8. Exclusions and errors | Exclude a point with a reason; label error bars correctly | M | Not started |
-| 9. Analysis reports | Run statistics, linear fit, area and maximum | M | Not started |
-| 10. References | Import BibTeX and cite from the app | M | Not started |
-| 11. Release | Give someone an installer and a checked paper ZIP | L | Not started |
-| **Milestone C** | **Version 1.0 for Windows** | | |
-| 12. Mac and Linux | Install and use the same app on all three systems | L | Not started |
+| 0. Get ready | Know that the risky tools work | S | Done |
+| 1. UI design | Click through the worksheet and graph screens before they are coded | M | Done, in review |
+| 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Not started |
+| 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Not started |
+| 4. Graphs | Make and style the common scientific graphs | L | Not started |
+| 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Not started |
+| **Release 0.1** | **Public preview: worksheet and graphs** | | |
+| 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Not started |
+| 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Not started |
+| 8. Statistical tests | t-tests, ANOVA and matching plots | M | Not started |
+| **Release 0.2** | **Analysis** | | |
+| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Not started |
+| 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Not started |
+| **Release 0.3** | **Paper** | | |
+| 11. References | Import a library and cite from the app | M | Not started |
+| 12. Version 1.0 | Locked copies, submission check, security review, all three systems | L | Not started |
+| **Release 1.0** | **All five parts on Windows, Mac and Linux** | | |
 
-S, M and L compare the phases with each other. They are not time estimates.
+S, M and L compare the phases with each other. There are no dates yet. Record the days spent on Phases 1 to 3, then estimate the rest from that.
 
-## 3. Decisions
-
-### The name
-
-**InkScope**, chosen by the project owner and matching the project folder. New code and documents use this spelling.
-
-It is one letter away from **Inkscape**, the well-known open-source drawing program, so expect some confusion and search results that lead there. An earlier version of this plan called InkScope the safer choice; that was wrong. Before publishing, search for existing apps, trademarks and domains with this name. Keep the name in **one** settings file so it stays easy to change.
-
-### Technology
+## 3. Technology
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Window | Tauri 2 (Rust) | Rust and Tauri run on all three systems. One codebase for Windows, Mac and Linux. Uses the system's web view, so the app stays small. |
-| Interface | React, TypeScript, Vite | The prototype redraws the whole page from global variables and assumes 11 rows and 3 series. Reuse its look, not its code. |
-| Worksheet | TanStack Table and Virtual | Draws only the rows on screen, so long tables stay smooth. |
-| Graph on screen | uPlot | Small and fast. Uses normal canvas drawing, not WebGL, which can be slow on Linux. |
-| Graph in the paper | Matplotlib | Publication-quality PDF, SVG and PNG. |
-| Logic and maths | Python 3.13, NumPy, Polars; SciPy when needed | The heavy work runs in compiled code. One language for calculations, project files and approval. |
-| Paper editor | CodeMirror 6 | Already works in the prototype. |
-| PDF | Tectonic, PDF.js | Can compile offline. Must pass its test in Phase 0. |
-| Storage | Plain folders, CSV and JSON | Same format on every system. Easy to inspect and back up. |
-| Tests and builds | pytest, Vitest, Playwright, GitHub Actions | Can test on all three systems without owning each computer. |
+| Desktop window | Electron, electron-builder | The same engine on all three systems |
+| Screens inside the window | React, TypeScript, Vite | Builds the worksheet, panels and menus |
+| Worksheet | TanStack Table and Virtual | Draws only the rows you can see |
+| Graph on screen | uPlot, with our own drawing for separate points | 100,000 points redraw in 6 ms as a line and 28 ms as dots in our tests |
+| Final figure | Matplotlib | Publication-quality PDF, SVG, PNG and TIFF |
+| Data and maths | Python 3.13, NumPy, Polars, SciPy, statsmodels | Trusted scientific methods running in compiled code |
+| Data storage | Parquet for tables, JSON for settings | Fast for very large files; other programs can read both |
+| Paper | CodeMirror 6, Tectonic, PDF.js | Edit and compile LaTeX offline |
+| Tests | pytest, Vitest, Playwright, GitHub Actions | Runs on Windows, Mac and Linux |
 
-**Changes from the PRD:**
+We write in two languages only: **TypeScript** for screens and **Python** for data. Electron opens the window, shows file dialogs, and starts and stops Python. Python owns the data, calculations and project files.
 
-- Python owns project files and approval. Rust only opens the window, shows file dialogs, and starts and stops Python. The PRD gave that work to Rust, which would mean maintaining core logic in two languages.
-- Two chart engines instead of one. The PRD avoided this because the two can look slightly different. Speed now matters more, so uPlot handles zooming and clicking while Matplotlib draws the real figure. Both read the same settings, and the review screen and the paper always show the Matplotlib version.
-- No SQLite, Arrow or Parquet yet. Add them only if a speed target below is missed.
+**Two graph engines:** uPlot handles fast zooming and clicking, and Matplotlib draws the final figure. Both read the same settings. A final view always shows the real Matplotlib figure, because the two can differ slightly.
 
-### Speed
+### Why Electron
 
-These are goals taken from the PRD, not measurements. Phase 0 takes the first real ones.
+An earlier version of this plan used Tauri. We changed because graphs are now the most important part.
+
+| | Electron | Tauri |
+| --- | --- | --- |
+| Speed on Windows | About the same | About the same; both use Chromium |
+| Mac and Linux | Same Chromium engine everywhere | [A different engine](https://v2.tauri.app/reference/webview-versions/), with [known Linux graphics problems](https://v2.tauri.app/develop/debug/linux-graphics/) |
+| Download size | Larger. [One comparison](https://dev.to/gethopp/tauri-vs-electron-performance-bundle-size-and-the-real-trade-offs-1el4) measured 244 MB against 9 MB. | Smaller, but our Python part is already 246 MB before compression |
+| Memory | More: 409 MB against 172 MB in the same comparison | Less |
+| Languages | TypeScript | TypeScript and Rust |
+| Security updates | We must ship new Electron versions quickly | The system updates the web engine on Windows |
+
+The price of Electron is size, memory and regular updates. We accept that for graphs that behave the same everywhere.
+
+### Speed and very large files
+
+First measurements are in [spikes/README.md](spikes/README.md).
 
 | Action | Goal |
 | --- | --- |
 | Open the app to a usable screen | Within 4 seconds |
 | Show the first 1,000 rows of a 100 MB CSV | Within 3 seconds |
-| Zoom or move a 100,000-point line | Within 150 ms |
+| Zoom or move a graph of any size | Within 150 ms |
+| Work with 50 million rows | No freezing, under 2 GB of memory; 4 columns passed; many columns not tested yet |
 | Recompile a 10-page paper | Within 5 seconds |
-| Open 1 million rows and 10 columns | No freezing, under 2 GB of memory |
 
 How we get there:
 
-1. Show the window first and start Python in the background.
-2. Keep Python running instead of starting it for each action.
-3. Send the interface only the rows and points it needs. For large graphs draw fewer points, but calculate and select using all of them.
-4. Run slow work in the background, with a cancel button.
-5. Load Matplotlib and SciPy only when first used. Reuse a result when its inputs have not changed.
-6. Rerun the speed tests at every milestone and record the results.
+1. Convert each imported file to Parquet once, in small pieces, with progress and a cancel button.
+2. Load only the rows and columns in use, never the whole file.
+3. For large graphs, send the lowest and highest value for each screen pixel, so narrow peaks never disappear.
+4. Always calculate with all the data, not the reduced points.
+5. Show the window first. Start Python and load Matplotlib in the background.
+6. For files of several GB, ask whether to copy the original into the project or only link to it. A linked file is checked for changes.
+
+### Security
+
+No app can honestly promise to be "fully secured". Our promise is specific:
+
+| Promise | How |
+| --- | --- |
+| **Your data stays on your PC** | No account and no usage tracking. The app asks before any internet request. |
+| **Opening a stranger's project is safe** | No macros or scripts run. Formulas allow only a fixed list of functions. Unsafe file paths are refused. |
+| **The screens cannot reach your files directly** | Electron's sandbox and context isolation stay on, Node.js stays off in the screens, and only a short list of checked commands is allowed. |
+| **No open network door** | The window talks to Python through a private pipe, not a local web server. |
+| **LaTeX cannot run programs** | Tectonic's untrusted mode, with no network. |
+| **Locked copies** | One encrypted file for storing or sharing, made with a well-known encryption library. We never invent our own. |
+
+Limits we must tell users: the project you are working on is normal files, so use BitLocker, FileVault or Linux disk encryption to protect the computer itself. **If you lose the password of a locked copy, nobody can recover it.**
+
+Trusted (signed) installers were not chosen as a priority. For a public app I still recommend them, because Windows and Mac warn people about unsigned downloads. Look for free signing programmes for open-source projects before Release 0.1. Mac signing needs a paid Apple Developer account.
 
 ### Windows, Mac and Linux
 
-Windows comes first. Mac and Linux are official releases after version 1.0, in Phase 12. These cheap rules keep that possible from day one:
+You can test on all three, so we do not leave Mac and Linux until the end.
 
-- Run the Python tests on all three systems from Phase 2, and build the app on all three from Phase 5.
-- Use no Windows-only features in shared code. Keep any that are unavoidable in one small folder.
-- Store relative paths with `/`. Treat `Data.csv` and `data.csv` as a naming conflict.
-- Use Ctrl on Windows and Linux, and Cmd on Mac.
-- Ship the same fonts everywhere, so figures match.
-
-Things to know:
-
-- Tauri uses a different web engine on each system: [Chromium on Windows, WebKit on Mac and Linux](https://v2.tauri.app/reference/webview-versions/). Each one needs its own testing.
-- **Linux is the main risk.** Tauri's own guide describes [graphics problems there](https://v2.tauri.app/develop/debug/linux-graphics/). If it cannot be made reliable, move the window to Electron. The interface and Python code can stay, but the app becomes larger.
-- The same Rust code is used everywhere, but each system needs its own build tools: Microsoft C++ on Windows, Xcode tools on Mac, and WebKitGTK packages on Linux.
-- Installers must be built on each system. [GitHub Actions can do this](https://v2.tauri.app/distribute/pipelines/github). Private repositories have limited free minutes, so run the full set weekly instead of on every change.
-- Mac users see security warnings unless the app is signed, which needs a paid Apple Developer account.
+- Automatic tests run on all three from Phase 2.
+- Windows is polished first. Mac and Linux get test builds at each release and become official at 1.0.
+- Shared code uses no Windows-only features. Paths are stored with `/`.
+- Figure fonts ship with the app, so figures match everywhere.
 
 ### Changing the Mac design for Windows
 
@@ -113,199 +139,168 @@ The five screens in `reference/Lattice_UI/` are already designed, but in a Mac s
 
 | Mac-style design now | InkScope on Windows |
 | --- | --- |
-| Red, yellow and green buttons at top left | The normal Windows title bar, with minimize, maximize and close at top right |
-| Menu bar across the top of the screen | Menu inside the app window, under the title bar |
+| Red, yellow and green buttons at top left | Normal Windows title bar with buttons at top right |
+| Menu bar across the top of the screen | Menu inside the window's title bar |
 | Window floating on a painted wallpaper | A normal window that fills its frame |
-| Apple fonts first | Segoe UI Variable for the interface, Cascadia Mono or Roboto Mono for code |
+| Apple fonts first | Inter, included with the app, with Roboto Mono for code |
 | Mac symbols such as ⌘ K | Ctrl+K, Ctrl+Z, Ctrl+Y and F1 |
-| Large rounded corners and strong blur | Smaller corners, mostly solid panels, little or no blur; also faster to draw |
-| Thin 8 px scrollbars | Scrollbars that are easy to see and grab with a mouse |
+| Window with large rounded corners and strong blur | Normal window corners and solid colors, with a neutral gray project list |
+| Thin 8 px scrollbars | Scrollbars that are easy to see and grab |
 
-Use each system's **own title bar** instead of drawing one. Windows then keeps Snap Layouts, which [custom title bars can break](https://dev.to/zbrooklyn/windows-11-snap-layouts-in-a-frameless-tauri-app-the-part-every-guide-gets-wrong-2fjh), and Mac gets its own buttons without extra work.
+Use each system's own window buttons. There is one design; only the window buttons, menu position and shortcut labels change.
 
-There is one design, not three. Only the title bar, menu position, interface font and shortcut labels change with the system. Fonts inside figures stay the same everywhere.
+### Project folder
 
-This replaces PRD items UX01 and UX02 where they ask for Mac styling on Windows.
+```text
+MyProject/
+  project.json     points to the current saved version
+  data/            original files (or links to them) and Parquet tables
+  graphs/          graph settings
+  analysis/        saved analysis settings and results
+  history/         named versions you can restore
+  paper/
+    main.tex       yours; the app never rewrites it without asking
+    generated/     written by the app: results.tex and figures
+```
 
-### How links work
+Saving writes new files first and switches `project.json` last, in one step. A crash leaves either the old version or the new one, never a mixture.
 
-The prototype finds linked values by searching for matching text. I tested this: after rewording a sentence and approving a correction, the sentence kept the old number while the app said "manuscript updated". InkScope must not work that way.
+### When edits need approval
 
-Instead, the app writes a small file of named values:
+The prototype asks for approval after every cell edit. That would be tiring in an everyday graph tool, so:
+
+- **Worksheet, graphs and analysis:** edits apply at once, with undo.
+- **The paper:** numbers and figures change only after you review and approve. This starts in Phase 9.
+
+### How linked numbers work
+
+The prototype finds linked values by searching for matching text. In my test, a reworded sentence kept the old number while the app said "manuscript updated". Instead, InkScope writes named values:
 
 ```latex
 % generated/results.tex, written by InkScope
 \newcommand{\meanStrength}{13.0}
 ```
 
-You write `The mean strength was \meanStrength{} MPa.` The app only changes `generated/`. Rewording the sentence can never break the link.
+You write `The mean strength was \meanStrength{} MPa.` Rewording the sentence cannot break the link, and it works in Overleaf, local LaTeX and our own editor.
 
-### Project folder
-
-```text
-MyProject/
-  project.json     points to the current approved version
-  data/            original files, never edited
-  history/         corrections, results and figures for each approved version
-  draft/           the pending correction, if any
-  paper/
-    main.tex       yours
-    generated/     written by the app: results.tex and figures
-```
-
-Approving writes a complete new folder in `history/`, then switches `project.json` in one step. If `generated/` does not match the current version when a project opens, the app rebuilds it. A crash therefore cannot leave a mixed result.
-
-## 4. This PC today
-
-| Need | Status |
-| --- | --- |
-| Node 24, pnpm, Git, GitHub CLI, uv, WebView2 | Installed |
-| Python 3.13 | Installed through uv. All planned packages have Windows builds. |
-| Rust | Installed with the GNU toolchain. Tauri on Windows needs Microsoft's. |
-| Microsoft C++ Build Tools | **Missing.** [Required by Tauri](https://v2.tauri.app/guides/prerequisites/). |
-| Tectonic | **Missing.** Windows builds are published. |
-| Git repository for this project | **Missing.** Nothing is backed up yet. |
-
-## 5. The phases
+## 4. The phases
 
 Finish one phase before starting the next. A phase is done only when its **Done when** test passes.
 
 ### Phase 0. Get ready
 
-- [ ] Create a Git repository with a private remote. Commit the existing files unchanged.
-- [ ] Install the C++ Build Tools. Pin the Microsoft Rust toolchain inside this project only, so your other Rust projects are unaffected.
-- [ ] Add `engine/` (Python), `app/` (React and Tauri) and `fixtures/`. Leave `reference/Lattice_UI/` as the design reference.
-- [ ] Write down one correction you have really made to a paper: steps, time and mistakes. This is your comparison later.
-- [ ] Run five small throwaway tests:
+- [x] Create a Git repository. Keep the original files unchanged in `reference/`.
+- [x] Add `engine/` (Python), `app/` (React) and `fixtures/`.
+- [x] Test figure size, Python packaging and first speed. Results are in [spikes/README.md](spikes/README.md).
+- [x] Add a private online copy on GitHub.
+- [x] Add Electron to `app/`.
+- [x] Collect one real, shareable dataset from each of the four fields. They are in [fixtures/real](fixtures/real/README.md).
+- [x] Choose one published figure to remake at Release 0.1: the upper six panels of the first gravitational-wave figure.
+- [x] Run the remaining tests:
 
 | Test | Passes when | If it fails |
 | --- | --- | --- |
-| Window | A Tauri window opens from an installed build | Run the interface in a browser with a local Python server |
-| Python worker | The packaged worker answers one request, and no process remains after the window closes | Fix this first; every later phase needs it |
-| Figure | Matplotlib gives a PDF and an 85 mm, 600 dpi PNG that is 2,008 pixels wide | Adjust the size rounding |
-| Speed | Start-up, a 100 MB CSV and a 100,000-point graph are measured against the goals in section 3 | Find the slow part and fix or replace only that |
-| Offline LaTeX | Tectonic builds a small paper with a figure and bibliography, with the network off and an empty cache | Use an installed TeX Live, or export to Overleaf |
+| Window | An installed Electron app starts Python, gets an answer, and leaves nothing running after it closes, on Windows, Mac and Linux | Fix this first; everything needs it |
+| Large file | 50 million rows convert and open within the memory goal | Lower the promised size, or try DuckDB |
+| Scatter graph | 100,000 separate points zoom within 150 ms. uPlot is fast with lines, but [one benchmark](https://apexcharts.com/blog/javascript-chart-library-benchmark/) found it slow with points. | **Used:** our own drawing takes 28 ms; uPlot's took 153 ms |
 
-Package Python as a folder, not a single file. The single-file form starts a second process that can stay running after the app closes.
-
-**Done when:** all five tests have a written pass or a chosen fallback.
+**Done when:** every test has a written pass or a chosen fallback.
 
 ### Phase 1. UI design
 
-No app code in this phase. The designs are clickable HTML pages in a new `design/` folder, based on the prototype, so their styles can be reused later. `reference/Lattice_UI/` stays unchanged.
+Clickable designs made as Claude artifacts, based on the prototype. No app code. Links and decisions are in [design/README.md](design/README.md).
 
-- [ ] Go through the five existing screens and list what to keep, change or remove for Windows.
-- [ ] Set the shared style: fonts, colors, spacing, corners, buttons, tables, focus outline and status labels.
-- [ ] Redesign one screen first, the Worksheet. Approve its look before doing the others.
-- [ ] Adjust Graph, Manuscript and the review window to match.
-- [ ] Design the screens the prototype does not have:
-  - Start screen: new, open and recent projects
-  - CSV import with a preview and rejected rows
-  - Empty, loading, error and missing-file states
-  - History and restore
-  - LaTeX error with the last good PDF marked as old
-- [ ] Show **Approved** and **Pending** clearly, with words as well as color.
-- [ ] Check at 1440, 1024, 900 and 680 px wide, and at 125%, 150% and 200% Windows scaling.
-- [ ] Click through the whole correction: import, edit, review, approve and see the paper.
+- [x] List what to keep, change or remove on each existing screen.
+- [x] Set the shared style: fonts, colors, spacing, buttons, tables and focus outline.
+- [x] Design the **Worksheet** first.
+- [x] Approve the look of the Worksheet and the shared style.
+- [x] Design the **Graph** screen and its settings panel to match.
+- [x] Approve the Graph screen (31 December 2026).
+- [x] Design the start screen, CSV and Excel import, and large-file progress, with their empty and error states.
+- [x] Approve the start and import screens (31 December 2026).
+- [x] Design choosing a graph type, the multi-panel page and export, with their empty and error states.
+- [x] Approve these three screens (31 December 2026).
+- [x] Ask someone new to go from importing a file to exporting a figure without help (31 December 2026).
+- [x] Add a dark mode and soft motion to every screen, as the tester asked.
+- [x] Check at 1440, 1024, 900 and 680 px wide, and at 125%, 150% and 200% scaling.
 
-Analysis, References, exclusions and export are designed in detail at the start of their own phases. Designing them now would mean redoing work after Milestone A.
+Later screens are designed at the start of their own phase.
 
-**Done when:** you have approved every main screen, and someone who has not seen InkScope can click through a correction without help.
+**Done when:** you have approved every screen for Phases 3 to 5, and someone new can click from importing a file to exporting a figure without help.
 
-### Phase 2. Correct numbers
+### Phase 2. Data core
 
-Python only, run from the command line.
+- [ ] Import CSV and text: separator, decimal comma, encoding, header and units, with a preview.
+- [ ] Import Excel: choose the sheet and range. Never run macros. Warn about formulas with no saved value.
+- [ ] Convert to Parquet in pieces. Give every row a permanent ID. Test a large file with many columns.
+- [ ] Save the lowest and highest value of every 1,024 rows for fast graphs.
+- [ ] List rejected cells with row and reason. Treat blanks as missing, never zero.
+- [ ] Create, save, reopen and restore projects.
+- [ ] Stop the program at different points while saving, and check the result.
+- [ ] Run tests on all three systems through GitHub Actions.
 
-- [ ] Import a CSV. Keep the original bytes and give every row a permanent ID.
-- [ ] Reject bad cells with a row number and reason. Treat blanks as missing, never zero.
-- [ ] Calculate count, mean, sample SD, minimum and maximum.
-- [ ] Draw the figure from a saved settings file.
-- [ ] Add both PRD examples as automatic tests, with answers worked out separately from the code.
-- [ ] Run the tests on Windows, Mac and Linux through GitHub Actions.
+**Done when:** the PRD examples import with means of 13 and 97, all four real datasets import correctly, and forced stops never damage a project.
 
-**Done when:** strengths of 10, 12, 14 and 16 MPa give a mean of 13, and the result lists its four row IDs.
+### Phase 3. Worksheet
 
-### Phase 3. Linked paper
+- [ ] App window: menu, tabs, side panels, footer and start screen. Hide parts that are not ready.
+- [ ] Light and dark mode, or the same as the computer. All colors have names in one shared file.
+- [ ] Soft motion as in the [design](design/README.md#motion), off when the computer asks for less motion.
+- [ ] Several sheets per project, with column names, units, comments and X, Y or error roles.
+- [ ] Edit, copy, paste to and from Excel, fill, undo, redo, and full keyboard use.
+- [ ] Sort, filter and column formulas. Refuse circular formulas.
+- [ ] Statistics for the selected cells. Never average columns with different units.
+- [ ] Smooth scrolling through millions of rows, and an answer to every click within 100 ms.
+- [ ] Search the project with Ctrl+K, and a Help menu with a short guide and the shortcuts.
 
-- [ ] Write `generated/results.tex` and the figure files.
-- [ ] Use the mean in a sentence, a table and a caption of a small paper.
-- [ ] List every use of a value, by file and line, across all `.tex` files.
-- [ ] Try it on a copy of one of your own papers.
+**Done when:** you can do your normal data preparation without opening Excel. Selecting B1–B3 of the tensile example shows a mean of 32.
 
-**Done when:** all three uses show 13.0, and you can reword the sentence without breaking its link.
+### Phase 4. Graphs
 
-### Phase 4. Safe approval
-
-- [ ] Stage a correction as a draft. The approved paper does not change.
-- [ ] Show before and after values, and every use affected.
-- [ ] Approve, reject, view history and restore an older version.
-- [ ] Stop and explain if someone edited a generated file by hand.
-- [ ] Stop the program at different points during approval and check the result.
-
-**Done when:** changing 16 to 20 previews 14.0 while the paper still shows 13.0. Approving updates all three uses and keeps your wording. Restoring brings back 13.0. Forced stops always leave one complete version.
-
-### Milestone A: stop and decide
-
-Use it for one real correction and compare with your Phase 0 notes. **If it is not clearly better than your current way, change the idea before coding any interface.** Record the days used so far and estimate the remaining phases.
-
-### Phase 5. Desktop app
-
-- [ ] Build the window from the approved Phase 1 designs: system title bar, menu, five-tab layout, side panels and footer. Hide tabs that do not work yet.
-- [ ] Create, open and reopen projects.
-- [ ] Worksheet: view, edit, paste, undo, keyboard movement, column names and units.
-- [ ] Show statistics for the selection, labelled **Approved** or **Pending**. The prototype mixes the two without saying so.
-- [ ] Mark changed cells, and add the review screen with approve and reject.
-- [ ] Never show sample data in an empty or broken project.
-- [ ] Build the app on all three systems and fix build errors early. Only Windows must be polished.
-
-**Done when:** you complete the Phase 4 correction by mouse and again by keyboard, in an installed build. Selecting B1–B3 of the tensile example shows a mean of 32.
-
-### Phase 6. Graph
-
-- [ ] Line, scatter and column charts, with several graph pages.
-- [ ] Colors, symbols, axis titles, legend, grid and page width (85, 180 or custom mm).
+- [ ] Line, scatter, line with symbols, column, histogram and stacked curves.
+- [ ] Error bars with a stated type: SD, SE or confidence interval. Refuse an unknown type.
+- [ ] Shaded bands between two curves.
+- [ ] Logarithmic axes, a second Y axis, and axis breaks if testers need them.
+- [ ] Colors, symbols, lines, axis titles with Greek letters and superscripts, legend and notes.
 - [ ] Click a point to find its row, and select a row to find its point.
+- [ ] Zoom, pan, read values and select a region.
 - [ ] Keep all manual styling when the data changes.
-- [ ] Add a final view that shows the Matplotlib figure exactly as it will appear in the paper.
-- [ ] Export PDF, SVG and PNG at true size.
 
-**Done when:** selecting Gel B at 50% goes to cell D6 and back. A renamed legend survives a correction. A 100,000-point line meets its speed goal. Hiding a series in one graph does not change another.
+**Done when:** each of the four datasets has a good graph made without code. Selecting Gel B at 50% goes to cell D6 and back.
 
-### Phase 7. Manuscript
+### Phase 5. Paper-ready figures
 
-- [ ] File list, outline, LaTeX editor and search.
-- [ ] Compile offline and show the PDF beside the source.
-- [ ] Insert a linked value or figure at the cursor.
-- [ ] On an error, jump to the line and keep the last good PDF, marked as old.
-- [ ] Detect edits made outside the app and never overwrite them.
-- [ ] Compile with Tectonic's `--untrusted` option.
+- [ ] Combine several graphs on one page, aligned, with panel letters.
+- [ ] Save a style as a theme and reuse it. Include color-blind-safe colors.
+- [ ] Set the width in millimetres, and check fonts and cut-off text.
+- [ ] Show the final Matplotlib figure, then export PDF, SVG, PNG and TIFF.
+- [ ] Build installers for all three systems, with a short guide and example projects.
+- [ ] Check that opening a damaged or hostile project is safe.
 
-**Done when:** with the network off, you edit, compile, break, fix and recompile the example paper.
+**Done when:** an 85 mm figure at 600 dpi is exactly 2,008 px wide, and the upper six panels of the gravitational-wave figure are remade well enough to put in a paper.
 
-### Milestone B: version 0.1
+### Release 0.1: public preview
 
-Use InkScope for a real paper. Install it on a second PC and ask one to three researchers to make a correction without your help. Fix what stops them before adding features. Any wrong number or lost edit comes before everything else.
+Before release:
 
-### Phase 8. Exclusions and error bars
+- [ ] Check the name. **InkScope is one letter from Inkscape**, a well-known open-source drawing program. Search apps, trademarks and domains, and consider legal advice. Changing the name after people know it is much harder.
+- [ ] Choose the licence, and check the licences of everything we include.
+- [ ] Test on clean Windows, Mac and Linux computers. Find out why the first launch took 8 seconds, and reduce the app size.
+- [ ] Decide on signed installers.
+- [ ] Say clearly what it cannot do yet.
 
-- [ ] Design and approve the screens for this phase.
-- [ ] Exclude a point with a required reason, preview the effect and undo it.
-- [ ] Add "Used in" for any row or result, and show excluded points differently on the graph.
-- [ ] Link an error column to its data and confirm the type: SD, SE or confidence interval.
-- [ ] Block mismatched units until you confirm a conversion.
+Then ask at least five researchers, from at least two fields, to make a figure without help. **Fix what stops them before starting Phase 6.** If they would not use it again, find out why before adding features.
 
-**Done when:** excluding 16 MPa previews a mean of 12.0 with n = 3, and undo restores all four rows. Reordering columns keeps the error link. An unlabelled error type is refused.
-
-### Phase 9. Analysis reports
+### Phase 6. Basic analysis
 
 - [ ] Design and approve the screens for this phase.
-- [ ] Descriptive statistics, linear fit, area under the curve and highest value.
-- [ ] Choose the columns and row range. Save each report with the data version it used.
-- [ ] Open a report from a graph selection, and export it as CSV.
-- [ ] Rerun a saved report on another dataset.
-- [ ] Compare results with an independent tool or NIST reference data.
+- [ ] Descriptive statistics, linear fit, area under a curve and highest value.
+- [ ] Exclude a point with a reason, show it differently, and undo it.
+- [ ] Save each analysis with its settings, and rerun it when data changes.
+- [ ] Start an analysis from a selected part of a graph.
+- [ ] Rerun a saved analysis on another dataset.
 
-**Done when:** the Gel A results match these PRD values:
+**Done when:** excluding 16 MPa from the four-sample example gives a mean of 12.0 with n = 3, and Gel A matches the PRD:
 
 | Gel A | Before | After changing B11 to 204 |
 | --- | --- | --- |
@@ -314,86 +309,133 @@ Use InkScope for a real paper. Install it on a second PC and ask one to three re
 | Area (kJ/m³) | 97.25 | 98.00 |
 | Highest stress (kPa) | 189 | 204 |
 
-Rows 1–8 alone must give a highest stress of 120. Gels B and C must not change.
-
-### Phase 10. References
+### Phase 7. Fitting and peaks
 
 - [ ] Design and approve the screens for this phase.
-- [ ] Import a BibTeX file. Zotero can export one, so no direct connection is needed yet.
-- [ ] Search, sort, edit and tag entries, and keep private notes.
+- [ ] Fit common curves: exponential, Gaussian, Lorentzian, polynomial and power law.
+- [ ] Fit your own equation, from a fixed list of allowed functions.
+- [ ] Set starting values and limits. Show errors, residuals and a clear message when a fit fails.
+- [ ] Smooth, remove a baseline, and find and measure peaks. Always keep the raw curve.
+
+**Done when:** fits match [NIST reference data](https://www.itl.nist.gov/div898/strd/), and peaks from a real spectrum match a trusted program within an agreed limit.
+
+### Phase 8. Statistical tests
+
+- [ ] Design and approve the screens for this phase.
+- [ ] t-tests, one-way and two-way ANOVA, common non-parametric tests, and corrections for multiple comparisons.
+- [ ] Show each test's assumptions and effect size. Never choose a test silently.
+- [ ] Box and violin plots, with significance marks linked to the test.
+
+**Done when:** results match R for balanced, unbalanced and missing-data examples, and a person qualified in statistics has reviewed them.
+
+### Release 0.2: analysis
+
+Repeat the release checks, with testers from all four fields.
+
+### Phase 9. Linked numbers
+
+- [ ] Design and approve the screens for this phase.
+- [ ] Write `generated/results.tex` and figures for a LaTeX paper.
+- [ ] List every place a number or figure is used, across all `.tex` files.
+- [ ] Review before and after values, then approve or reject.
+- [ ] Never overwrite the author's text. Explain if a generated file was edited by hand.
+- [ ] Go back to an earlier approved version.
+
+**Done when:** changing 16 to 20 shows 14.0 in review while the paper still shows 13.0. Approving updates the sentence, table and caption, even if they were reworded. Going back restores 13.0. It also works through Overleaf.
+
+### Phase 10. Paper editor
+
+- [ ] Test Tectonic offline with an empty cache first. If it fails, use an installed TeX Live or Overleaf.
+- [ ] Design and approve the screens for this phase.
+- [ ] LaTeX editor with files, outline and search, beside the PDF.
+- [ ] Insert linked numbers and figures at the cursor.
+- [ ] On an error, jump to the line and keep the last good PDF, marked as old.
+- [ ] Notice edits made outside the app.
+
+**Done when:** with the network off, you write, compile, break, fix and recompile a paper.
+
+### Release 0.3: paper
+
+Repeat the release checks. Ask testers to correct a real paper. If they do not find linked numbers useful, improve that before continuing.
+
+### Phase 11. References
+
+- [ ] Design and approve the screens for this phase.
+- [ ] Import BibTeX from Zotero, Mendeley and others.
+- [ ] Search, sort, tag, edit and keep private notes.
 - [ ] Cite at the cursor, and list what is cited and where.
-- [ ] Never change or delete a citation key already used in the paper.
+- [ ] Never change a citation key already used in a paper.
 
-**Done when:** you cite Sun2012 twice, remove one use and keep the other. Importing the file again changes no cited key. The full tensile example in PRD 3.1 passes from start to finish.
+**Done when:** you cite Sun2012 twice, remove one use and keep the other. Importing again changes no cited key.
 
-### Phase 11. Release
+### Phase 12. Version 1.0
 
 - [ ] Design and approve the screens for this phase.
-- [ ] Export a paper ZIP that opens in Overleaf, without private notes or raw data.
-- [ ] Check the ZIP for missing files, old values, broken citations and private files. List all problems together.
+- [ ] Locked copy: create and open one encrypted project file. Test a wrong password and a damaged file.
+- [ ] Export a paper ZIP, and check it for missing files, old numbers, broken citations and private notes.
 - [ ] Compile that exact ZIP in an empty folder, offline.
-- [ ] Move a project to another PC and reopen it.
-- [ ] Build the installer. Test install, upgrade and removal on a clean Windows user account.
-- [ ] Test 100 interrupted saves, a full disk, non-English file paths and a 1-million-row file. Publish the limits you find.
-- [ ] Choose the licence and check those of all bundled parts. Decide whether to pay for a signing certificate; without one, Windows may warn users.
-- [ ] Ask a qualified person to review the calculations.
-- [ ] Write a short guide, the known limits and recovery steps.
+- [ ] Polish Mac and Linux to the same level as Windows.
+- [ ] Test 100 interrupted saves, a full disk, non-English paths, upgrades and removal.
+- [ ] Test keyboard use, screen readers and high contrast.
+- [ ] Get an outside security review and a review of the calculations.
+- [ ] Finish the user guide.
 
-**Done when:** someone else installs InkScope, corrects a paper and compiles your ZIP without help.
+**Done when:** the same project gives the same numbers and figures on all three systems, and testers finish a full path from raw data to checked paper without help.
 
-### Milestone C: version 1.0 for Windows
+### Release 1.0
 
-Release only with no known wrong value, lost edit or private file leak.
+Release only with no known wrong number, lost work or private data leak.
 
-### Phase 12. Mac and Linux
+## 5. Later
 
-- [ ] Test every screen on a real Mac and a real Linux PC, not only in GitHub Actions.
-- [ ] Fix fonts, shortcuts, file dialogs, window buttons and graph drawing on each.
-- [ ] Rerun the speed, interrupted-save and offline LaTeX tests on each.
-- [ ] Build a Mac installer for Apple and Intel chips. Decide on the paid Apple account.
-- [ ] Choose which Linux versions to support, starting with one.
+Choose from this list after 1.0, using what real users ask for.
 
-**Done when:** a project made on Windows opens on Mac and Linux with the same numbers, figures and history, and a correction can be approved on each.
+- **First: Word.** Linked numbers and figures in Word documents.
+- **Likely next:** running one analysis on many files, live Zotero connection, DOI lookup, PDF attachments and more instrument file formats.
+- **Paid online extras:** cloud sync and backup, live work together, and optional AI help. AI is always off until someone turns it on, and it never sends unpublished work without asking.
+- **Graphs:** heatmap, contour and 3D.
+- **Writing:** jumping between PDF and source, a visual editor, Typst, and a marked PDF comparing versions.
+- **Reading:** PDF reader, highlights, citing a passage and retraction checks.
+- **Other:** opening Origin and LabPlot projects, user scripts and a formal comparison study.
+
+**The rule for paid extras:** a feature that works on your own PC stays free, and no free feature moves behind payment later. If the paid service closes, projects still open.
 
 ## 6. Working rules
 
-1. One phase at a time, and one small task at a time within it.
-2. Commit working code often and push it, so there is always a backup.
-3. Every calculation and approval rule gets an automatic test. Fix failing tests before adding features.
-4. If a phase grows too large, move a feature to Later. Never cut correctness, recovery or privacy checks.
-5. New ideas go to Later, not into the current phase.
-6. No screen is coded before its design is approved. If coding shows a design problem, fix the design first.
-7. Update the status table in section 2 when a phase ends.
+1. One phase at a time, in small tasks. Each task ends with something you can run.
+2. We code together. Claude plans, reviews and does the security work, Gemini Neon and Hydrogen write most of the other code, and the owner approves. Claude explains new parts in plain language. The details are in [CLAUDE.md](CLAUDE.md).
+3. No screen is coded before its design is approved.
+4. Every calculation and file rule gets an automatic test. Fix failing tests before adding features.
+5. Every phase has its own branch and ends with one pull request, which the owner reviews and approves. Commit often and push, so there is always a backup.
+6. If a phase grows too large, move a feature to Later. Never cut correctness, safety or privacy checks.
+7. Update Electron and other packages every month, and at once for a serious security fix.
+8. Update the status table when a phase ends.
 
 ### Main risks
 
 | Risk | What we do |
 | --- | --- |
-| The project is too large for one person | Small phases, with a real stop at Milestone A |
-| Offline LaTeX does not work well | Tested in Phase 0; TeX Live and Overleaf are fallbacks |
-| A wrong number reaches a paper | Independent answers, automatic tests and outside review |
-| Design work never ends | Only the main screens in Phase 1; adjust the existing design, do not start again |
-| The app is slow | Clear speed goals, first measured in Phase 0 and again at each milestone |
-| The screen graph and the paper figure differ | Same settings for both, plus a final view before approval |
-| Mac or Linux breaks late | Tested and built from the early phases; Electron is the fallback |
-| The name must change | Kept in one settings file and checked before publishing |
+| Too much for one person | Four small public releases; each is useful alone |
+| Trying to please four fields at once | One real dataset per field decides what is needed; other requests go to Later |
+| Very large files are slow | Tested in Phase 0, before the design depends on it |
+| A wrong number is published | Reference data, automatic tests and outside review |
+| Screen graph and final figure differ | Shared settings and a final view |
+| People confuse the name with Inkscape | Checked before Release 0.1; the name is kept in one settings file |
+| Security problem in a public app | Limited permissions, monthly updates and an outside review |
 
-## 7. Later, not in version 1
+## 7. This PC
 
-Choose from this list only after real people use version 1.
-
-- **Likely next:** Excel import, column formulas and filters, multi-panel figures, live Zotero connection, DOI lookup and PDF attachments.
-- **Data and analysis:** batch runs over many files (G3), curve fitting, t-tests, ANOVA, smoothing and peak fitting.
-- **Figures:** box, violin, heatmap, contour and 3D plots, second axes and TIFF.
-- **Writing:** jumping between PDF and source (G4), visual editor, Word and Typst, and a marked PDF comparing versions.
-- **Reading:** PDF reader, highlights, citing a passage (G6) and retraction checks (G7).
-- **Sharing:** live collaboration, hosting and Git connection.
-- **Other formats:** importing Origin or LabPlot projects.
-- **Research:** the 12-person comparison study.
+| Need | Status |
+| --- | --- |
+| Node, pnpm, Git, GitHub CLI, uv, Python 3.13 | Installed |
+| Electron | Installed inside the project |
+| Microsoft C++ Build Tools, Rust | No longer needed |
+| Tectonic | Needed only in Phase 10 |
+| Online backup | Private GitHub repository, [whoispasindu/InkScope](https://github.com/whoispasindu/InkScope) |
 
 ## 8. Where the original plan went
 
-Nothing was silently dropped. "Reduced" means only the part described in that phase.
+"Reduced" means only the part described in that phase.
 
 ### Roadmap tasks
 
@@ -401,46 +443,43 @@ Nothing was silently dropped. "Reduced" means only the part described in that ph
 | --- | --- |
 | 0 | 01A (reduced), 01B, 01D |
 | 1 | New work, not in the original roadmap |
-| 2 | 01C, 02A, 04A (CSV only), 05A (basic statistics) |
-| 3 | 02B |
-| 4 | 03A, 05D, 07B |
-| 5 | 03B, 03C, 04B (reduced) |
-| 6 | 05C, 06A (reduced), 10A (true-size export only) |
-| 7 | 07A, 08A |
-| Milestone B | 02C, 08C (reduced) |
-| 8 | 04C, 06C, 07C |
-| 9 | 05A (linear fit and quantiles), 05B, 06B, 08B |
-| 10 | 10B (reduced), 11A (BibTeX only), 11B, 12C (reduced) |
-| 11 | 12B, 14B (reduced), 14C, 15A (reduced), 15B, 15C, 16A, 16C (reduced) |
-| Later | 09A, 09B, 09C, 10C, 11C, 12A, 13A, 13B, 14A, 16B |
+| 2 | 01C, 02A, 03A, 04A |
+| 3 | 03B, 03C, 04B |
+| 4 | 04C, 05C, 06A |
+| 5 | 02C, 10A |
+| Release 0.1 | 08C (reduced) |
+| 6 | 05A, 05B, 05D, 06B, 06C, 08B |
+| 7 | 09C, 10C |
+| 8 | New work, from PRD item N05 |
+| 9 | 02B, 07B, 07C |
+| 10 | 07A, 08A, 11C (reduced), 12A (reduced), 12C |
+| 11 | 10B, 11A (BibTeX only), 11B |
+| 12 | 12B, 13B, 14B (reduced), 14C, 15A (reduced), 15B, 15C, 16A, 16C |
+| Later | 09A, 09B, 13A, 14A, 16B |
 | Later, library | 17A, 17B, 18A, 18B, 19A, 19B, 20A, 20B, 21A, 21B |
 
 ### PRD requirements
 
 | Phase | Features | Screen checks |
 | --- | --- | --- |
-| 1 | | Designs for the screens in Phases 5 to 7 |
-| 2 | D01 (CSV), N01 | |
-| 3 | R01 | |
-| 4 | P01, D03, R02, R03, R04, R05, R06 | UI03 |
-| 5 | D02 (reduced) | WS01, WS02, WS03, WS04, WS05, WS06, UX01, UX02, UX03, UX04, UX05, UI02 |
-| 6 | F01, F02, F03, F07 (no TIFF) | GR01, GR02, GR03, GR04, GR05, UI01 |
-| 7 | W01, W03, S01, S02, S03 | MS01, MS02, MS03, MS04, UI04 |
-| 8 | G1, G2 | |
-| 9 | N02, N07, N08 | AN01, AN02, AN03, AN04, AN05, AN06, GR06 |
-| 10 | W02 (citations), B01 (BibTeX), B02 | LB01, LB02, LB03, LB05, LB06, UI05 |
-| 11 | W04, W05 (reduced), H01, H02 (reduced), H04, S04, G5 | |
-| 12 | M02 | |
-| Later | D04, N03, N04, N05, N06, F04, F05, F06, W06, B03, B04, B05, H03, H05, H06, H07, S05, G3, G4, G6, G7, M01 | MS05, MS06, LB04 |
+| 1 | | Designs for the screens in Phases 3 to 5 |
+| 2 | P01, D01, D03 | |
+| 3 | D02 | WS01, WS02, WS03, WS04, WS05, UX01, UX02, UX03, UX04, UX05 |
+| 4 | F01, F02, F03, G2 | GR01, GR02, GR03, GR04, GR05, UI01 |
+| 5 | F04, F07, S01, S04 | |
+| 6 | N01, N02, N07, N08 | AN01, AN02, AN03, AN04, AN05, AN06, GR06 |
+| 7 | N03, N06 | |
+| 8 | N05, F05 (box and violin) | |
+| 9 | R01, R02, R03, R04, R05, R06, G1 | WS06, UI02, UI03 |
+| 10 | W01, W02, W03, S02, S03 | MS01, MS02, MS03, MS04, UI04 |
+| 11 | B01 (BibTeX), B02 | LB01, LB02, LB03, LB05, LB06, UI05 |
+| 12 | W04, W05 (reduced), H01, H02 (reduced), H04, G5, M02 | |
+| Later | D04, N04, F06, W06, B03, B04, B05, H03, H05, H06, H07, S05, G3, G4, G6, G7, M01 | MS05, MS06, LB04 |
 
-Screen checks are met only as far as their phase describes.
+Changes from the PRD: Electron replaces Tauri, Python owns project files, there are two graph engines, approval applies only to the paper, and UX01 and UX02 use Windows styling on Windows.
 
-## 9. Existing files and the new name
+The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That file is not here. Add it if you have it.
 
-- The PRD, roadmap and prototype still say "Lattice". Keep them unchanged as references; `reference/SHA256SUMS.txt` depends on their exact contents.
-- All new code and documents use InkScope.
-- The PRD mentions `Research_Workspace_2026.xlsx` for its user evidence. That file is not here. Add it if you have it.
+## 9. Next step
 
-## 10. Next step
-
-Start Phase 0: create the Git repository, install the C++ Build Tools, then run the five tests. After that, start Phase 1 with the Worksheet design.
+Phases 0 and 1 are finished and wait for the owner's review in one pull request. The newcomer test is done, and the dark mode and soft motion that the tester asked for are in the design. After the merge, Phase 2 starts on a new branch called `phase-2-data-core`.

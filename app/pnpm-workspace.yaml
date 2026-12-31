@@ -1,0 +1,3 @@
+# Packages may not run their own install scripts unless allowed here.
+allowBuilds:
+  electron-winstaller: false # Old Squirrel installer format; we use NSIS.
