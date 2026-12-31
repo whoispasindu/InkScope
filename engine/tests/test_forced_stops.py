@@ -10,7 +10,7 @@ import pytest
 
 from inkscope.importing import import_files
 from inkscope.project import Project, stored_table
-from inkscope.table_store import read_rows
+from inkscope.table_store import scan_table
 
 SCRIPT = Path(__file__).with_name("save_and_stop.py")
 
@@ -37,7 +37,7 @@ def contents(folder):
         assert list((folder / "data/incoming").iterdir()) == []
         used = {item.id for version in project.versions() for item in (*version.state.tables, *version.state.sources)}
         assert {path.name for part in ("tables", "originals") for path in (folder / "data" / part).iterdir()} == used
-        return [read_rows(project.table_folder(table), stored_table(table), 0, 100).rows() for table in project.state.tables]
+        return [scan_table(project.table_folder(table), stored_table(table)).collect().rows() for table in project.state.tables]
     finally:
         project.close()
 

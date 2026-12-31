@@ -86,6 +86,8 @@ export interface Column {
   decimals: number
   /** With column letters. Empty for a column that is not calculated. */
   formula: string
+  /** Added in the worksheet, so it can be removed again */
+  added: boolean
 }
 
 export interface Table {
@@ -97,6 +99,8 @@ export interface Table {
   rejected: number
   edited: number
   columns: Column[]
+  /** Null while all rows are shown in their own order */
+  view: { rows: number; sort: Sort | null; filter: Filter | null } | null
 }
 
 export interface Source {
@@ -156,6 +160,8 @@ export interface Statistics {
 export interface QuickLook {
   x_name: string
   x_unit: string
+  /** A date is given in microseconds since 1970. */
+  x_kind: Kind
   /** False if X goes back and forth. Then the points are not joined. */
   ordered: boolean
   curves: { column: string; x: number[]; y: number[] }[]
@@ -184,7 +190,7 @@ interface Requests {
   check_sources: [object, Record<string, 'same' | 'changed' | 'missing' | 'not checked'>]
   read_rows: [Block, RowBlock]
   read_rejected: [{ table: string; start: number; count: number }, { column: string[]; file_row: number[]; text: string[]; reason: string[] }]
-  set_view: [{ table: string; sort: Sort | null; filter: Filter | null }, { rows: number }]
+  set_view: [{ table: string; sort: Sort | null; filter: Filter | null }, Changed]
   statistics: [Block, Statistics]
   column_statistics: [{ table: string; column: string }, Statistics]
   quick_look: [{ table: string; column: string }, QuickLook | null]
@@ -192,7 +198,7 @@ interface Requests {
   paste: [{ table: string; row: number; column: string; text: string }, Changed]
   clear_cells: [Block, Changed]
   fill: [Block & { from: number; from_count: number }, Changed]
-  add_column: [{ table: string; name: string; formula: string }, Changed]
+  add_column: [{ table: string; name: string; kind: Kind; formula: string }, Changed]
   change_column: [{ table: string; column: string; changes: Partial<Pick<Column, 'name' | 'unit' | 'comment' | 'role' | 'decimals' | 'formula'>> }, Changed]
   remove_column: [{ table: string; column: string }, Changed]
   rename_table: [{ table: string; name: string }, Changed]

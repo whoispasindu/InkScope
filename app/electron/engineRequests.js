@@ -87,7 +87,7 @@ export const ENGINE_REQUESTS = {
   paste: object({ table, row, column, text: text(50_000_000) }),
   clear_cells: object({ table, start: row, count: row, columns }),
   fill: object({ table, start: row, count: row, columns, from: row, from_count: row }),
-  add_column: object({ table, name, formula: text(1000) }),
+  add_column: object({ table, name, kind, formula: text(1000) }),
   change_column: object({
     table,
     column,

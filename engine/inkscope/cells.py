@@ -36,13 +36,13 @@ class Converted:
     left_out: dict[str, int]  # Filled cells in columns that looked empty
 
 
-def _tidy_number(text: str) -> str:
+def tidy_number(text: str) -> str:
     """Printed papers use a real minus sign, and some programs put thin spaces between digits."""
     return re.sub(r"(?<=\d)[\u00a0\u202f\u2009](?=\d)", "", text.replace("\u2212", "-"))
 
 
 def is_number(text: str, decimal: str) -> bool:
-    text = _tidy_number(text)
+    text = tidy_number(text)
     if decimal == "comma":
         if "." in text:
             return False
@@ -51,7 +51,7 @@ def is_number(text: str, decimal: str) -> bool:
 
 
 def keeps_digits(text: str) -> bool:
-    return re.match(CHANGES, _tidy_number(text)) is None
+    return re.match(CHANGES, tidy_number(text)) is None
 
 
 def is_date(text: str) -> bool:
@@ -114,7 +114,7 @@ def _second_try(table: pl.DataFrame, known: pl.DataFrame, plan: "ColumnPlan", fa
     """Few cells come here, so this can be slower: unusual minus signs and spaces are tidied first."""
     wrong = known.filter(failed).select(ROW_ID, FILE_ROW, pl.col(plan.id).alias("text"))
     if plan.kind == "number":
-        tidy = pl.Series("tidy", [_tidy_number(text) for text in wrong["text"]], dtype=pl.String)
+        tidy = pl.Series("tidy", [tidy_number(text) for text in wrong["text"]], dtype=pl.String)
         value = wrong.with_columns(tidy).select(_number(pl.col("tidy"), decimal))["tidy"]
         wrong = wrong.with_columns(value.alias("value"))
         saved = wrong.filter(pl.col("value").is_not_null()).select(ROW_ID, pl.col("value").alias(plan.id))

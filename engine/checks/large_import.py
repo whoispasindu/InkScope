@@ -31,9 +31,11 @@ def make(folder: Path, rows: int, columns: int) -> None:
 
 
 def load(folder: Path, rows: int, columns: int) -> None:
-    from inkscope.importing import import_files, preview
+    from inkscope.importing import import_files
+    from inkscope.preview import preview
     from inkscope.project import Project, stored_table
-    from inkscope.table_store import read_overview, read_rows
+    from inkscope.table_store import read_overview
+    from inkscope.workspace import Workspace
 
     path = folder / "large.csv"
     clock = time.perf_counter()
@@ -48,7 +50,7 @@ def load(folder: Path, rows: int, columns: int) -> None:
     stored, place = stored_table(table), project.table_folder(table)
     assert (stored.rows, stored.rejected, len(table.columns)) == (rows, 0, columns)
     clock = time.perf_counter()
-    middle = read_rows(place, stored, rows // 2, 200)
+    middle = Workspace(project).sheet(table.id).read(range(rows // 2, rows // 2 + 200), ["c1", "c2"])
     print(f"  200 rows       {(time.perf_counter() - clock) * 1000:6.0f} ms")
     assert middle["c2"][0] == 50 and middle["c1"][0] == rows // 2 / 1000 and middle["row_id"][0] == rows // 2 + 1
     clock = time.perf_counter()
