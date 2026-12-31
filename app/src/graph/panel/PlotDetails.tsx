@@ -1,0 +1,73 @@
+import { MenuButton, Segments, type MenuItem } from '../../shared/controls.tsx'
+import { Icon } from '../../shared/Icon.tsx'
+import { CurveKey } from '../CurveKey.tsx'
+import { useGraph, type Pane } from '../editor.ts'
+import { AxesPane } from './AxesPane.tsx'
+import { DataPane } from './DataPane.tsx'
+import { ErrorPane } from './ErrorPane.tsx'
+import { PagePane } from './PagePane.tsx'
+import './panel.css'
+import { PlotPane } from './PlotPane.tsx'
+import { curveName, curveStyle } from '../curves.ts'
+
+const PANES: readonly (readonly [Pane, string])[] = [
+  ['data', 'Data'],
+  ['plot', 'Plot'],
+  ['axes', 'Axes'],
+  ['errors', 'Errors'],
+  ['page', 'Page'],
+]
+
+/** The right settings panel of a graph: curve picker, pane tabs, and the active settings pane. */
+export function PlotDetails() {
+  const { settings, drawing, curve, pickCurve, pane, showPane } = useGraph()
+
+  const pickerItems: MenuItem[] = drawing
+    ? drawing.curves.map((item) => {
+        const style = curveStyle(settings, item)
+        const name = curveName(settings, item)
+        return {
+          id: item.key,
+          text: name,
+          before: <CurveKey kind={settings.kind} style={style} />,
+          chosen: item.key === curve?.key,
+          run: () => pickCurve(item.key),
+        }
+      })
+    : []
+
+  const currentStyle = curve ? curveStyle(settings, curve) : null
+  const currentName = curve ? curveName(settings, curve) : ''
+
+  return (
+    <aside className="panel" aria-label="Plot details">
+      <h2>Plot Details</h2>
+      {drawing && curve && currentStyle && (
+        <div className="plot-curve-pick">
+          <MenuButton className="box plot-curve-btn" label="Choose curve" title={currentName} items={pickerItems}>
+            <CurveKey kind={settings.kind} style={currentStyle} />
+            <span className="cut">{currentName}</span>
+            <Icon name="updown" size={16} />
+          </MenuButton>
+        </div>
+      )}
+      <div className="plot-tabs">
+        <Segments value={pane} options={PANES} label="Settings for" onChange={showPane} />
+      </div>
+      <div className="plot-panel-scroll">
+        {pane === 'data' && <DataPane />}
+        {pane === 'page' && <PagePane />}
+        {(pane === 'plot' || pane === 'axes' || pane === 'errors') &&
+          (drawing ? (
+            <>
+              {pane === 'plot' && <PlotPane />}
+              {pane === 'axes' && <AxesPane />}
+              {pane === 'errors' && <ErrorPane />}
+            </>
+          ) : (
+            <p className="plot-empty">Choose the columns on the Data tab first.</p>
+          ))}
+      </div>
+    </aside>
+  )
+}

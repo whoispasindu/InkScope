@@ -1,0 +1,155 @@
+import type { Drawing, GraphSettings } from '../../shared/engine.ts'
+import type { FigureLayout } from './figureLayout.ts'
+import { textWidth } from './measure.ts'
+import { plainText } from './richText.ts'
+import { clamp } from './units.ts'
+
+export interface PointMm {
+  x: number
+  y: number
+}
+
+export interface PointHit {
+  curve: number
+  point: number
+}
+
+export type FigurePart = 'legend' | { note: number } | 'x_axis' | 'y_axis' | 'right_axis' | 'plot' | 'page'
+
+/** Finds the closest plotted point, column or histogram bar to `at` (in mm) within `reach` (in mm). */
+export function nearestPoint(
+  settings: GraphSettings,
+  drawing: Drawing,
+  layout: FigureLayout,
+  at: PointMm,
+  reach: number,
+  preferKey?: string | null,
+): PointHit | null {
+  const { left, top, width, height } = layout.plot
+  const right = left + width
+  const bottom = top + height
+
+  if (settings.kind === 'column') {
+    const halfBar = layout.barWidth / 2
+    for (let c = 0; c < drawing.curves.length; c++) {
+      const curve = drawing.curves[c]
+      if (!layout.styleOf(curve).show) continue
+      const baseY = clamp(layout.y(0, curve.right), top, bottom)
+      const count = Math.min(curve.x.length, curve.y.length)
+      for (let i = 0; i < count; i++) {
+        const barX = layout.x(curve.x[i])
+        const topY = layout.y(curve.y[i], curve.right)
+        const yMin = Math.min(topY, baseY)
+        const yMax = Math.max(topY, baseY)
+        if (Math.abs(at.x - barX) <= halfBar && at.y >= yMin && at.y <= yMax) {
+          return { curve: c, point: i }
+        }
+      }
+    }
+    return null
+  }
+
+  if (settings.kind === 'histogram') {
+    const bars = drawing.bars
+    if (!bars || bars.width <= 0) return null
+    if (at.x < left || at.x > right || at.y < top || at.y > bottom) return null
+    const curveIndex = drawing.curves.findIndex((curve) => layout.styleOf(curve).show)
+    if (curveIndex < 0) return null
+    const barIndex = Math.floor((layout.valueAtX(at.x) - bars.start) / bars.width)
+    if (barIndex < 0 || barIndex >= bars.counts.length) return null
+    return { curve: curveIndex, point: barIndex }
+  }
+
+  if (reach > 9 && (at.x < left || at.x > right || at.y < top || at.y > bottom)) return null
+
+  const inside = (px: number, py: number) => px >= left - 0.1 && px <= right + 0.1 && py >= top - 0.1 && py <= bottom + 0.1
+  let bestCurve = -1
+  let bestPoint = -1
+  let best = reach
+  drawing.curves.forEach((curve, c) => {
+    if (!layout.styleOf(curve).show) return
+    // Where curves cross, the selected one wins.
+    const bonus = curve.key === preferKey ? 0.15 : 0
+    for (let i = 0; i < curve.x.length; i++) {
+      const px = layout.x(curve.x[i])
+      if (Math.abs(px - at.x) > best + bonus) continue
+      const py = layout.y(curve.y[i], curve.right)
+      if (!inside(px, py)) continue
+      const distance = Math.hypot(px - at.x, py - at.y) - bonus
+      if (distance < best) {
+        best = distance
+        bestCurve = c
+        bestPoint = i
+      }
+    }
+  })
+
+  return bestCurve < 0 ? null : { curve: bestCurve, point: bestPoint }
+}
+
+/** Which part of the figure page lies under `at` (in mm). */
+export function partAt(settings: GraphSettings, layout: FigureLayout, at: PointMm): FigurePart {
+  for (let i = settings.notes.length - 1; i >= 0; i--) {
+    const note = settings.notes[i]
+    const width = Math.max(layout.fontSize * 0.6, textWidth(plainText(note.text), layout.fontSize, settings.page.font))
+    if (at.x >= note.x - 1 && at.x <= note.x + width + 1 && at.y >= note.y - layout.fontSize && at.y <= note.y + 1.2) {
+      return { note: i }
+    }
+  }
+
+  if (layout.legend) {
+    const leg = layout.legend
+    if (at.x >= leg.x && at.x <= leg.x + leg.width && at.y >= leg.y && at.y <= leg.y + leg.height) {
+      return 'legend'
+    }
+  }
+
+  const { left, top, width, height } = layout.plot
+  const right = left + width
+  const bottom = top + height
+  if (at.x >= left && at.x <= right && at.y >= top && at.y <= bottom) {
+    return 'plot'
+  }
+
+  const edgePad = layout.fontSize * 0.5
+  if (at.x >= 0 && at.x < left && at.y >= top - edgePad && at.y <= bottom + edgePad) {
+    return 'y_axis'
+  }
+  if (
+    layout.rightTitlePos !== null &&
+    at.x > right &&
+    at.x <= layout.page.width &&
+    at.y >= top - edgePad &&
+    at.y <= bottom + edgePad
+  ) {
+    return 'right_axis'
+  }
+  if (at.y > bottom && at.y <= layout.page.height && at.x >= left - edgePad && at.x <= right + edgePad) {
+    return 'x_axis'
+  }
+  return 'page'
+}
+
+/** Position in millimetres on the page of a hit returned by `nearestPoint`. */
+export function pointPlace(
+  settings: GraphSettings,
+  drawing: Drawing,
+  layout: FigureLayout,
+  hit: PointHit,
+): PointMm | null {
+  const curve = drawing.curves[hit.curve]
+  if (!curve) return null
+
+  if (settings.kind === 'histogram') {
+    const bars = drawing.bars
+    if (!bars || hit.point < 0 || hit.point >= bars.counts.length) return null
+    const px = layout.x(bars.start + (hit.point + 0.5) * bars.width)
+    const py = layout.y(bars.counts[hit.point], false)
+    return Number.isFinite(px) && Number.isFinite(py) ? { x: px, y: py } : null
+  }
+
+  if (hit.point < 0 || hit.point >= curve.x.length || hit.point >= curve.y.length) return null
+  const px = layout.x(curve.x[hit.point])
+  const py = layout.y(curve.y[hit.point], curve.right)
+  return Number.isFinite(px) && Number.isFinite(py) ? { x: px, y: py } : null
+}
