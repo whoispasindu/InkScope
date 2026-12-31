@@ -42,6 +42,7 @@
 .import-grid th, .import-grid td { box-sizing: border-box; height: 30px; padding: 0 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-right: 1px solid var(--grid-line); border-bottom: 1px solid var(--grid-line-row); font-variant-numeric: tabular-nums; }
 .import-grid th { font-weight: 400; text-align: left; }
 .import-grid .import-rh { position: sticky; left: 0; z-index: 1; width: 88px; background: var(--row-head); color: var(--text-quiet); text-align: right; font-weight: 500; }
+.import-grid thead .import-rh { padding: 0 6px 0 9px; font-size: 12px; }
 .import-grid thead .import-rh { z-index: 3; text-align: left; }
 .import-grid .import-corner { border-top: 3px solid var(--data-other); }
 .import-grid .import-col-head { cursor: pointer; background: var(--column-head); color: var(--text-column); font-weight: 600; text-align: center; border-top: 3px solid var(--data-other); }

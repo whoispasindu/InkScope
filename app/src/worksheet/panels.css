@@ -32,8 +32,8 @@
 .sheet-note { color: var(--text-quiet); line-height: 1.45; }
 
 /* Bottom sheet tabs */
-.sheet-tabs { flex: none; display: flex; align-items: center; gap: 4px; height: 36px; box-sizing: border-box; padding: 0 8px; overflow-x: auto; overflow-y: hidden; background: var(--bar); border-top: 1px solid var(--line-strong); }
-.sheet-tab { height: 26px; max-width: 220px; padding: 0 10px; gap: 5px; font-size: 12.5px; font-weight: 550; color: var(--text-tab); }
+.sheet-tabs { flex: none; display: flex; align-items: center; gap: 4px; height: 36px; box-sizing: border-box; padding: 0 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: var(--bar); border-top: 1px solid var(--line-strong); }
+.sheet-tab { flex: none; height: 26px; max-width: 220px; padding: 0 10px; gap: 5px; font-size: 12.5px; font-weight: 550; color: var(--text-tab); }
 .sheet-tab[aria-selected='true'] { background: var(--surface); color: var(--link); box-shadow: 0 1px 3px var(--shadow-pop), 0 0 0 1px var(--line-control); }
 .sheet-tab[aria-selected='true']:hover { background: var(--surface); }
 .sheet-tab-edit { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 6px 0 10px; border-radius: 7px; background: var(--surface); box-shadow: 0 1px 3px var(--shadow-pop), 0 0 0 1px var(--focus); flex: none; }

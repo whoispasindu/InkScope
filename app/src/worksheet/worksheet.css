@@ -63,7 +63,7 @@
 .sheet-label > div { height: 26px; line-height: 25px; text-align: center; font-size: 12px; background: var(--label-row); color: var(--text-label-quiet); }
 .sheet-label.sheet-name > div { font-size: 13px; font-weight: 550; color: var(--text-label); }
 .sheet-label.sheet-formula > div { background: var(--formula-row); color: var(--text-formula); }
-.sheet-label > .sheet-row-head { text-align: left; font-size: 12px; font-weight: 400; background: var(--row-head); color: var(--text-quiet); }
+.sheet-head .sheet-label > .sheet-row-head { text-align: left; font-size: 12px; font-weight: 400; background: var(--row-head); color: var(--text-quiet); }
 .sheet-label:last-child > div { border-bottom-color: var(--line-strong); }
 
 /* The footer */

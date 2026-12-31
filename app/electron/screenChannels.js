@@ -47,7 +47,7 @@ export function openScreenChannels({ page, engine, files, projects, settings, sh
   allow('engine:cancel', (_event, job) => jobs.get(job)?.abort())
   allow('engine:copy', async (_event, values) => {
     const { text, rows, columns } = await engine.ask('copy_cells', checkCopy(values))
-    clipboard.writeText(text)
+    await clipboard.writeText(text)
     return { rows, columns }
   })
 

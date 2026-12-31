@@ -71,7 +71,7 @@ export function SheetTabs() {
   }
 
   return (
-    <div className="sheet-tabs" role="tablist" aria-label="Sheets">
+    <div className="sheet-tabs" role="tablist" aria-label="Sheets" onWheel={(event) => (event.currentTarget.scrollLeft += event.deltaY)}>
       {project.tables.map((item, index) => {
         const isOpen = item.id === table.id
         if (isOpen && editingId === item.id && renaming) {

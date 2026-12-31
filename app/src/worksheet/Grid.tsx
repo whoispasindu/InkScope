@@ -44,6 +44,11 @@ export function Grid({ sheet, store, actions, labels }: GridProps) {
     store.want(table, shownRows, { top, bottom, left, right }, focus)
   }, [store, table, shownRows, top, bottom, left, right, focus])
 
+  useEffect(() => {
+    // The keyboard works at once, but a field or a sheet tab that is in use keeps the focus.
+    if (document.activeElement === document.body) box.current?.focus({ preventScroll: true })
+  }, [box])
+
   /** Scrolls only as far as needed. */
   const reveal = (place: Place) => {
     const y = place.row * ROW_HEIGHT

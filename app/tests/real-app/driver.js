@@ -1,0 +1,156 @@
+import { app, BrowserWindow, clipboard, dialog } from 'electron'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
+
+const CTRL = process.platform === 'darwin' ? 4 : 2
+const KEY_CODES = {
+  Enter: 13, Escape: 27, Tab: 9, Delete: 46, Backspace: 8, F2: 113, ' ': 32,
+  ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, PageUp: 33, PageDown: 34, End: 35, Home: 36,
+}
+
+/** Starts the real app with empty folders of its own, so a test never touches the projects or settings of the user. */
+export async function startApp() {
+  const folder = mkdtempSync(path.join(tmpdir(), 'inkscope-test-'))
+  app.setPath('userData', path.join(folder, 'settings'))
+  app.setPath('documents', path.join(folder, 'documents'))
+  await import('../../electron/main.js')
+  await app.whenReady()
+  while (!BrowserWindow.getAllWindows().length) await wait(20)
+  const [window] = BrowserWindow.getAllWindows()
+  if (window.webContents.isLoading()) await new Promise((done) => window.webContents.once('did-finish-load', done))
+  return { folder, window, page: new Page(window) }
+}
+
+/** The next “choose a file” window answers with these paths. */
+export function answerDialog(...filePaths) {
+  dialog.showOpenDialog = async () => ({ canceled: filePaths.length === 0, filePaths })
+}
+
+/** Takes what the app copies, so a test never changes the clipboard of the user. */
+export function catchCopies() {
+  const copied = { text: '' }
+  clipboard.writeText = async (text) => void (copied.text = text)
+  return copied
+}
+
+/** Uses the page like a person: with the mouse, the keyboard, and by reading what is on the screen. */
+class Page {
+  #contents
+  #window
+  problems = []
+
+  constructor(window) {
+    this.#window = window
+    this.#contents = window.webContents
+    this.#contents.debugger.attach('1.3')
+    this.#contents.on('console-message', (event) => event.level === 'error' && this.problems.push(event.message))
+    this.#send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  }
+
+  #send(method, values) {
+    return this.#contents.debugger.sendCommand(method, values)
+  }
+
+  /** Runs a function in the page. It can only use its own arguments, and an argument can be a function too. */
+  run(work, ...values) {
+    const written = values.map((value) => (typeof value === 'function' ? `(${value})` : JSON.stringify(value)))
+    return this.#contents.executeJavaScript(`(${work})(${written.join(',')})`)
+  }
+
+  text(selector = 'body') {
+    return this.run((wanted) => document.querySelector(wanted)?.innerText ?? '', selector)
+  }
+
+  /** Waits until the page function returns something true, and returns it. */
+  async until(what, work, ...values) {
+    const end = Date.now() + 6_000
+    for (;;) {
+      const found = await this.run(work, ...values)
+      if (found) return found
+      if (Date.now() > end) throw new Error(`Waited too long: ${what}\n${(await this.text()).slice(0, 300)}`)
+      await wait(15)
+    }
+  }
+
+  see(text, selector = 'body') {
+    return this.until(`“${text}” in ${selector}`, (wanted, place) => [...document.querySelectorAll(place)].some((item) => item.innerText.includes(wanted)), text, selector)
+  }
+
+  async mouse(type, x, y, more = {}) {
+    await this.#send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...more })
+  }
+
+  async clickAt(x, y, more) {
+    await this.mouse('mousePressed', x, y, more)
+    await this.mouse('mouseReleased', x, y, more)
+  }
+
+  /** The middle of the first visible part with this selector and text or label */
+  middleOf(selector, text = '') {
+    return this.until(`${selector} “${text}”`, (wanted, words) => {
+      for (const item of document.querySelectorAll(wanted)) {
+        if (item.disabled || !`${item.innerText} ${item.getAttribute('aria-label') ?? ''} ${item.title}`.includes(words)) continue
+        item.scrollIntoView({ block: 'nearest' })
+        const box = item.getBoundingClientRect()
+        if (box.width) return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      }
+      return null
+    }, selector, text)
+  }
+
+  async click(selector, text) {
+    const { x, y } = await this.middleOf(selector, text)
+    await this.clickAt(x, y)
+  }
+
+  /** “Ctrl+Shift+ArrowDown”, “F2”, “a” */
+  async press(shortcut) {
+    const parts = shortcut.split('+')
+    const key = parts.pop()
+    const modifiers = (parts.includes('Ctrl') ? CTRL : 0) + (parts.includes('Shift') ? 8 : 0)
+    const code = KEY_CODES[key] ?? key.toUpperCase().charCodeAt(0)
+    const text = key.length === 1 && !parts.includes('Ctrl') ? key : key === 'Enter' ? '\r' : undefined
+    await this.#send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, modifiers, text, windowsVirtualKeyCode: code })
+    await this.#send('Input.dispatchKeyEvent', { type: 'keyUp', key, modifiers, windowsVirtualKeyCode: code })
+  }
+
+  async type(text) {
+    await this.#send('Input.insertText', { text })
+  }
+
+  /** What Ctrl+V does, with this text on the clipboard */
+  paste(text) {
+    return this.run((words) => {
+      const data = new DataTransfer()
+      data.setData('text/plain', words)
+      document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    }, text)
+  }
+
+  /** Replaces the text of a field. */
+  async fillIn(selector, text) {
+    await this.run((wanted) => {
+      const field = document.querySelector(wanted)
+      field.focus()
+      field.select()
+    }, selector)
+    await this.type(text)
+  }
+
+  async wheel(x, y, deltaY) {
+    await this.#send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY })
+  }
+
+  resize(width, height) {
+    this.#window.setContentSize(width, height)
+    return wait(250)
+  }
+
+  async picture(file) {
+    await wait(250)
+    await this.#contents.capturePage() // The first one can still show an older moment.
+    writeFileSync(file, (await this.#contents.capturePage()).toPNG())
+  }
+}

@@ -5,7 +5,8 @@ import type { Selection, Sheet } from './sheet.ts'
 
 /** Empty rows below the data, where new values can be typed */
 const EMPTY_ROWS = 5
-const FIRST_CELL: Selection = { anchor: { row: 0, column: 0 }, focus: { row: 0, column: 0 } }
+/** B1, because the first column is mostly X and the second one has a curve to show */
+const FIRST_CELL: Selection = { anchor: { row: 0, column: 1 }, focus: { row: 0, column: 1 } }
 
 export interface SheetState extends Sheet {
   /** The rows to draw, with the empty ones at the end */

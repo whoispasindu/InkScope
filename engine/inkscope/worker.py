@@ -231,8 +231,11 @@ def run() -> None:
     def send(message: dict[str, Any]) -> None:
         line = json.dumps(message, allow_nan=False) + "\n"
         with one_at_a_time:
-            output.write(line)
-            output.flush()
+            try:
+                output.write(line)
+                output.flush()
+            except OSError:  # The app is gone, so nobody needs this answer. The last changes are still saved.
+                pass
 
     worker, jobs, jobs_beside = Worker(send), queue.Queue(), queue.Queue()
 

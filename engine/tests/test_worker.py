@@ -161,6 +161,22 @@ def test_changes_are_saved_without_asking(app, tmp_path):
     assert other.process.wait(10) == 0
 
 
+def test_changes_are_saved_when_the_app_is_gone_before_the_answer(app, tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("a,b\n1,30\n2,32\n3,34\n")
+    folder = app.result("create_project", parent=str(tmp_path), name="Saved")["folder"]
+    table = app.result("import_files", files=[{"path": str(path)}])["added"][0]
+    gone = App()
+    app.result("close_project")
+    gone.result("open_project", folder=folder)
+    gone.process.stdout.close()  # Nobody reads the answers any more.
+    gone.send("set_cell", table=table, row=0, column="c2", text="40")
+    time.sleep(0.3)
+    gone.process.stdin.close()
+    assert gone.process.wait(10) == 0
+    assert app.result("open_project", folder=folder)["tables"][0]["edited"] == 1
+
+
 def test_a_save_that_fails_is_told_and_nothing_is_lost(tmp_path, monkeypatch):
     sent = []
     worker = Worker(sent.append)

@@ -199,20 +199,23 @@ export function StartScreen() {
         </nav>
 
         <main className="start-main">
-          <div className="start-inner">
-            <RecentProjects
-              projects={recent}
-              query={query}
-              busy={busy}
-              onQueryChange={setQuery}
-              onClear={() => void clearRecent()}
-              onOpen={(project) => void openRecent(project)}
-              onFind={(project) => void findRecent(project)}
-              onForget={(project) => void forgetRecent(project)}
-              onImport={importData}
-            />
-            <Examples openingId={openingExample} busy={busy} onOpen={(id) => void openExample(id)} />
-          </div>
+          {/* Wait for the list, so the examples do not jump away under the mouse. */}
+          {recent && (
+            <div className="start-inner">
+              <RecentProjects
+                projects={recent}
+                query={query}
+                busy={busy}
+                onQueryChange={setQuery}
+                onClear={() => void clearRecent()}
+                onOpen={(project) => void openRecent(project)}
+                onFind={(project) => void findRecent(project)}
+                onForget={(project) => void forgetRecent(project)}
+                onImport={importData}
+              />
+              <Examples openingId={openingExample} busy={busy} onOpen={(id) => void openExample(id)} />
+            </div>
+          )}
         </main>
       </div>
 

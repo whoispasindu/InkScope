@@ -30,6 +30,9 @@ function curvePath(x: number[], y: number[], mapX: (value: number) => number, ma
   return `M${parts.join(points ? 'M' : 'L')}`
 }
 
+/** A longer name does not fit below the picture. */
+const LONGEST_NAME = 30
+
 const loadQuickLook = (table: string, column: string, signal: AbortSignal) =>
   askEngine('quick_look', { table, column }, { signal })
 
@@ -64,7 +67,8 @@ export function QuickLook() {
   const columnIndex = table.columns.findIndex((item) => item.id === column.id)
   const color = columnColor(table.columns, columnIndex)
 
-  const xLabel = data.x_name + (data.x_unit ? ` (${data.x_unit})` : '')
+  const xName = data.x_name.length > LONGEST_NAME ? `${data.x_name.slice(0, LONGEST_NAME)}…` : data.x_name
+  const xLabel = xName + (data.x_unit ? ` (${data.x_unit})` : '')
   const yTitle = column.name || column.letter
   const ariaLabel = `${yTitle} against ${data.x_name}`
   const caption =

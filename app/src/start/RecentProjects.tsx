@@ -3,7 +3,7 @@ import type { RecentProject } from '../shared/engine.ts'
 import { day, many } from '../shared/text.ts'
 
 interface RecentProjectsProps {
-  projects: RecentProject[] | null
+  projects: RecentProject[]
   query: string
   busy: boolean
   onQueryChange: (value: string) => void
@@ -25,10 +25,9 @@ export function RecentProjects({
   onForget,
   onImport,
 }: RecentProjectsProps) {
-  const hasAny = (projects?.length ?? 0) > 0
+  const hasAny = projects.length > 0
   const needle = query.trim().toLowerCase()
-  const visible =
-    projects?.filter((project) => !needle || project.name.toLowerCase().includes(needle) || project.folder.toLowerCase().includes(needle)) ?? []
+  const visible = projects.filter((project) => !needle || project.name.toLowerCase().includes(needle) || project.folder.toLowerCase().includes(needle))
 
   return (
     <>
@@ -50,7 +49,7 @@ export function RecentProjects({
         )}
       </div>
 
-      {projects !== null && hasAny && (
+      {hasAny && (
         <div className="start-list">
           {visible.map((project) => (
             <div key={project.id} className="start-row">
@@ -93,7 +92,7 @@ export function RecentProjects({
         </div>
       )}
 
-      {projects !== null && !hasAny && (
+      {!hasAny && (
         <div className="start-empty">
           <strong>No projects yet</strong>
           <p>Drop a data file here, or choose one. You can also try an example below first.</p>
