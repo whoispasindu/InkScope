@@ -31,11 +31,16 @@ function rowOfSelection(sheet: SheetState, store: CellStore, { anchor, focus }: 
   return row === undefined ? null : { column: sheet.table.columns[focus.column].id, row }
 }
 
-/** The selected point. It is also the selected cell of the table, in both directions. */
-export function usePoint(editor: GraphEditor, sheet: SheetState, store: CellStore) {
+/** The selected point. It is also the selected cell of the table, in both directions. `owner` is the graph or the panel it belongs to. */
+export function usePoint(editor: GraphEditor, sheet: SheetState, store: CellStore, owner: string) {
   const { say, attempt } = useApp()
   const { drawing, curve, pickCurve } = editor
   const [chosen, setChosen] = useState<Chosen | null>(null)
+  const [lastOwner, setLastOwner] = useState(owner)
+  if (lastOwner !== owner) {
+    setLastOwner(owner)
+    setChosen(null)
+  }
 
   const hit = useMemo<Hit | null>(() => {
     if (!drawing || !chosen) return null

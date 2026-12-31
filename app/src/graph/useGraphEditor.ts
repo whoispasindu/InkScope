@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { askEngine, type CurveStyle, type GraphChanges, type GraphSettings, type Table } from '../shared/engine.ts'
-import { calculatedPart, type GraphEditor, type Pane } from '../shared/graph/editor.ts'
+import { calculatedPart, looksToSend, type GraphEditor, type Pane } from '../shared/graph/editor.ts'
 import { useAnswer } from '../shared/useAnswer.ts'
 
 interface Source {
@@ -27,14 +27,7 @@ export function useGraphEditor({ name, table, settings, change, firstPane = 'plo
   const suggestion = useAnswer(version, (signal) => askEngine('suggest_graph', { table: table.id }, { signal }))
 
   const drawing = figure.value?.drawing ?? null
-  /**
-   * Only what the user changed is sent, never the whole look: an earlier change can still be on its way, and the old
-   * look would undo it. Only a curve that has no saved look yet needs all of it.
-   */
-  const changeLooks = (looks: Record<string, Partial<CurveStyle>>) => {
-    const styles = Object.entries(looks).map(([key, look]) => [key, settings.styles[key] ? look : { ...drawing?.curves.find((curve) => curve.key === key)?.style, ...look }])
-    change({ styles: Object.fromEntries(styles) })
-  }
+  const changeLooks = (looks: Record<string, Partial<CurveStyle>>) => change({ styles: looksToSend(settings.styles, drawing, looks) })
   return {
     name,
     table,

@@ -65,6 +65,14 @@ export function mergeChanges(settings: GraphSettings, changes: GraphChanges): Gr
   return { ...next, styles }
 }
 
+/**
+ * Only what the user changed is sent, never the whole look: an earlier change can still be on its way, and the old
+ * look would undo it. Only a curve that has no saved look yet needs all of it.
+ */
+export function looksToSend(saved: Record<string, unknown>, drawing: Drawing | null, looks: Record<string, Partial<CurveStyle>>): GraphChanges['styles'] {
+  return Object.fromEntries(Object.entries(looks).map(([key, look]) => [key, saved[key] ? look : { ...drawing?.curves.find((curve) => curve.key === key)?.style, ...look }]))
+}
+
 /** The settings that change the calculation. All others only change the look, so the drawing can stay. */
 export function calculatedPart(settings: GraphSettings): string {
   const { kind, table, x, ys, right, group, same_x, offset, bins, bands, errors, x_axis, y_axis, right_axis } = settings

@@ -45,7 +45,7 @@ export function GraphFrame({ project, editor, open, onRename, onNew, onSheet, it
   const sheet = useSheetState(project, editor.table.id)
   const [store] = useState(() => new CellStore(say))
   const stage = useStage(editor)
-  const point = usePoint(editor, sheet, store)
+  const point = usePoint(editor, sheet, store, open ?? '')
   const { settings, kinds, drawing, change } = editor
   const shownCurves = drawing?.curves.filter((curve) => curveStyle(settings, curve).show).length ?? 0
   const pane = (name: Pane) => () => editor.showPane(name)

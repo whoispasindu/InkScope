@@ -103,9 +103,9 @@
   --thumb: light-dark(#aeb6c5, #4b515c);
   --thumb-hover: light-dark(#7d8696, #6a717e);
 
-  /* Data keeps its colors in both modes, because that is how it is printed. */
   /* Behind the small sign of a curve, whose color can be nearly black */
   --curve-key: light-dark(transparent, #e4e7ec);
+  /* Data keeps its colors in both modes, because that is how it is printed. */
   --data-1: #087aff;
   --data-2: #f0523a;
   --data-3: #0b957c;
