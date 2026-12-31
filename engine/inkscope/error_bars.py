@@ -5,7 +5,8 @@ import re
 from .student_t import t_quantile_95
 from .worksheet import Worksheet
 
-NAMED = {"sd": "sd", "std": "sd", "stdev": "sd", "se": "se", "sem": "se", "ci": "ci95", "ci95": "ci95"}
+# “CI” alone is not enough: it can also be 90% or 99%.
+NAMED = {"sd": "sd", "std": "sd", "stdev": "sd", "se": "se", "sem": "se", "ci95": "ci95"}
 
 
 def error_of_mean(count: int, sd: float | None, show: str) -> float | None:

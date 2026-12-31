@@ -12,7 +12,7 @@ from .error_bars import error_column, error_of_mean
 from .graph_axes import AxisRange, clean_float
 from .graph_groups import group_keys, group_values
 from .graph_records import GraphSettings, Style, symbol_size, with_styles
-from .graph_titles import spaced
+from .graph_titles import short_names, spaced
 from .problems import Problem
 from .quick_look import x_of as nearest_x
 from .source_rows import Cancelled
@@ -100,13 +100,12 @@ def _xy_specs(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -
     else:
         name_counts = Counter(sheet.columns[y].name for y in settings.ys)
         col_index = {col.id: i for i, col in enumerate(sheet.record.columns)}
+        names = dict(zip(settings.ys, short_names([spaced(sheet.columns[y].name) for y in settings.ys]), strict=True))
         for y in settings.ys:
             x = x_of(sheet, settings, y)
-            col = sheet.columns[y]
-            label = spaced(col.name)
-            if name_counts[col.name] > 1:
-                label = f"{label} ({column_letter(col_index[y])})"
-            entries.append((y, label, y, x, None))
+            if name_counts[sheet.columns[y].name] > 1:
+                names[y] = f"{names[y]} ({column_letter(col_index[y])})"
+            entries.append((y, names[y], y, x, None))
 
     if settings.kind == "stacked" and len(entries) < 2:
         raise Problem("Choose two or more Y columns, or a group column.")

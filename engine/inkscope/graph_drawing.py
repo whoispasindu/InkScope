@@ -6,7 +6,7 @@ from .drawn_graph import drawing
 from .graph_axes import build_axis
 from .graph_curves import finish_xy, prepare_xy, x_of
 from .graph_records import GraphSettings
-from .graph_titles import column_title, shared_title
+from .graph_titles import x_title, y_title
 from .histogram import draw_histogram
 from .problems import Problem
 from .source_rows import Cancelled
@@ -45,13 +45,13 @@ def _check(sheet: Worksheet, settings: GraphSettings) -> None:
 def _draw_xy(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -> dict[str, Any]:
     plan = prepare_xy(sheet, settings, cancelled)
     active = [spec for spec in plan.specs if spec.active] or plan.specs
-    x_column = active[0].x_column if active else x_of(sheet, settings, settings.ys[0])
+    x_columns = dict.fromkeys(spec.x_column for spec in active) or [x_of(sheet, settings, settings.ys[0])]
 
     def y_axis(axis, name: str) -> dict[str, Any]:
         columns = [sheet.columns[spec.column] for spec in active if spec.right == (name == "right")] or [sheet.columns[settings.ys[0]]]
-        return build_axis(axis, plan.range_of(name), auto_title=shared_title(columns, ", moved up" if settings.kind == "stacked" else ""))
+        return build_axis(axis, plan.range_of(name), auto_title=y_title(columns, ", moved up" if settings.kind == "stacked" else ""))
 
-    x_axis = build_axis(settings.x_axis, plan.range_of("x"), kind=plan.x_kind, auto_title=column_title(sheet.columns[x_column]), tight_x=settings.kind != "scatter")
+    x_axis = build_axis(settings.x_axis, plan.range_of("x"), kind=plan.x_kind, auto_title=x_title([sheet.columns[column] for column in x_columns]), tight_x=settings.kind != "scatter")
     left = y_axis(settings.y_axis, "y")
     right = y_axis(settings.right_axis, "right") if any(spec.right and spec.active for spec in plan.specs) else None
     curves = finish_xy(sheet, settings, plan, x_axis, left, right, cancelled)

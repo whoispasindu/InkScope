@@ -130,7 +130,7 @@ def test_real_datasets_suggest_and_draw(sheet_of, path):
             json.dumps(other, allow_nan=False)
 
 
-@pytest.mark.parametrize(("name", "show"), [("force SD", "sd"), ("force_sem", "se"), ("force CI", "ci95"), ("force error", "none")])
+@pytest.mark.parametrize(("name", "show"), [("force SD", "sd"), ("force_sem", "se"), ("force CI", "none"), ("force error", "none")])
 def test_errors_are_shown_only_when_their_name_says_what_they_are(sheet_of, name, show):
     sheet = sheet_of(f"x,force,{name}\n1,2,0.1\n2,3,0.2\n3,4,0.1\n")
     assert suggest(sheet, go_on)["graph"]["errors"]["show"] == show
