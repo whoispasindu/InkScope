@@ -28,6 +28,7 @@ TIMES = ("", " %H:%M", " %H:%M:%S", " %H:%M:%S%.f")
 @dataclass(frozen=True)
 class Converted:
     table: pl.DataFrame  # ROW_ID and the used columns
+    file_rows: pl.Series  # Where each row of the table is in the file
     rejected: pl.DataFrame  # REJECTED_TYPES
     empty_rows: int
     missing: dict[str, int]
@@ -77,7 +78,7 @@ def convert(piece: Piece, plans: list["ColumnPlan"], missing: tuple[str, ...], d
             table, still_wrong = _second_try(table, known, plan, failed, decimal)
             rejected.append(still_wrong)
     return Converted(
-        table, pl.concat(rejected).sort(ROW_ID, maintain_order=True), piece.cells.height - rows.height,
+        table, rows[FILE_ROW], pl.concat(rejected).sort(ROW_ID, maintain_order=True), piece.cells.height - rows.height,
         {plan.id: known[plan.id].null_count() for plan in used},
         _count(known, [p for p in used if p.kind == "number"], lambda c: c.str.contains(CHANGES)),
         _count(known, [p for p in plans if p.looks_empty and not p.use], lambda c: c.is_not_null()),

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+import polars.selectors as cs
 
 from .problems import Problem
 from .safe_files import sync_file
@@ -457,3 +458,10 @@ def check_table(folder: Path, table: StoredTable) -> None:
             f"The rejected rows files have {total_rejected} rows "
             f"instead of {table.rejected}."
         )
+
+
+def json_columns(frame: pl.DataFrame) -> dict[str, list[Any]]:
+    """Dates become text such as 2026-12-31T10:00:00, because JSON has no dates."""
+    return frame.with_columns(cs.temporal().dt.to_string("iso:strict")).to_dict(
+        as_series=False
+    )

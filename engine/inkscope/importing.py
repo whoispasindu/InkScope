@@ -1,4 +1,4 @@
-"""Shows what an import will give, and imports files into a project. Both use the same steps, so they always agree."""
+"""Reads the settings of an import and imports files into a project. `preview.py` uses the same steps, so both always agree."""
 import shutil
 import time
 from collections.abc import Callable, Iterator
@@ -13,14 +13,12 @@ from .problems import Cancelled as StoppedByUser
 from .problems import Problem
 from .project import Project, add_to_state, move_into_place
 from .records import ColumnRecord, ProjectState, TableRecord, new_id
-from .source_rows import MAX_COLUMNS, SAMPLE_ROWS, Cancelled, Piece, make_piece
+from .source_rows import MAX_COLUMNS, Cancelled, Piece
 from .sources import keep_original
 from .table_store import POLARS_TYPES, StoredColumn, TableWriter
 
 EXCEL_ENDINGS = (".xlsx", ".xlsm")
 PROGRESS_SECONDS = 0.1
-SHOWN_PROBLEMS = 200
-SHOWN_CELLS = 100_000
 
 Progress = Callable[[dict[str, Any]], None]
 
@@ -109,29 +107,6 @@ def prepare(path: Path, choices: dict[str, Any]) -> Prepared:
         if plan.kind not in POLARS_TYPES or plan.role not in ROLES:
             raise Problem("A column has an unknown type or role.")
     return Prepared(source, layout, plans, rows)
-
-
-def preview(path: Path, choices: dict[str, Any]) -> dict[str, Any]:
-    """What the first 1,000 rows give with these choices."""
-    ready = prepare(path, choices)
-    body = ready.sample[ready.layout.first_row - 1 :]
-    first = ready.source.top_row + ready.layout.first_row - 1
-    piece = make_piece(body, list(range(first, first + len(body))), len(ready.plans), [], 1.0)
-    result = convert(piece, ready.plans, ready.layout.missing, ready.source.decimal, 1)
-    wrong = dict(result.rejected.group_by("column").len().iter_rows())
-    return {
-        "settings": ready.settings(),
-        "columns": [
-            asdict(plan) | {"id": plan.id, "missing": result.missing.get(plan.id, 0), "rejected": wrong.get(plan.id, 0)}
-            for plan in ready.plans
-        ],
-        "rows": ready.sample[: max(20, SHOWN_CELLS // len(ready.plans))],
-        "problems": result.rejected.head(SHOWN_PROBLEMS).to_dicts(),
-        "problem_count": result.rejected.height,
-        "empty_rows": result.empty_rows,
-        "changed": result.changed,
-        "whole_file": len(ready.sample) < SAMPLE_ROWS,
-    }
 
 
 def import_files(project: Project, requests: list[dict[str, Any]], progress: Progress, cancelled: Cancelled) -> list[str]:

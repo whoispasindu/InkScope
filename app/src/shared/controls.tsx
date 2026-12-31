@@ -1,0 +1,153 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Icon } from './Icon.tsx'
+import { useAway } from './useAway.ts'
+
+export interface MenuItem {
+  text: string
+  run: () => void
+  /** Shown on the right, such as “Ctrl+Z” */
+  keys?: string
+  off?: boolean
+  /** For a menu where one item is chosen */
+  chosen?: boolean
+}
+
+/** A button with a list below it. Arrow keys move through the list. */
+export function MenuButton({ items, label, title, className, right, children }: { items: MenuItem[]; label?: string; title?: string; className?: string; right?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const box = useAway<HTMLDivElement>(open, () => setOpen(false))
+  const move = (event: React.KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+    if (!step) return
+    event.preventDefault()
+    if (!open) return setOpen(true)
+    const buttons = [...(box.current?.querySelectorAll<HTMLButtonElement>('[role^=menuitem]:not(:disabled)') ?? [])]
+    const now = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    buttons.at((now + step + (now < 0 && step < 0 ? 1 : 0)) % buttons.length)?.focus()
+  }
+  return (
+    <div className="anchor" ref={box} onKeyDown={move}>
+      <button className={className} title={title} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {children}
+      </button>
+      {open && (
+        <div className={right ? 'pop menu right' : 'pop menu'} role="menu">
+          {items.map((item) => (
+            <button
+              key={item.text}
+              role={item.chosen === undefined ? 'menuitem' : 'menuitemradio'}
+              aria-checked={item.chosen}
+              disabled={item.off}
+              onClick={() => {
+                setOpen(false)
+                item.run()
+              }}
+            >
+              <span className="cut">{item.text}</span>
+              {item.keys && <span className="keys">{item.keys}</span>}
+              {item.chosen && <Icon name="tick" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Select<T extends string>({ value, options, label, onChange }: { value: T; options: readonly (readonly [T, string])[]; label?: string; onChange: (value: T) => void }) {
+  return (
+    <span className="select">
+      <select value={value} aria-label={label} onChange={(event) => onChange(event.target.value as T)}>
+        {options.map(([id, text]) => (
+          <option key={id} value={id}>{text}</option>
+        ))}
+      </select>
+      <Icon name="updown" />
+    </span>
+  )
+}
+
+export function Segments<T extends string>({ value, options, label, onChange }: { value: T | null; options: readonly (readonly [T, string])[]; label: string; onChange: (value: T) => void }) {
+  return (
+    <div className="segments" role="group" aria-label={label}>
+      {options.map(([id, text]) => (
+        <button key={id} aria-pressed={id === value} onClick={() => onChange(id)}>{text}</button>
+      ))}
+    </div>
+  )
+}
+
+export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+      <span />
+    </button>
+  )
+}
+
+/** A part of a settings panel that can be folded. */
+export function Fold({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <section>
+      <button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>{title}</span>
+        <Icon name={open ? 'up' : 'down'} size={15} />
+      </button>
+      {open && children}
+    </section>
+  )
+}
+
+/** An input that keeps what is typed until Enter or until it loses the focus. Escape brings the old text back. */
+export function TextField({ value, onDone, label, mono, numeric }: { value: string; onDone: (value: string) => void; label?: string; mono?: boolean; numeric?: boolean }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const done = () => {
+    if (draft !== null && draft !== value) onDone(draft)
+    setDraft(null)
+  }
+  return (
+    <input
+      aria-label={label}
+      value={draft ?? value}
+      spellCheck={false}
+      inputMode={numeric ? 'numeric' : undefined}
+      style={mono ? { fontFamily: 'var(--mono)' } : undefined}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={done}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') done()
+        if (event.key === 'Escape') setDraft(null)
+      }}
+    />
+  )
+}
+
+/** A window over the screen. The focus starts inside and cannot leave it with Tab. */
+export function Dialog({ title, width, onClose, children }: { title: string; width: number; onClose?: () => void; children: ReactNode }) {
+  const id = useId()
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    if (!box.current?.contains(before)) (box.current?.querySelector<HTMLElement>('input, button') ?? box.current)?.focus()
+    return () => before?.focus()
+  }, [])
+  const key = (event: React.KeyboardEvent) => {
+    event.stopPropagation()
+    if (event.key === 'Escape') onClose?.()
+    if (event.key !== 'Tab') return
+    const parts = [...(box.current?.querySelectorAll<HTMLElement>('input, button:not(:disabled), select, [tabindex="0"]') ?? [])]
+    const edge = event.shiftKey ? parts[0] : parts.at(-1)
+    if (document.activeElement !== edge && box.current?.contains(document.activeElement)) return
+    event.preventDefault()
+    ;(event.shiftKey ? parts.at(-1) : parts[0])?.focus()
+  }
+  return (
+    <div className="veil">
+      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} ref={box} style={{ width }} onKeyDown={key}>
+        <h2 id={id}>{title}</h2>
+        {children}
+      </div>
+    </div>
+  )
+}

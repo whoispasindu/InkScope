@@ -33,6 +33,7 @@ class Worker:
             "ping": lambda _: "pong",
             "list_sheets": self._list_sheets,
             "preview_import": self._preview_import,
+            "read_lines": self._read_lines,
             "create_project": self._create_project,
             "open_project": self._open_project,
             "close_project": self._close_project,
@@ -107,8 +108,12 @@ class Worker:
         return list_sheets(Path(request["path"]))
 
     def _preview_import(self, request: dict[str, Any]) -> dict[str, Any]:
-        from .importing import preview
+        from .preview import preview
         return preview(Path(request["path"]), request.get("choices") or {})
+
+    def _read_lines(self, request: dict[str, Any]) -> list[str]:
+        from .text_file import read_lines
+        return read_lines(Path(request["path"]), request["encoding"])
 
     def _create_project(self, request: dict[str, Any]) -> dict[str, Any]:
         from .project import Project
@@ -141,15 +146,15 @@ class Worker:
 
     def _read_rows(self, request: dict[str, Any]) -> dict[str, list[Any]]:
         from .project import stored_table
-        from .table_store import read_rows
+        from .table_store import json_columns, read_rows
         table = self._table(request)
-        return _columns(read_rows(self._opened().table_folder(table), stored_table(table), request["start"], min(request["count"], MAX_ROWS_AT_ONCE)))
+        return json_columns(read_rows(self._opened().table_folder(table), stored_table(table), request["start"], min(request["count"], MAX_ROWS_AT_ONCE)))
 
     def _read_rejected(self, request: dict[str, Any]) -> dict[str, list[Any]]:
         from .project import stored_table
-        from .table_store import read_rejected
+        from .table_store import json_columns, read_rejected
         table = self._table(request)
-        return _columns(read_rejected(self._opened().table_folder(table), stored_table(table), request["start"], min(request["count"], MAX_ROWS_AT_ONCE)))
+        return json_columns(read_rejected(self._opened().table_folder(table), stored_table(table), request["start"], min(request["count"], MAX_ROWS_AT_ONCE)))
 
     def _check_sources(self, request: dict[str, Any]) -> dict[str, str]:
         from .sources import check_source
@@ -166,12 +171,6 @@ class Worker:
     def _restore_version(self, request: dict[str, Any]) -> dict[str, Any]:
         self._opened().restore(request["number"])
         return self._describe()
-
-
-def _columns(frame) -> dict[str, list[Any]]:
-    """Dates become text such as 2026-12-31T10:00:00, because JSON has no dates."""
-    import polars.selectors as cs
-    return frame.with_columns(cs.temporal().dt.to_string("iso:strict")).to_dict(as_series=False)
 
 
 def _system_message(error: OSError) -> str:

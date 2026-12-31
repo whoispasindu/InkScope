@@ -1,0 +1,7 @@
+.title-bar { height: 36px; box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 1px; padding: 0 142px 0 13px; background: linear-gradient(90deg, var(--title-start), var(--title-middle) 45%, var(--title-end) 88%); border-bottom: 1px solid var(--line-title); -webkit-app-region: drag; }
+.title-bar.darwin { padding: 0 10px 0 82px; }
+.title-bar > svg { flex: none; }
+.title-bar strong { font-weight: 700; padding: 0 9px 0 8px; }
+.title-bar .space { flex: 1; }
+.title-bar .anchor { -webkit-app-region: no-drag; }
+.title-bar .anchor > button { height: 27px; color: var(--text-menu); }

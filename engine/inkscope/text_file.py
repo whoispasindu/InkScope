@@ -15,6 +15,7 @@ from .problems import Problem
 from .source_rows import FILE_ROW, MAX_CELLS, MAX_COLUMNS, PROBLEM_CELLS, SAMPLE_ROWS, Cancelled, Piece, column_id, make_piece
 
 SAMPLE_BYTES = 2 * 1024 * 1024
+SHOWN_LINES, SHOWN_LETTERS = 200, 2_000
 BLOCK_BYTES = 32 * 1024 * 1024
 MAX_OPEN_QUOTE = 2 * BLOCK_BYTES
 
@@ -74,6 +75,12 @@ def detect_format(path: Path, encoding: str | None = None) -> TextFormat:
 def read_sample(path: Path, form: TextFormat) -> list[list[str]]:
     """The first rows of the file as text cells."""
     return _split_sample(_sample_text(path, form), form)[0]
+
+
+def read_lines(path: Path, encoding: str | None = None) -> list[str]:
+    """The start of the file as it is written, to show it to the user."""
+    form = TextFormat(encoding or _detect_encoding(path), quoted=False)
+    return [line[:SHOWN_LETTERS] for line in _sample_text(path, form).split("\n")[:SHOWN_LINES]]
 
 
 def read_pieces(path: Path, form: TextFormat, first_row: int, width: int, cancelled: Cancelled) -> Iterator[Piece]:
