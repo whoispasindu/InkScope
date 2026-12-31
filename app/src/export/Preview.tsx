@@ -122,7 +122,7 @@ export function Preview({ picture, busy, problem }: PreviewProps) {
               </div>
             ) : busy ? (
               <div role="status" className="export-busy">
-                Drawing the final figure…
+                {picture ? 'Drawing the final figure…' : 'Drawing the final figure… The first time can take longer.'}
               </div>
             ) : undefined
           }

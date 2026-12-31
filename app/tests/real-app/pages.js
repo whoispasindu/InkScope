@@ -13,12 +13,9 @@ const letters = (page) => page.run(() => [...document.querySelectorAll('.page-le
 const panelNames = (page) => page.run(() => [...document.querySelectorAll('.page-panel')].map((item) => item.getAttribute('aria-label')))
 const pane = (page, name) => page.click('.panel .segments button', name)
 const undo = (page) => page.press('Ctrl+z')
-const finalFigure = (page) => page.until('the final figure', () => Boolean(document.querySelector('.export-picture')?.naturalWidth && !document.querySelector('.export-busy')))
-const exportNow = async (page, text) => {
-  await page.click('button.main:not(:disabled)', text)
-  await page.see('exported', '.dialog')
-  await page.click('.dialog button.main', 'Done')
-}
+/** The first figure on a new computer waits for the list of its fonts, which takes long on a Mac. */
+const finalFigure = (page) => page.untilWithin(60, 'the final figure', () => Boolean(document.querySelector('.export-picture')?.naturalWidth && !document.querySelector('.export-busy')))
+const filesExported = (page, count) => page.untilWithin(60, `${count} exported files`, (wanted) => document.querySelector('.dialog')?.innerText.includes(`${wanted} files exported`), count)
 /** Width and height in the head of a PNG file */
 const pngSize = (name) => {
   const data = readFileSync(path.join(folder, name))
@@ -107,7 +104,9 @@ step('an 85 mm figure at 600 dpi is exactly 2,008 pixels wide', async (page) => 
   await page.resize(1440, 900)
   await page.click('button.main', 'Export')
   await finalFigure(page)
-  await page.see('Ready. GW150914 is 180 × 143 mm, with 8 pt text.')
+  // Windows and Mac always have Arial. Linux often does not, and then the app must say so.
+  const right = ['Ready. GW150914 is 180 × 143 mm, with 8 pt text.', ...(process.platform === 'linux' ? ['Arial is not on this computer, so the file uses'] : [])]
+  await page.until('the check of the figure', (texts) => texts.some((text) => document.body.innerText.includes(text)), right)
   await page.picture('export')
   answerDialog(folder)
   await page.click('.sidebar button', 'Change folder')
@@ -119,7 +118,9 @@ step('an 85 mm figure at 600 dpi is exactly 2,008 pixels wide', async (page) => 
   await choose(page, 'Width', '85 mm, one column')
   await finalFigure(page)
   await page.see('2,008 × 3,378', '.export-files-table')
-  await exportNow(page, 'Export 5 files')
+  await page.click('button.main:not(:disabled)', 'Export 5 files')
+  await filesExported(page, 5)
+  await page.click('.dialog button.main', 'Done')
   assert.deepEqual(readdirSync(folder).sort(), ['GW150914.pdf', 'GW150914.png', 'GW150914.svg', 'GW150914.tiff', 'GW150914_data.csv'])
   assert.deepEqual(pngSize('GW150914.png'), [2008, 3378])
   await page.see('Already there', '.export-files-table')
@@ -130,7 +131,7 @@ step('old files are never replaced without asking', async (page) => {
   await page.see('Replace the old file?', '.dialog')
   await page.picture('old-files')
   await page.click('.dialog button.main', 'Keep both')
-  await page.see('5 files exported', '.dialog')
+  await filesExported(page, 5)
   await page.click('.dialog button.main', 'Done')
   assert.equal(readdirSync(folder).length, 10)
 })
