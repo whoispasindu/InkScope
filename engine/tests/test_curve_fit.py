@@ -11,6 +11,7 @@ from inkscope.analysis_records import AnalysisSettings
 from inkscope.analysis_run import run_analysis
 from inkscope.fit_settings import CurveSettings, ParameterSettings
 
+MISRA_1A = next(problem for problem in CURVES if problem.name == "Misra1a")
 PEAK = "x (nm),y (V)\n" + "".join(f"{x},{2 + 5 * np.exp(-4 * np.log(2) * (x - 20) ** 2 / 36) + 0.01 * (-1) ** x}\n" for x in range(41))
 
 
@@ -135,7 +136,7 @@ def test_points_that_do_not_decide_everything_give_a_warning_and_no_errors(sheet
     sheet = sheet_of("x,y\n" + "".join(f"{x},{3 * x + 0.1 * (-1) ** x}\n" for x in range(9)))
     found = run(sheet, "own", [ParameterSettings("a", 1.0), ParameterSettings("b", 2.0)], equation="a*b*x")
     assert [one["se"] for one in found["more"]["parameters"]] == [None, None] and "do not decide all parameters" in found["more"]["warnings"][0]
-    tied = run(sheet_of(next(p for p in CURVES if p.name == "Misra1a").csv()), "rise")
+    tied = run(sheet_of(MISRA_1A.csv()), "rise")
     assert "A and k depend strongly on each other (correlation −0.99" in tied["more"]["warnings"][0]
 
 
@@ -153,3 +154,19 @@ def test_a_group_that_cannot_be_fitted_does_not_stop_the_others(sheet_of):
     first, second = run_analysis(sheet, settings, go_on)["datasets"]
     assert first["more"]["parameters"][2]["value"] == pytest.approx(1) and "Only 2 points for 3 parameters" in second["problem"]
     assert run_analysis(sheet, replace(settings, x="c1"), go_on)["datasets"][0]["numbers"]["count"] == 6
+
+
+def test_a_search_that_stops_too_early_goes_on(sheet_of):
+    """From 1, 1, 1, SciPy reported success far from the points, with R² = −3.7. The best curve is the same as from good starts."""
+    sheet, equation = sheet_of(MISRA_1A.csv()), "y0 + A*exp(-x/t)"
+    good = [ParameterSettings(name, value) for name, value in (("y0", 80.0), ("A", -80.0), ("t", 500.0))]
+    first, second = (fitted(sheet, "own", parameters, equation=equation) for parameters in ((), good))
+    assert first[1]["numbers"]["r2"] > 0.9999
+    for name in ("y0", "A", "t"):
+        assert first[0][name]["value"] == pytest.approx(second[0][name]["value"], rel=1e-6)
+
+
+def test_a_curve_worse_than_a_flat_line_gives_a_warning(sheet_of):
+    found = fitted(sheet_of("x,y\n1,10\n2,11\n3,9\n4,10.5\n"), "own", [ParameterSettings("a", 1.0)], equation="a*x")[1]
+    assert found["numbers"]["r2"] < 0
+    assert found["more"]["warnings"][0].startswith("This curve is farther from the points than a flat line")

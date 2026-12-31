@@ -4,6 +4,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from conftest import FIXTURES, go_on
+from scipy.optimize import curve_fit
 from scipy.signal import find_peaks as scipy_peaks
 from scipy.signal import peak_prominences, peak_widths, savgol_filter
 
@@ -98,12 +99,16 @@ def test_position_height_width_and_area_of_a_known_peak():
     assert first.last == second.first and first.width and second.width is None
 
 
+def raman_points():
+    rows = [line.split() for line in RAMAN.read_text(encoding="latin1").splitlines()]
+    return np.array([[float(row[0]), float(row[1])] for row in rows if len(row) == 2 and row[0][:1].isdigit()]).T
+
+
 def test_the_peaks_of_a_real_raman_spectrum_agree_with_scipy(sheet_of):
     """The agreed limits: the same peaks at the same points, heights within 0.1 %, and widths within 1 %."""
     peaks = found_peaks(sheet_of(RAMAN, None), "peaks", CLEAN)
     # SciPy makes its own smooth curve and finds the peaks in it. Only the baseline is ours.
-    rows = [line.split() for line in RAMAN.read_text(encoding="latin1").splitlines()]
-    x, y = np.array([[float(row[0]), float(row[1])] for row in rows if len(row) == 2 and row[0][:1].isdigit()]).T
+    x, y = raman_points()
     flat = savgol_filter(y, 11, 2)
     flat = flat - automatic_baseline(flat, 6, go_on)
     places = scipy_peaks(flat, prominence=0.03 * peak_prominences(flat, [int(flat.argmax())])[0][0], distance=16)[0]
@@ -116,6 +121,25 @@ def test_the_peaks_of_a_real_raman_spectrum_agree_with_scipy(sheet_of):
     widths = np.interp(right, np.arange(x.size), x) - np.interp(left, np.arange(x.size), x)
     measured = [(peak["width"], width) for peak, width in zip(peaks, widths, strict=True) if peak["width"]]
     assert len(measured) == 6 and all(ours == pytest.approx(theirs, rel=1e-2) for ours, theirs in measured)
+
+
+def test_the_fitted_peaks_of_a_real_raman_spectrum_agree_with_scipy(sheet_of):
+    """The agreed limits: numbers within 0.1 % and their errors within 1 %. Our smoothing, and so the baseline, uses the real distances in X."""
+    found = run(sheet_of(RAMAN, None), "peaks", replace(CLEAN, shape="gaussian"))
+    x, y = raman_points()
+    flat = y - automatic_baseline(savgol_filter(y, 11, 2), 6, go_on)
+
+    def together(x, *values):
+        return sum(bell(x, *values[i : i + 3]) for i in range(0, len(values), 3))
+
+    start = [number for center, height, width in ((91, 2600, 12), (112, 1200, 15), (146, 1200, 12), (226, 4500, 19), (388, 1050, 22), (1059, 120, 30), (1121, 380, 7)) for number in (center, height, width)]
+    values, covariance = curve_fit(together, x, flat, start, xtol=1e-12, ftol=1e-12)
+    errors = np.sqrt(np.diag(covariance))
+    peaks = found["more"]["peaks"]
+    assert [peak[key] for peak in peaks for key in ("x", "height", "width")] == pytest.approx(values, rel=1e-3)
+    assert [peak["errors"][key] for peak in peaks for key in ("x", "height", "width")] == pytest.approx(errors, rel=1e-2)
+    rest = flat - together(x, *values)
+    assert found["numbers"]["r2"] == pytest.approx(1 - rest @ rest / np.sum((flat - flat.mean()) ** 2), rel=1e-5)
 
 
 @pytest.mark.parametrize("shape", ["gaussian", "lorentzian"])

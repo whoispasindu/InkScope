@@ -75,10 +75,14 @@ def fit_curve(dataset: Dataset) -> CurveFit:
     else:
         text = ""
     open_starts = [one.name for one in chosen if one.start is None] if function.starts is None else []
-    if open_starts and points.y.size > len(names) and (fit is None or fit.covariance is None):
+    if open_starts and points.y.size > len(names) and (fit is None or fit.covariance is None or _is_worse_than_flat(fit)):
         # What came out of a search from 1 has no meaning here.
         return unfinished(None, f"InkScope cannot guess the starting values of your equation. Type a start for {', '.join(open_starts)} in the settings.")
     return unfinished(fit, text)
+
+
+def _is_worse_than_flat(fit: Fit) -> bool:
+    return fit.r2 is not None and fit.r2 < 0
 
 
 def _weights(kind: str, points: Points) -> np.ndarray | None:
@@ -153,6 +157,8 @@ def _unit(dataset: Dataset, unit: Any) -> str:
 def _warnings(dataset: Dataset, found: CurveFit, fit: Fit) -> list[str]:
     names = found.function.equation.parameters
     warnings = []
+    if _is_worse_than_flat(fit):
+        warnings.append("This curve is farther from the points than a flat line (R² is below 0). Try other starting values, or choose another function.")
     if stopped := [name for name, at in zip(names, fit.at_limit, strict=True) if at]:
         warnings.append(f"{' and '.join(stopped)} stopped at {'its limit' if len(stopped) == 1 else 'their limits'}. The best value may lie outside. There is no error for it.")
     if fit.covariance is None:

@@ -17,6 +17,10 @@ MOST_STEPS = 1_000
 SMALLEST_CHANGE = 1e-13  # The search ends when a step changes less than this part of the numbers.
 SMALLEST_SPREAD = 1e-6  # Below this, the points do not decide all numbers.
 STRONG_TIE = 0.995
+SETTLED = 1e-3  # At the lowest point, a small step can explain no more than this part of the residuals.
+EXACT = 1e-9  # Residuals below this part of Y are only rounding.
+MOST_TRIES = 5
+UNSETTLED = "The fit did not settle. Try other starting values, or fix one parameter."
 
 type Model = Callable[[np.ndarray], tuple[np.ndarray, np.ndarray]]  # Y at each point, and one row of slopes for each number
 
@@ -75,12 +79,18 @@ def fit_least_squares(model: Model, y: np.ndarray, weights: np.ndarray | None, l
     # The size of the numbers must not matter: nanoamperes and gigapascals take the same way.
     size = float(np.sqrt(np.mean((root * y) ** 2))) or 1.0
     root = root / size
-    steps, at_limit = 0, np.zeros(values.size, dtype=bool)
+    steps, tries, at_limit = 0, 0, np.zeros(values.size, dtype=bool)
     while True:
         values, more, stopped = _search(model, y, root, values, limits, free, MOST_STEPS - steps, cancelled)
-        steps += more
+        steps, tries = steps + more, tries + 1
         if not stopped.any():
-            break
+            if _is_settled(model, y, root, values, free):
+                break
+            # SciPy sometimes stops too early when one number hardly changes the curve. A new search goes on from there.
+            if tries >= MOST_TRIES or steps >= MOST_STEPS:
+                raise Problem(UNSETTLED)
+            continue
+        tries = 0
         # A number at its limit stays exactly there while the others settle.
         at_limit |= stopped
         free &= ~stopped
@@ -105,7 +115,7 @@ def _search(model: Model, y: np.ndarray, root: np.ndarray, start: np.ndarray, li
     def slopes(some: np.ndarray) -> np.ndarray:
         return (model(whole(some))[1][free] * root).T
 
-    unsettled = Problem("The fit did not settle. Try other starting values, or fix one parameter.")
+    unsettled = Problem(UNSETTLED)
     try:
         with np.errstate(all="ignore"):
             found = least_squares(away, start[free], slopes, (limits.low[free], limits.high[free]), "trf", SMALLEST_CHANGE, SMALLEST_CHANGE, None, "jac", max_nfev=max(most, 1))
@@ -117,6 +127,22 @@ def _search(model: Model, y: np.ndarray, root: np.ndarray, start: np.ndarray, li
     stopped[free] = found.active_mask != 0
     values = np.where(stopped, np.where(np.abs(values - limits.low) < np.abs(limits.high - values), limits.low, limits.high), values)
     return values, found.nfev, stopped
+
+
+def _is_settled(model: Model, y: np.ndarray, root: np.ndarray, values: np.ndarray, free: np.ndarray) -> bool:
+    """At the lowest point, the residuals are at right angles to every slope (Bates and Watts, 1981)."""
+    with np.errstate(all="ignore"):
+        fitted, slopes = model(values)
+    away, some = root * (y - fitted), (slopes[free] * root).T
+    length = float(np.linalg.norm(away))
+    size = np.sqrt(np.sum(some**2, axis=0))
+    if length <= EXACT * math.sqrt(y.size) or not np.isfinite(size).all():
+        return True
+    some = some[:, size > 0] / size[size > 0]
+    if not some.size:
+        return True
+    directions, spread, _ = np.linalg.svd(some, full_matrices=False)
+    return float(np.linalg.norm(directions[:, spread > SMALLEST_SPREAD * spread[0]].T @ away)) <= SETTLED * length
 
 
 def _result(model: Model, y: np.ndarray, root: np.ndarray, values: np.ndarray, free: np.ndarray, at_limit: np.ndarray, steps: int) -> Fit:
