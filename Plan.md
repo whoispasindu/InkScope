@@ -60,7 +60,7 @@ S, M and L compare the phases with each other. There are no dates yet. Record th
 | Desktop window | Electron, electron-builder | The same engine on all three systems |
 | Screens inside the window | React, TypeScript, Vite | Builds the worksheet, panels and menus |
 | Worksheet | TanStack Table and Virtual | Draws only the rows you can see |
-| Graph on screen | uPlot, with our own drawing for separate points | 100,000 points redraw in 6 ms as a line and 28 ms as dots in our tests |
+| Graph on screen | Our own drawing on a canvas, with sharp text above it | A page in real millimetres, the same as on paper. The engine sends at most a few thousand points of a long curve, so it stays fast. |
 | Final figure | Matplotlib | Publication-quality PDF, SVG, PNG and TIFF |
 | Data and maths | Python 3.13, NumPy, Polars, SciPy, statsmodels | Trusted scientific methods running in compiled code |
 | Data storage | Parquet for tables, JSON for settings | Fast for very large files; other programs can read both |
@@ -69,7 +69,7 @@ S, M and L compare the phases with each other. There are no dates yet. Record th
 
 We write in two languages only: **TypeScript** for screens and **Python** for data. Electron opens the window, shows file dialogs, and starts and stops Python. Python owns the data, calculations and project files.
 
-**Two graph engines:** uPlot handles fast zooming and clicking, and Matplotlib draws the final figure. Both read the same settings. A final view always shows the real Matplotlib figure, because the two can differ slightly.
+**Two graph engines:** our own drawing handles fast zooming and clicking, and Matplotlib draws the final figure. Both read the same settings. A final view always shows the real Matplotlib figure, because the two can differ slightly.
 
 ### Why Electron
 
@@ -264,14 +264,14 @@ Later screens are designed at the start of their own phase.
 
 ### Phase 4. Graphs
 
-- [ ] Line, scatter, line with symbols, column, histogram and stacked curves.
-- [ ] Error bars with a stated type: SD, SE or confidence interval. Refuse an unknown type.
-- [ ] Shaded bands between two curves.
-- [ ] Logarithmic axes, a second Y axis, and axis breaks if testers need them.
-- [ ] Colors, symbols, lines, axis titles with Greek letters and superscripts, legend and notes.
-- [ ] Click a point to find its row, and select a row to find its point.
-- [ ] Zoom, pan, read values and select a region.
-- [ ] Keep all manual styling when the data changes.
+- [x] Line, scatter, line with symbols, column, histogram and stacked curves.
+- [x] Error bars with a stated type: SD, SE or confidence interval. Refuse an unknown type.
+- [x] Shaded bands between two curves.
+- [x] Logarithmic axes, a second Y axis. Nobody asked for axis breaks yet, so they are not built.
+- [x] Colors, symbols, lines, axis titles with Greek letters and superscripts, legend and notes.
+- [x] Click a point to find its row, and select a row to find its point.
+- [x] Zoom, pan, read values and select a region.
+- [x] Keep all manual styling when the data changes.
 
 **Done when:** each of the four datasets has a good graph made without code. Selecting Gel B at 50% goes to cell D6 and back.
 
@@ -490,4 +490,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 2 are merged. Phase 3, the worksheet, is finished on the branch `phase-3-worksheet` and waits for the owner's review. After the merge, Phase 4 builds the graph screens on a new branch.
+Phases 0 to 3 are merged. Phase 4, the graphs, is finished on the branch `phase-4-graphs` and waits for the owner's review. After the merge, Phase 5 makes paper-ready figures on a new branch.
