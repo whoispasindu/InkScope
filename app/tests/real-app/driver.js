@@ -38,15 +38,14 @@ export function catchCopies() {
 /** Uses the page like a person: with the mouse, the keyboard, and by reading what is on the screen. */
 class Page {
   #contents
-  #window
   problems = []
 
   constructor(window) {
-    this.#window = window
     this.#contents = window.webContents
     this.#contents.debugger.attach('1.3')
     this.#contents.on('console-message', (event) => event.level === 'error' && this.problems.push(event.message))
     this.#send('Emulation.setFocusEmulationEnabled', { enabled: true })
+    this.resize(1440, 900)
   }
 
   #send(method, values) {
@@ -111,8 +110,10 @@ class Page {
     const key = parts.pop()
     const modifiers = (parts.includes('Ctrl') ? CTRL : 0) + (parts.includes('Shift') ? 8 : 0)
     const code = KEY_CODES[key] ?? key.toUpperCase().charCodeAt(0)
+    // On a Mac the menu of the system does this, and a test cannot press the keys of that menu.
+    const commands = process.platform === 'darwin' && shortcut === 'Ctrl+c' ? ['copy'] : []
     const text = key.length === 1 && !parts.includes('Ctrl') ? key : key === 'Enter' ? '\r' : undefined
-    await this.#send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, modifiers, text, windowsVirtualKeyCode: code })
+    await this.#send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, modifiers, text, windowsVirtualKeyCode: code, commands })
     await this.#send('Input.dispatchKeyEvent', { type: 'keyUp', key, modifiers, windowsVirtualKeyCode: code })
   }
 
@@ -143,14 +144,14 @@ class Page {
     await this.#send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY })
   }
 
-  resize(width, height) {
-    this.#window.setContentSize(width, height)
-    return wait(250)
+  /** The page gets this size also on a computer with a smaller screen. */
+  async resize(width, height) {
+    await this.#send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+    await wait(250)
   }
 
   async picture(file) {
     await wait(250)
-    await this.#contents.capturePage() // The first one can still show an older moment.
-    writeFileSync(file, (await this.#contents.capturePage()).toPNG())
+    writeFileSync(file, Buffer.from((await this.#send('Page.captureScreenshot')).data, 'base64'))
   }
 }

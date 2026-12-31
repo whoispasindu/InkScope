@@ -23,7 +23,7 @@ const chooseMenu = async (page, menu, item) => {
 }
 
 step('import a CSV file into a new project', async (page) => {
-  await page.see('InkScope')
+  await page.see('Rubber tensile tests')
   await page.picture('start')
   answerDialog(path.join(fixtures, 'tensile.csv'))
   await page.press('Ctrl+i')

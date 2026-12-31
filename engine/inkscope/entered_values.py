@@ -39,7 +39,6 @@ def read_block(text: str) -> list[list[str]]:
     lines = text.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n")
     if '"' not in lines:
         return [line.split("\t") for line in lines.split("\n")]
-    csv.field_size_limit(len(lines) + 1)
     try:
         return list(csv.reader(io.StringIO(lines, newline=""), delimiter="\t", strict=False))
     except csv.Error as error:

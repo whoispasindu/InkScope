@@ -1,3 +1,4 @@
+import csv
 import datetime
 
 import pytest
@@ -43,3 +44,10 @@ def test_a_block_that_says_how_to_read_commas():
 ])
 def test_cells_from_excel(text, cells):
     assert read_block(text) == cells
+
+
+def test_a_paste_does_not_change_how_files_are_read():
+    from inkscope.text_file import MAX_OPEN_QUOTE  # Reading files sets this limit for the whole program.
+    read_block('"a\nb"')
+    assert csv.field_size_limit() == MAX_OPEN_QUOTE
+    assert read_block('"' + "a" * 32_767 + '"') == [["a" * 32_767]]
