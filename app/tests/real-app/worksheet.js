@@ -1,26 +1,10 @@
-/**
- * Uses the real app like a person and checks what is on the screen. Run it with `pnpm test:app`.
- * With a folder at the end (`pnpm test:app <folder>`), it also saves a picture of every screen there.
- */
-import { app } from 'electron'
+/** Uses the start, import and worksheet screens of the real app like a person. */
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { answerDialog, catchCopies, slowness, startApp } from './driver.js'
+import { answerDialog, catchCopies, slowness } from './driver.js'
+import { cellIs, cellPoint, chooseMenu, everySize, fixtures, placeIs, runSteps, step } from './steps.js'
 
-const pictures = process.argv.slice(2).find((value) => !value.startsWith('-') && value !== import.meta.filename && !value.endsWith('test.js'))
-const fixtures = path.join(import.meta.dirname, '../../../fixtures')
 const copied = catchCopies()
-const steps = []
-const step = (name, work) => steps.push({ name, work })
-
-const cellIs = (page, row, column, text) =>
-  page.until(`cell ${row}, ${column} is “${text}”`, (r, c, wanted) => document.querySelector(`.sheet-row[aria-rowindex="${r}"] [aria-colindex="${c}"]`)?.innerText === wanted, row, column, text)
-const placeIs = (page, text) => page.until(`the active place is ${text}`, (wanted) => document.querySelector('.sheet-place')?.innerText === wanted, text)
-const cellPoint = (row, column) => [`.sheet-row[aria-rowindex="${row}"] [aria-colindex="${column}"]`, '']
-const chooseMenu = async (page, menu, item) => {
-  await page.click('.title-bar button', menu)
-  await page.click('[role=menuitem]', item)
-}
 
 step('import a CSV file into a new project', async (page) => {
   await page.see('Rubber tensile tests')
@@ -168,7 +152,7 @@ step('no average for different units', async (page) => {
 step('search and help', async (page) => {
   await page.press('Ctrl+k')
   await page.type('gel_c')
-  await page.see('gel_c_kPa', '.sheet-search-item')
+  await page.see('gel_c_kPa', '.search-item')
   await page.picture('search')
   await page.press('Enter')
   await placeIs(page, 'Column F')
@@ -242,7 +226,7 @@ step('add an empty column, type in it and remove it', async (page) => {
   await page.click('.sheet-tab', 'strength')
   await page.see('strength', '.sheet-toolbar')
   const before = await page.run(() => Number(document.querySelector('.sheet-grid').getAttribute('aria-colcount')))
-  await page.click('.sheet-toolbar button', 'Column')
+  await page.click('.sheet-toolbar button', 'Add an empty column')
   slowness.cells = 150 // Typing works at once, also before the new cells are there.
   await page.click('[role=menuitem]', 'Add a column for dates')
   await page.until('one more column', (count) => Number(document.querySelector('.sheet-grid').getAttribute('aria-colcount')) === count, before + 1)
@@ -256,50 +240,6 @@ step('add an empty column, type in it and remove it', async (page) => {
   await page.until('the column is gone', (count) => Number(document.querySelector('.sheet-grid').getAttribute('aria-colcount')) === count, before)
 })
 
-step('every window size in light and dark', async (page) => {
-  for (const mode of ['light', 'dark']) {
-    await page.run((value) => window.inkscope.setAppearance(value), mode)
-    for (const [width, height] of [[1440, 900], [1100, 760], [900, 640], [680, 520]]) {
-      await page.resize(width, height)
-      const wider = await page.run(() => document.documentElement.scrollWidth > window.innerWidth)
-      assert.equal(wider, false, `the page is too wide at ${width} px`)
-      await page.picture(`${mode}-${width}`)
-    }
-  }
-})
+step('every window size in light and dark', everySize)
 
-async function main() {
-  const { page } = await startApp()
-  const take = page.picture.bind(page)
-  let number = 0
-  page.picture = async (name) => pictures && take(path.join(pictures, `${String(++number).padStart(2, '0')}-${name}.png`))
-  let failed = 0
-  for (const { name, work } of steps) {
-    try {
-      const start = Date.now()
-      await work(page)
-      console.log(`ok   ${name} (${Date.now() - start} ms)`)
-    } catch (error) {
-      failed++
-      console.log(`FAIL ${name}\n${error.stack}`)
-      await page.picture('failed')
-      break // The next steps need this one.
-    }
-  }
-  if (page.problems.length) console.log(`FAIL messages in the console\n${page.problems.join('\n')}`)
-  return failed + page.problems.length
-}
-
-const end = (code) => {
-  app.once('quit', () => process.exit(code))
-  app.quit()
-}
-setTimeout(() => process.exit(3), 90_000).unref()
-// Electron opens only after this file is read, so nothing here may wait at the top level.
-main().then(
-  (failed) => end(failed ? 1 : 0),
-  (error) => {
-    console.log(error)
-    end(2)
-  },
-)
+runSteps()
