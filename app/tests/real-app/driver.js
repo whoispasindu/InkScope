@@ -147,6 +147,7 @@ class Page {
 
   /** Replaces the text of a field. */
   async fillIn(selector, text) {
+    await this.until(selector, (wanted) => Boolean(document.querySelector(wanted)), selector)
     await this.run((wanted) => {
       const field = document.querySelector(wanted)
       field.focus()

@@ -5,7 +5,7 @@
 import { app } from 'electron'
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { startApp } from './driver.js'
+import { answerDialog, startApp } from './driver.js'
 
 const pictures = process.argv.slice(2).find((value) => !value.startsWith('-') && !value.endsWith('.js'))
 const steps = []
@@ -31,6 +31,28 @@ export const choose = async (page, label, value) => {
     field.dispatchEvent(new Event('change', { bubbles: true }))
   }, label, value)
 }
+
+/** Waits until a section of the report has these words. */
+export const seeIn = (page, name, text) => page.until(`“${text}” in ${name}`, (wanted, words) => document.querySelector(`.report-section[aria-label="${wanted}"]`)?.innerText.replaceAll(/\s+/g, ' ').includes(words), name, text)
+export const newReport = async (page, kind) => {
+  await page.click('.report-toolbar button', 'New analysis')
+  await page.click('[role=menuitem]', kind)
+}
+export const importFile = async (page, file) => {
+  answerDialog(path.join(fixtures, file))
+  await page.press('Ctrl+i')
+  await page.click('button.main', 'Import 1 table')
+  await page.click('.dialog button.main', 'Open worksheet')
+}
+/** Where a part of the graph is on the screen. `x` and `y` go from 0 to 1 inside its frame. */
+export const inChart = (page, name, x, y) =>
+  page.run((wanted, across, down) => {
+    const svg = document.querySelector(`.report-section[aria-label="${wanted}"] svg.drag, .report-section[aria-label="${wanted}"] .chart-paper svg`)
+    svg.scrollIntoView({ block: 'center' })
+    const box = svg.getBoundingClientRect()
+    const height = svg.viewBox.baseVal.height
+    return { x: box.x + ((84 + across * 762) / 860) * box.width, y: box.y + ((10 + down * (height - 58)) / height) * box.height }
+  }, name, x, y)
 
 /** The open screen must fit in every window size, in light and in dark. */
 export async function everySize(page) {
