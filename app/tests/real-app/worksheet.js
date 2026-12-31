@@ -164,6 +164,11 @@ step('search and help', async (page) => {
   await page.see('Edit with undo', '.dialog')
   await page.picture('guide')
   await page.press('Escape')
+  await chooseMenu(page, 'Help', 'About InkScope')
+  await page.see('InkScope 0.1.0', '.dialog')
+  await page.see('It is not connected to Inkscape', '.dialog')
+  await page.picture('about')
+  await page.press('Escape')
 })
 
 step('rename the sheet', async (page) => {

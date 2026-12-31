@@ -6,6 +6,7 @@ const policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-
 
 export default defineConfig({
   base: './',
+  build: { license: { fileName: 'licences.md' } }, // The licences of React and of every other package in the screens
   plugins: [
     react(),
     {

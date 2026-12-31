@@ -31,6 +31,7 @@ const channels = {
   pasteHere: 'edit:paste',
   appearance: 'app:appearance',
   setAppearance: 'app:set-appearance',
+  showLicences: 'app:show-licences',
 }
 const listen = (channel) => (hear) => {
   const pass = (_event, ...values) => hear(...values)

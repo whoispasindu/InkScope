@@ -1,8 +1,9 @@
 name: Window test
 # Installs the packaged app on each system, then checks that it reaches Python and closes cleanly.
-# It also uses the app with the mouse and the keyboard. It is slow, so it runs only for a pull request.
+# It also uses the app with the mouse and the keyboard. It is slow, so it runs only for a pull request and for a release.
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
     paths: [app/**, engine/**, .github/workflows/window-test.yml]
 permissions:
@@ -37,6 +38,9 @@ jobs:
         working-directory: app
       - run: pnpm run package
         working-directory: app
+        env:
+          # The builder skips signing in a pull request, to protect secret certificates. Ours for the Mac has no secret.
+          CSC_FOR_PULL_REQUEST: 'true'
       - name: Use the app like a person
         working-directory: app
         run: |
@@ -48,7 +52,7 @@ jobs:
         shell: pwsh
         run: |
           $dir = "$env:RUNNER_TEMP\InkScope"
-          $setup = Get-ChildItem app/release -Filter 'InkScope Setup*.exe'
+          $setup = Get-ChildItem app/release -Filter 'InkScope-*.exe'
           Start-Process $setup.FullName -ArgumentList '/S', "/D=$dir" -Wait
           uv run --no-project python spikes/check_app.py "$dir\InkScope.exe"
       - name: Install and test on Mac
@@ -56,6 +60,7 @@ jobs:
         run: |
           hdiutil attach -nobrowse -mountpoint /tmp/inkscope app/release/*.dmg
           cp -R /tmp/inkscope/InkScope.app "$RUNNER_TEMP/"
+          codesign --verify --deep --strict "$RUNNER_TEMP/InkScope.app"
           uv run --no-project python spikes/check_app.py "$RUNNER_TEMP/InkScope.app/Contents/MacOS/InkScope"
       - name: Unpack and test on Linux
         if: runner.os == 'Linux'
@@ -65,14 +70,21 @@ jobs:
           cd "$RUNNER_TEMP" && "$file" --appimage-extract > /dev/null
           for exe in squashfs-root/inkscope squashfs-root/InkScope; do if [ -f "$exe" ]; then break; fi; done
           xvfb-run -a uv run --no-project python "$GITHUB_WORKSPACE/spikes/check_app.py" "$PWD/$exe"
+      - name: Install and test on Ubuntu, with its rules for sandboxes switched on
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          sudo apt-get install -y ./app/release/*.deb
+          xvfb-run -a uv run --no-project python spikes/check_app.py /opt/InkScope/inkscope
       # Only a tested installer is kept. Anyone who can see this repository can download it from the page of this run.
       - name: Keep the installer
         uses: actions/upload-artifact@v7
         with:
           name: InkScope-${{ runner.os }}
           path: |
-            app/release/InkScope Setup*.exe
+            app/release/*.exe
             app/release/*.dmg
             app/release/*.AppImage
+            app/release/*.deb
           if-no-files-found: error
           retention-days: 30

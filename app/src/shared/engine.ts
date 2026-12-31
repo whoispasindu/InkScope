@@ -528,6 +528,7 @@ interface Bridge {
   pasteHere(): Asks<void>
   appearance(): Asks<Appearance>
   setAppearance(value: Appearance): Asks<void>
+  showLicences(): Asks<void>
   onProgress(hear: (job: number, state: never) => void): () => void
   onEngineEvent(hear: (news: EngineEvent) => void): () => void
 }

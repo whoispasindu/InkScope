@@ -13,6 +13,7 @@ const page = path.join(here, '../dist/index.html')
 const exe = process.platform === 'win32' ? '.exe' : ''
 const engineFolder = app.isPackaged ? process.resourcesPath : path.join(here, '../../engine/dist')
 const examplesFolder = app.isPackaged ? path.join(process.resourcesPath, 'examples') : path.join(here, '../../fixtures/real')
+const licencesFolder = app.isPackaged ? path.join(process.resourcesPath, 'licences') : path.join(here, '../../engine/dist/licences')
 // Opens the app, reports one real answer from Python as JSON, then closes. Used by automatic tests.
 const smokeTest = process.argv.includes('--smoke-test')
 // The end of the title bar, behind the window buttons. The same colors are in `src/shared/theme.css`.
@@ -96,6 +97,7 @@ function start() {
     engine,
     settings,
     showTheme,
+    licencesFolder,
     files: new ChosenFiles(),
     projects,
     exports: new Exports({ ask, projects }),
