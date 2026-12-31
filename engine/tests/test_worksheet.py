@@ -68,8 +68,8 @@ def test_an_edit_shows_the_value_before_and_can_be_undone(small):
     assert note == "" and values(only(small), "c2") == [30, 99, 34, None, 10]
     block = read_block(only(small), range(0, 3), ["c1", "c2"])
     assert block["edited"] == [{"row": 1, "column": "c2", "before": 32.0}] and only(small).edited == 1
-    assert small.undo() == (only(small).record.id, "") and values(only(small), "c2")[1] == 32
-    assert small.redo() == (only(small).record.id, "") and values(only(small), "c2")[1] == 99
+    assert small.undo()["table"] == only(small).record.id and values(only(small), "c2")[1] == 32
+    assert small.redo()["table"] == only(small).record.id and values(only(small), "c2")[1] == 99
     with pytest.raises(Problem, match="nothing to redo"):
         small.redo()
 
@@ -313,7 +313,7 @@ def test_undo_takes_back_an_import(small, tmp_path):
     import_files(small.project, [{"path": str(path)}], lambda _: None, go_on)
     small.take_from_project()
     assert len(small.describe()["tables"]) == 2 and values(only(small), "c2")[0] == 1
-    assert small.undo() == ("", "") and len(small.describe()["tables"]) == 1
+    assert not any(small.undo().values()) and len(small.describe()["tables"]) == 1
     small.undo()
     assert values(only(small), "c2")[0] == 30
 

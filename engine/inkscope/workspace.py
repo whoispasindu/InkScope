@@ -8,6 +8,7 @@ from weakref import WeakKeyDictionary
 
 from .columns import column_letter
 from .edits import TableEdits, write_edits
+from .figure_records import FigureRecord, FigureSettings, Panel, fits
 from .formulas import with_letters
 from .graph_records import GraphRecord, GraphSettings, read_graph_name
 from .ids import new_id
@@ -26,6 +27,7 @@ class _Moment:
     sheets: tuple[Worksheet, ...]
     sources: tuple[SourceRecord, ...]
     graphs: tuple[GraphRecord, ...]
+    figures: tuple[FigureRecord, ...]
 
 
 class Workspace:
@@ -76,20 +78,73 @@ class Workspace:
 
     def add_graph(self, name: str, settings: GraphSettings) -> str:
         """Returns the ID of the new graph."""
-        graph = GraphRecord(new_id(), self._free_graph_name(name), self._checked(settings))
+        graph = GraphRecord(new_id(), _free_name(name, self._now.graphs, "graph"), self._checked(settings))
         self._step(replace(self._now, graphs=(*self._now.graphs, graph)))
         return graph.id
 
-    def change_graph(self, graph_id: str, name: str, settings: GraphSettings) -> None:
+    def change_graph(self, graph_id: str, name: str, settings: GraphSettings) -> str:
+        """Returns a sentence if a page with this graph had to change too."""
         before = self.graph(graph_id)
-        after = GraphRecord(graph_id, name if name == before.name else self._free_graph_name(name, graph_id), self._checked(settings))
+        after = GraphRecord(graph_id, _free_name(name, self._now.graphs, "graph", graph_id), self._checked(settings))
         if after == before:
-            return
-        self._step(replace(self._now, graphs=tuple(after if graph is before else graph for graph in self._now.graphs)))
+            return ""
+        figures, lost = self._with_graph(after)
+        self._step(replace(self._now, graphs=tuple(after if graph is before else graph for graph in self._now.graphs), figures=figures))
+        return f"This graph has other settings on {' and '.join(lost)}. They do not fit any more, so that panel looks like the graph again." if lost else ""
+
+    def _with_graph(self, graph: GraphRecord) -> tuple[tuple[FigureRecord, ...], list[str]]:
+        """The pages with a changed graph, and the names of those where its own look had to go."""
+        figures, lost = [], []
+        for figure in self._now.figures:
+            panels = tuple(Panel(graph.id) if panel.graph == graph.id and not fits(panel, graph) else panel for panel in figure.settings.panels)
+            if panels != figure.settings.panels:
+                lost.append(f"“{figure.name}”")
+                figure = replace(figure, settings=replace(figure.settings, panels=panels))
+            figures.append(figure)
+        return tuple(figures), lost
 
     def remove_graph(self, graph_id: str) -> None:
+        """Its panels on pages become empty in the same step, so undo brings back everything."""
         gone = self.graph(graph_id)
-        self._step(replace(self._now, graphs=tuple(graph for graph in self._now.graphs if graph is not gone)))
+        figures = tuple(
+            replace(figure, settings=replace(figure.settings, panels=tuple(Panel() if panel.graph == graph_id else panel for panel in figure.settings.panels)))
+            if any(panel.graph == graph_id for panel in figure.settings.panels) else figure
+            for figure in self._now.figures
+        )
+        self._step(replace(self._now, graphs=tuple(graph for graph in self._now.graphs if graph is not gone), figures=figures))
+
+    def graphs_by_id(self) -> dict[str, GraphRecord]:
+        return {graph.id: graph for graph in self._now.graphs}
+
+    def to_draw(self, item_id: str) -> tuple[GraphRecord | FigureRecord, dict[str, GraphRecord], dict[str, Worksheet]]:
+        """A graph or a page with everything it shows, all from the same moment. Another request can change the project meanwhile."""
+        now = self._now
+        found = next((item for item in (*now.graphs, *now.figures) if item.id == item_id), None)
+        if found is None:
+            raise Problem("This graph or page is not in the project any more.")
+        return found, {graph.id: graph for graph in now.graphs}, {sheet.record.id: sheet for sheet in now.sheets}
+
+    def figure(self, figure_id: str) -> FigureRecord:
+        found = next((figure for figure in self._now.figures if figure.id == figure_id), None)
+        if found is None:
+            raise Problem("This page is not in the project any more.")
+        return found
+
+    def add_figure(self, name: str, settings: FigureSettings) -> str:
+        """Returns the ID of the new page."""
+        figure = FigureRecord(new_id(), _free_name(name, self._now.figures, "page"), settings)
+        self._step(replace(self._now, figures=(*self._now.figures, figure)))
+        return figure.id
+
+    def change_figure(self, figure_id: str, name: str, settings: FigureSettings) -> None:
+        before = self.figure(figure_id)
+        after = FigureRecord(figure_id, _free_name(name, self._now.figures, "page", figure_id), settings)
+        if after != before:
+            self._step(replace(self._now, figures=tuple(after if figure is before else figure for figure in self._now.figures)))
+
+    def remove_figure(self, figure_id: str) -> None:
+        gone = self.figure(figure_id)
+        self._step(replace(self._now, figures=tuple(figure for figure in self._now.figures if figure is not gone)))
 
     def refuse_if_drawn(self, table_id: str, column: str) -> None:
         """A column that a graph uses cannot go away."""
@@ -97,22 +152,16 @@ class Workspace:
             if graph.settings.table == table_id and column in graph.settings.columns():
                 raise Problem(f"The graph “{graph.name}” uses this column. Change or delete the graph first.")
 
-    def _free_graph_name(self, name: str, own_id: str = "") -> str:
-        name = read_graph_name(name)
-        if any(graph.name == name and graph.id != own_id for graph in self._now.graphs):
-            raise Problem(f"Another graph has the name “{name}”.")
-        return name
-
     def _checked(self, settings: GraphSettings) -> GraphSettings:
         if not settings.columns() <= set(self.sheet(settings.table).columns):
             raise Problem("This column is not in the table any more.")
         return settings
 
-    def undo(self) -> tuple[str, str]:
-        """Goes one step back. Returns the IDs of the table and of the graph that changed, or nothing if one came or went."""
+    def undo(self) -> dict[str, str]:
+        """Goes one step back. Returns the IDs of the table, the graph and the page that changed. Empty if one came or went."""
         return self._go(self._undo, self._redo, "There is nothing to undo.")
 
-    def redo(self) -> tuple[str, str]:
+    def redo(self) -> dict[str, str]:
         return self._go(self._redo, self._undo, "There is nothing to redo.")
 
     def take_from_project(self) -> None:
@@ -122,7 +171,7 @@ class Workspace:
 
     def save(self, name: str = "") -> int:
         tables = tuple(replace(sheet.record, edits=self._edits_id(sheet)) for sheet in self._now.sheets)
-        number = self.project.save(ProjectState(tables, self._now.sources, self._now.graphs), name)
+        number = self.project.save(ProjectState(tables, self._now.sources, self._now.graphs, self._now.figures), name)
         self.unsaved = False
         return number
 
@@ -133,6 +182,7 @@ class Workspace:
             "tables": [self._describe_table(sheet) for sheet in self._now.sheets],
             "sources": [{"id": source.id, "name": source.name, "keep": source.keep} for source in self._now.sources],
             "graphs": [{"id": graph.id, "name": graph.name, **asdict(graph.settings)} for graph in self._now.graphs],
+            "figures": [{"id": figure.id, "name": figure.name, **asdict(figure.settings)} for figure in self._now.figures],
             "can_undo": bool(self._undo), "can_redo": bool(self._redo), "saved": not self.unsaved,
         }
 
@@ -163,7 +213,7 @@ class Workspace:
             if record.edits:
                 self._edit_files[edits] = record.edits
             sheets.append(Worksheet(self.project.table_folder(record), record, edits))
-        return _Moment(tuple(sheets), state.sources, state.graphs)
+        return _Moment(tuple(sheets), state.sources, state.graphs, state.figures)
 
     def _edits_id(self, sheet: Worksheet) -> str:
         """The file with the changed cells of this table. It is written only if the cells changed."""
@@ -183,15 +233,15 @@ class Workspace:
         self._redo = []
         self._switch(new)
 
-    def _go(self, back: list[_Moment], forward: list[_Moment], nothing: str) -> tuple[str, str]:
+    def _go(self, back: list[_Moment], forward: list[_Moment], nothing: str) -> dict[str, str]:
         if not back:
             raise Problem(nothing)
         before = self._now
         forward.append(before)
         self._switch(back.pop())
-        tables = [] if len(before.sheets) != len(self._now.sheets) else zip(before.sheets, self._now.sheets, strict=True)
-        graphs = [] if len(before.graphs) != len(self._now.graphs) else zip(before.graphs, self._now.graphs, strict=True)
-        return next((new.record.id for old, new in tables if old is not new), ""), next((new.id for old, new in graphs if old is not new), "")
+        table = _changed_one(before.sheets, self._now.sheets)
+        graph, figure = _changed_one(before.graphs, self._now.graphs), _changed_one(before.figures, self._now.figures)
+        return {"table": table.record.id if table else "", "graph": graph.id if graph else "", "figure": figure.id if figure else ""}
 
     def _switch(self, new: _Moment) -> None:
         """A sorted or filtered view stays as it is, unless its rows or columns are gone."""
@@ -203,3 +253,15 @@ class Workspace:
             and all(used is None or used.column in after[table_id].columns for used in (view.sort, view.filter))
         }
         self._now, self.unsaved = new, True
+
+
+def _free_name(name: str, others: tuple[GraphRecord, ...] | tuple[FigureRecord, ...], what: str, own_id: str = "") -> str:
+    name = read_graph_name(name)
+    if any(other.name == name and other.id != own_id for other in others):
+        raise Problem(f"Another {what} has the name “{name}”.")
+    return name
+
+
+def _changed_one(before: tuple[Any, ...], after: tuple[Any, ...]) -> Any | None:
+    """The first one that is different now. None if one came or went."""
+    return next((new for old, new in zip(before, after, strict=True) if old is not new), None) if len(before) == len(after) else None

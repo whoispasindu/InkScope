@@ -15,6 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .figure_requests import FigureRequests
 from .graph_requests import GraphRequests
 from .problems import Cancelled, Problem
 from .sheet_requests import SheetRequests
@@ -28,7 +29,10 @@ OWN_MISTAKE = "Something went wrong in InkScope. Your data is safe. Please try a
 
 # These only read, and tables never change after they are made. So they can run beside the other requests, and the
 # table still scrolls while a long column is measured.
-BESIDE = {"statistics", "column_statistics", "quick_look", "draw_graph", "suggest_graph", "graph_kinds"}
+BESIDE = {
+    "statistics", "column_statistics", "quick_look", "draw_graph", "suggest_graph", "graph_kinds", "color_curves",
+    "draw_figure", "final_figure", "look_for_files", "save_figures", "save_sheet",  # Matplotlib only works in one thread.
+}
 
 
 class Worker:
@@ -59,6 +63,7 @@ class Worker:
         }
         self._operations |= SheetRequests(self._opened, self._cancelled).operations
         self._operations |= GraphRequests(self._opened, self._cancelled).operations
+        self._operations |= FigureRequests(self._opened, self._cancelled, self._tell).operations
 
     def cancel(self, request_id: int) -> None:
         """Called from the reading thread while a job runs, or before it starts."""
@@ -172,16 +177,16 @@ class Worker:
     def _close_project(self, _: dict[str, Any]) -> None:
         self.close()
 
+    def _tell(self, request: dict[str, Any], state: dict[str, Any]) -> None:
+        """How far a long job is"""
+        self._send({"id": request["id"], "progress": state})
+
     def _import_files(self, request: dict[str, Any]) -> dict[str, Any]:
         from .importing import import_files
-
-        def progress(state: dict[str, Any]) -> None:
-            self._send({"id": request["id"], "progress": state})
-
         workspace = self._opened()
         if workspace.unsaved:
             workspace.save()
-        added = import_files(workspace.project, request["files"], progress, self._cancelled)
+        added = import_files(workspace.project, request["files"], lambda state: self._tell(request, state), self._cancelled)
         workspace.take_from_project()
         return {"added": added, "project": workspace.describe()}
 

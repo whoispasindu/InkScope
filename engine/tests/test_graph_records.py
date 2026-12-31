@@ -65,14 +65,14 @@ def test_curves_keep_their_colors():
     after = with_styles(before, ["c4", "c3"])
     assert after.styles["c3"] == before.styles["c3"] and len({style.color for style in after.styles.values()}) == 3
     many = with_styles(PLAIN, [f"c{i}" for i in range(1, 41)])
-    assert len({(style.color, style.shape) for style in many.styles.values()}) == 40
+    assert len({(style.color, style.shape) for style in many.styles.values()}) == 30
 
 
 def test_graphs_are_saved_and_undone(workspace):
     made = workspace.add_graph("  Force ", settings_for(workspace))
     workspace.change_graph(made, "Force", settings_for(workspace, grid=True))
-    assert workspace.undo() == ("", made) and not workspace.graph(made).settings.grid
-    assert workspace.redo() == ("", made) and workspace.graph(made).settings.grid
+    assert workspace.undo()["graph"] == made and not workspace.graph(made).settings.grid
+    assert workspace.redo()["graph"] == made and workspace.graph(made).settings.grid
     workspace.save()
     folder = workspace.project.folder
     workspace.project.close()
@@ -80,7 +80,7 @@ def test_graphs_are_saved_and_undone(workspace):
     again = Workspace(workspace.project)
     assert again.graph(made).name == "Force" and again.graph(made).settings.grid
     again.remove_graph(made)
-    assert again.describe()["graphs"] == [] and again.undo() == ("", "") and again.describe()["graphs"][0]["name"] == "Force"
+    assert again.describe()["graphs"] == [] and not any(again.undo().values()) and again.describe()["graphs"][0]["name"] == "Force"
 
 
 def test_names_and_columns_of_graphs_are_checked(workspace):

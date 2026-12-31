@@ -20,13 +20,14 @@ class GraphRequests:
             "draw_graph": self._draw_graph,
             "suggest_graph": self._suggest_graph,
             "graph_kinds": self._graph_kinds,
+            "color_curves": self._color_curves,
             "add_graph": self._add_graph,
             "change_graph": self._change_graph,
             "remove_graph": self._remove_graph,
         }
 
-    def _done(self, graph: str = "") -> dict[str, Any]:
-        return {"project": self._opened().describe(), "note": "", "graph": graph}
+    def _done(self, graph: str = "", note: str = "") -> dict[str, Any]:
+        return {"project": self._opened().describe(), "note": note, "graph": graph}
 
     def _draw_graph(self, request: Request) -> dict[str, Any]:
         """Takes settings and not an ID, so a graph can be seen before it is added to the project."""
@@ -42,6 +43,13 @@ class GraphRequests:
         from .graph_choices import all_kinds
         settings = read_settings(request["graph"])
         return all_kinds(self._opened().sheet(settings.table), settings, self._cancelled)
+
+    def _color_curves(self, request: Request) -> dict[str, dict[str, Any]]:
+        """What to change in the style of each curve to get one of the sets of colors."""
+        from .curve_colors import looks
+        from .graph_groups import curve_keys
+        settings = read_settings(request["graph"])
+        return looks(curve_keys(self._opened().sheet(settings.table), settings, self._cancelled), settings.kind, request["colors"])
 
     def _styled(self, settings: "GraphSettings") -> "GraphSettings":
         """New curves get a color now and keep it."""
@@ -60,8 +68,8 @@ class GraphRequests:
         settings = with_changes(before.settings, changes)
         if CHOOSE_CURVES & set(changes):
             settings = self._styled(settings)
-        workspace.change_graph(before.id, name, settings)
-        return self._done(before.id)
+        note = workspace.change_graph(before.id, name, settings)
+        return self._done(before.id, note)
 
     def _remove_graph(self, request: Request) -> dict[str, Any]:
         self._opened().remove_graph(request["graph"])

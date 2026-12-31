@@ -130,5 +130,5 @@ class SheetRequests:
         return self._done()
 
     def _go(self, way: str) -> dict[str, Any]:
-        table, graph = getattr(self._opened(), way)()
-        return {**self._done(), "table": table, "graph": graph}
+        changed = getattr(self._opened(), way)()
+        return {**self._done(), **changed}

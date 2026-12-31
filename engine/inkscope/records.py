@@ -3,6 +3,7 @@ import re
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any
 
+from .figure_records import FigureRecord, read_figure
 from .formulas import read_formula
 from .graph_records import GraphRecord, read_graph
 from .ids import COLUMN_ID, ID
@@ -82,6 +83,7 @@ class ProjectState:
     tables: tuple[TableRecord, ...] = ()
     sources: tuple[SourceRecord, ...] = ()
     graphs: tuple[GraphRecord, ...] = ()
+    figures: tuple[FigureRecord, ...] = ()
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -98,7 +100,10 @@ class ProjectState:
         graphs = tuple(_graph(item) for item in _list(data, "graphs")) if "graphs" in data else ()  # Format 1 had no graphs.
         _check(len({item.id for item in graphs}) == len(graphs), "two graphs have the same ID")
         _check({graph.settings.table for graph in graphs} <= {item.id for item in tables}, "a graph has no table")
-        return ProjectState(tables, sources, graphs)
+        by_id = {graph.id: graph for graph in graphs}
+        figures = tuple(_figure(item, by_id) for item in _list(data, "figures")) if "figures" in data else ()  # Format 2 had no figures.
+        _check(len({item.id for item in figures}) == len(figures), "two pages have the same ID")
+        return ProjectState(tables, sources, graphs, figures)
 
 
 def _check(good: bool, what: str) -> None:
@@ -152,6 +157,13 @@ def _graph(value: Any) -> GraphRecord:
         return read_graph(value)
     except Problem as problem:
         raise Problem(DAMAGED + "a graph cannot be read.") from problem
+
+
+def _figure(value: Any, graphs: dict[str, GraphRecord]) -> FigureRecord:
+    try:
+        return read_figure(value, graphs)
+    except Problem as problem:
+        raise Problem(DAMAGED + "a page with several graphs cannot be read.") from problem
 
 
 def _table(value: Any) -> TableRecord:
