@@ -38,6 +38,9 @@ jobs:
         working-directory: app
       - run: pnpm run package
         working-directory: app
+        env:
+          # The builder skips signing in a pull request, to protect secret certificates. Ours for the Mac has no secret.
+          CSC_FOR_PULL_REQUEST: 'true'
       - name: Use the app like a person
         working-directory: app
         run: |

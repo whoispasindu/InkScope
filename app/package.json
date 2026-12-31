@@ -11,7 +11,7 @@
     "test:app": "pnpm build && node tests/real-app/all.js",
     "test:speed": "pnpm build && electron tests/real-app/speed.js",
     "start": "pnpm build && electron .",
-    "package": "pnpm build && electron-builder"
+    "package": "pnpm build && install-electron && electron-builder"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

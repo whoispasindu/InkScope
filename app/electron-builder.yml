@@ -10,6 +10,7 @@ files:
   - '!node_modules'
 # Chromium's own words, for example in its menus. The app itself is in English.
 electronLanguages: [en, en-US]
+afterPack: build/checkLicences.js
 extraResources:
   - from: ../engine/dist/inkscope-worker
     to: inkscope-worker
