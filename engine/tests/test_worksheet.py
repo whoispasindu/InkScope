@@ -13,7 +13,7 @@ from inkscope.problems import Cancelled, Problem
 from inkscope.project import Project
 from inkscope.quick_look import quick_look
 from inkscope.shown_cells import copy_text, read_block, shown_rows
-from inkscope.statistics import describe
+from inkscope.statistics import describe, describe_by
 from inkscope.table_store import TableWriter
 from inkscope.view import Filter, Sort, make_view
 from inkscope.workspace import Workspace
@@ -240,6 +240,51 @@ def test_statistics(small):
 def test_statistics_keep_the_digits_of_large_numbers(small):
     sheet, _ = paste(only(small), None, 0, "c1", "1000000004\n1000000007\n1000000013\n1000000016\n1000000010")
     assert describe(sheet, ["c1"], None, go_on).sd == pytest.approx(math.sqrt(22.5), rel=1e-12)
+
+
+def test_describe_by_across_parts(tmp_path, monkeypatch):
+    add = TableWriter.add
+    monkeypatch.setattr(TableWriter, "add", lambda self, frame: [add(self, part) for part in frame.iter_slices(2)])
+    path = tmp_path / "groups.csv"
+    path.write_text(
+        "grp,x,val\n"
+        "b,1,1000000004\n"
+        "a,1,10\n"
+        "b,1,1000000007\n"
+        "a,1,20\n"
+        "b,1,1000000013\n"
+        ",1,99\n"
+        "b,1,1000000016\n"
+        "c,1,5\n"
+        "b,1,1000000010\n"
+        "a,1,\n"
+    )
+    project = Project.create(tmp_path, "Groups")
+    try:
+        import_files(project, [{"path": str(path)}], lambda _: None, go_on)
+        sheet = Workspace(project)._now.sheets[0]
+        assert len(sheet.record.part_rows) == 5
+        result = describe_by(sheet, "c3", ["c1"], go_on)
+        assert result.columns == ["c1", "count", "mean", "sd"]
+        assert result["c1"].to_list() == ["a", "b", "c"]
+        assert result["count"].to_list() == [2, 5, 1]
+        assert result["mean"][0] == pytest.approx(15.0)
+        assert result["sd"][0] == pytest.approx(stdev([10.0, 20.0]))
+        assert result["mean"][1] == pytest.approx(1000000010.0)
+        assert result["sd"][1] == pytest.approx(math.sqrt(22.5), rel=1e-12)
+        assert result["mean"][2] == pytest.approx(5.0)
+        assert result["sd"][2] is None
+
+        # Multi-column grouping and empty result when all values are null
+        two = describe_by(sheet, "c3", ["c1", "c2"], go_on)
+        assert two.columns == ["c1", "c2", "count", "mean", "sd"] and two.height == 3
+        cleared, _ = clear_cells(sheet, None, 0, sheet.rows, ["c3"])
+        empty = describe_by(cleared, "c3", ["c1"], go_on)
+        assert empty.height == 0 and empty.columns == ["c1", "count", "mean", "sd"]
+        with pytest.raises(Cancelled):
+            describe_by(sheet, "c3", ["c1"], lambda: True)
+    finally:
+        project.close()
 
 
 def test_quick_look(small):

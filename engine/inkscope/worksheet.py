@@ -5,6 +5,7 @@ are worked out each time they are read. So they can never be out of date.
 """
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 
 import numpy as np
@@ -33,9 +34,13 @@ class _Part:
     rows: int
 
 
+_versions = count(1)
+
+
 class Worksheet:
     def __init__(self, folder: Path, record: TableRecord, edits: TableEdits) -> None:
         self.record, self.edits = record, edits
+        self.version = next(_versions)  # Tells a screen whether it already has these values
         self._folder = folder
         self.columns = {column.id: column for column in record.columns}
         self._formulas: dict[str, Formula] = {}

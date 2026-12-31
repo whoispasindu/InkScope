@@ -26,12 +26,12 @@ class QuickLook:
 
 def quick_look(sheet: Worksheet, column: str, cancelled: Cancelled) -> QuickLook | None:
     """The column against the nearest X column on its left, with other Y columns that have the same unit and X."""
-    me, x = sheet.columns[column], _x_of(sheet, column)
+    me, x = sheet.columns[column], x_of(sheet, column)
     if me.role != "Y" or me.kind != "number" or x is None or not sheet.rows:
         return None
     others = [
         other.id for other in sheet.record.columns
-        if other.id != column and other.role == "Y" and other.kind == "number" and other.unit == me.unit and _x_of(sheet, other.id) == x
+        if other.id != column and other.role == "Y" and other.kind == "number" and other.unit == me.unit and x_of(sheet, other.id) == x
     ]
     names = [column, *others[: MOST_CURVES - 1]]
     size = max(1, -(-sheet.rows // STRETCHES))
@@ -58,7 +58,8 @@ def quick_look(sheet: Worksheet, column: str, cancelled: Cancelled) -> QuickLook
     return QuickLook(about.name, about.unit, about.kind, back <= MOST_BACK_STEPS * sheet.rows, curves, (min(xs), max(xs)), (min(ys), max(ys)))
 
 
-def _x_of(sheet: Worksheet, column: str) -> str | None:
+def x_of(sheet: Worksheet, column: str) -> str | None:
+    """The nearest X column (number or date) to the left of this column, or None."""
     ids = [other.id for other in sheet.record.columns]
     left = sheet.record.columns[: ids.index(column)]
     return next((other.id for other in reversed(left) if other.role == "X" and other.kind != "text"), None)

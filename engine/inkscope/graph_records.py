@@ -12,6 +12,7 @@ from typing import Any
 from .ids import COLUMN_ID, ID
 from .problems import Problem
 
+MANY_POINTS = 150
 XY_KINDS = ("line", "scatter", "both", "stacked")
 KINDS = (*XY_KINDS, "column", "histogram")
 ERRORS = ("none", "sd", "se", "ci95")
@@ -126,6 +127,11 @@ def new_style(taken: Iterable[Style], size: float = 4.0) -> Style:
             if (color, shape) not in used and not (turn == 0 and any(color == other for other, _ in used)):
                 return Style(color, shape, size, dash=DASHES[turn % len(DASHES)])
     return Style(COLORS[len(used) % len(COLORS)], SHAPES[0], size)
+
+
+def symbol_size(rows: int) -> float:
+    """Many points get smaller symbols."""
+    return 3.0 if rows > MANY_POINTS else 4.0
 
 
 def with_styles(settings: GraphSettings, keys: Iterable[str], size: float = 4.0) -> GraphSettings:

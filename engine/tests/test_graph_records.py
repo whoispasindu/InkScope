@@ -70,7 +70,7 @@ def test_curves_keep_their_colors():
 
 def test_graphs_are_saved_and_undone(workspace):
     made = workspace.add_graph("  Force ", settings_for(workspace))
-    workspace.change_graph(made, "Force", settings_for(workspace, grid=True), False)
+    workspace.change_graph(made, "Force", settings_for(workspace, grid=True))
     assert workspace.undo() == ("", made) and not workspace.graph(made).settings.grid
     assert workspace.redo() == ("", made) and workspace.graph(made).settings.grid
     workspace.save()
@@ -83,24 +83,13 @@ def test_graphs_are_saved_and_undone(workspace):
     assert again.describe()["graphs"] == [] and again.undo() == ("", "") and again.describe()["graphs"][0]["name"] == "Force"
 
 
-def test_typing_is_one_step(workspace):
-    made = workspace.add_graph("G", settings_for(workspace))
-    for title in ("T", "Ti", "Tim"):
-        workspace.change_graph(made, "G", with_changes(workspace.graph(made).settings, {"x_axis": {"title": title}}), True)
-    workspace.undo()
-    assert workspace.graph(made).settings.x_axis.title is None
-    workspace.change_graph(made, "G", settings_for(workspace, grid=True), True)  # Never joined to a step before the undo
-    workspace.undo()
-    assert not workspace.graph(made).settings.grid
-
-
 def test_names_and_columns_of_graphs_are_checked(workspace):
     made = workspace.add_graph("G", settings_for(workspace))
     for name in ("G", " ", "a" * 201):
         with pytest.raises(Problem):
             workspace.add_graph(name, settings_for(workspace))
     with pytest.raises(Problem, match="not in the table"):
-        workspace.change_graph(made, "G", settings_for(workspace, ys=("c9",)), False)
+        workspace.change_graph(made, "G", settings_for(workspace, ys=("c9",)))
     with pytest.raises(Problem, match="“G” uses this column"):
         workspace.refuse_if_drawn(workspace.graph(made).settings.table, "c2")
 

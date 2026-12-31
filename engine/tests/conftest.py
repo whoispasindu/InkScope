@@ -4,6 +4,11 @@ from pathlib import Path
 
 import pytest
 
+from inkscope.importing import import_files
+from inkscope.project import Project
+from inkscope.table_store import TableWriter
+from inkscope.workspace import Workspace
+
 FIXTURES = Path(__file__).parents[2] / "fixtures"
 MAIN = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
 LINK = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
@@ -37,3 +42,28 @@ def excel_book(tmp_path):
                 book.writestr(name, content)
         return path
     return make
+
+
+def go_on() -> bool:
+    """For calculations that a test never cancels"""
+    return False
+
+
+@pytest.fixture
+def sheet_of(tmp_path, monkeypatch, text_file):
+    """Imports a text or a file into a new project, and returns the worksheet. Small parts let every calculation cross their edges."""
+    projects = []
+    add = TableWriter.add
+
+    def make(source: str | Path, part_size: int | None = 2):
+        small = lambda self, frame: [add(self, part) for part in frame.iter_slices(part_size)]  # noqa: E731
+        monkeypatch.setattr(TableWriter, "add", small if part_size else add)
+        path = source if isinstance(source, Path) else text_file(source, f"data {len(projects)}.csv")
+        project = Project.create(tmp_path, f"Project {len(projects)}")
+        projects.append(project)
+        import_files(project, [{"path": str(path)}], lambda _: None, go_on)
+        return Workspace(project)._now.sheets[0]
+
+    yield make
+    for project in projects:
+        project.close()

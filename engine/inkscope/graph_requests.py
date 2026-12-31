@@ -2,7 +2,7 @@
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from .graph_records import read_settings, with_changes, with_styles
+from .graph_records import read_settings, symbol_size, with_changes, with_styles
 from .sheet_requests import Request
 from .source_rows import Cancelled
 
@@ -11,7 +11,6 @@ if TYPE_CHECKING:
     from .workspace import Workspace
 
 CHOOSE_CURVES = {"kind", "table", "x", "ys", "group"}  # A change of these can bring new curves.
-MANY_POINTS = 150
 
 
 class GraphRequests:
@@ -46,9 +45,9 @@ class GraphRequests:
 
     def _styled(self, settings: "GraphSettings") -> "GraphSettings":
         """New curves get a color now and keep it."""
-        from .graph_curves import curve_keys
+        from .graph_groups import curve_keys
         sheet = self._opened().sheet(settings.table)
-        return with_styles(settings, curve_keys(sheet, settings, self._cancelled), 3.0 if sheet.rows > MANY_POINTS else 4.0)
+        return with_styles(settings, curve_keys(sheet, settings, self._cancelled), symbol_size(sheet.rows))
 
     def _add_graph(self, request: Request) -> dict[str, Any]:
         settings = self._styled(read_settings(request["graph"]))
@@ -61,7 +60,7 @@ class GraphRequests:
         settings = with_changes(before.settings, changes)
         if CHOOSE_CURVES & set(changes):
             settings = self._styled(settings)
-        workspace.change_graph(before.id, name, settings, request["join"])
+        workspace.change_graph(before.id, name, settings)
         return self._done(before.id)
 
     def _remove_graph(self, request: Request) -> dict[str, Any]:

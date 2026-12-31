@@ -9,6 +9,8 @@ from .source_rows import SAMPLE_ROWS, column_id
 ROLES = ("X", "Y", "Y error", "Label")
 UNIT_PLACES = ("brackets", "next", "none")
 IN_BRACKETS = re.compile(r"\s*[\[(]([^\])]*)[\])]")
+ERROR_WORDS = frozenset({"sd", "se", "sem", "std", "stdev", "err", "error", "uncertainty"})
+WORD_SPLIT = re.compile(r"[\s_.\-]+")
 COMMENT_MARKS = "#%';! \t\ufeff"
 KNOWN_UNITS = set(
     "s ms µs us ns min h d m cm mm µm um nm km g mg µg ug kg l ml µl mol mmol mol/l mmol/l m/s m/s^2 rad deg ° °c c k n kn mn pa kpa mpa gpa bar "
@@ -97,12 +99,20 @@ def plan_columns(rows: list[list[str]], layout: Layout, decimal: str) -> list[Co
             role = "Label"
         elif first_x is None:
             role = "Label" if empty else "X"
+        elif word and word == first_x:
+            role = "X"
+        elif plans and plans[-1].role == "Y" and _is_error_name(name):
+            role = "Y error"
         else:
-            role = "X" if word and word == first_x else "Y"
+            role = "Y"
         if role == "X" and first_x is None:
             first_x = word or "\n"
         plans.append(ColumnPlan(i, name or f"Column {column_letter(i)}", unit, kind, role, not empty, "ymd", empty))
     return plans
+
+
+def _is_error_name(name: str) -> bool:
+    return any(part in ERROR_WORDS for part in WORD_SPLIT.split(name.lower()))
 
 
 def _row(rows: list[list[str]], number: int | None) -> list[str]:

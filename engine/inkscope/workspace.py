@@ -36,7 +36,6 @@ class Workspace:
         self._undo: list[_Moment] = []
         self._redo: list[_Moment] = []
         self._now = self._load(project.state)
-        self._joinable = ""  # The graph of the last step, so quick changes to it can become one step
         self.unsaved = False
 
     def sheet(self, table_id: str) -> Worksheet:
@@ -81,18 +80,12 @@ class Workspace:
         self._step(replace(self._now, graphs=(*self._now.graphs, graph)))
         return graph.id
 
-    def change_graph(self, graph_id: str, name: str, settings: GraphSettings, join: bool) -> None:
-        """With `join`, this and the change before it are one step for undo, for example while a title is typed."""
+    def change_graph(self, graph_id: str, name: str, settings: GraphSettings) -> None:
         before = self.graph(graph_id)
         after = GraphRecord(graph_id, name if name == before.name else self._free_graph_name(name, graph_id), self._checked(settings))
         if after == before:
             return
-        new = replace(self._now, graphs=tuple(after if graph is before else graph for graph in self._now.graphs))
-        if join and self._joinable == graph_id:
-            self._switch(new)
-        else:
-            self._step(new)
-        self._joinable = graph_id
+        self._step(replace(self._now, graphs=tuple(after if graph is before else graph for graph in self._now.graphs)))
 
     def remove_graph(self, graph_id: str) -> None:
         gone = self.graph(graph_id)
@@ -146,7 +139,7 @@ class Workspace:
     def _describe_table(self, sheet: Worksheet) -> dict[str, Any]:
         record, view = sheet.record, self.view(sheet.record.id)
         return {
-            "id": record.id, "name": record.name, "source": record.source, "rows": record.rows, "rejected": record.rejected, "edited": sheet.edited,
+            "id": record.id, "name": record.name, "source": record.source, "rows": record.rows, "rejected": record.rejected, "edited": sheet.edited, "version": sheet.version,
             "columns": [
                 {
                     "id": column.id, "letter": column_letter(i), "kind": column.kind, "name": column.name, "unit": column.unit, "comment": column.comment,
@@ -188,7 +181,6 @@ class Workspace:
     def _step(self, new: _Moment) -> None:
         self._undo = [*self._undo, self._now][-MOST_STEPS:]
         self._redo = []
-        self._joinable = ""
         self._switch(new)
 
     def _go(self, back: list[_Moment], forward: list[_Moment], nothing: str) -> tuple[str, str]:
@@ -196,7 +188,6 @@ class Workspace:
             raise Problem(nothing)
         before = self._now
         forward.append(before)
-        self._joinable = ""
         self._switch(back.pop())
         tables = [] if len(before.sheets) != len(self._now.sheets) else zip(before.sheets, self._now.sheets, strict=True)
         graphs = [] if len(before.graphs) != len(self._now.graphs) else zip(before.graphs, self._now.graphs, strict=True)
