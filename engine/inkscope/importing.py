@@ -9,6 +9,7 @@ from typing import Any
 from . import excel_file, text_file
 from .cells import convert
 from .columns import ROLES, ColumnPlan, Layout, detect_layout, plan_columns
+from .problems import Cancelled as StoppedByUser
 from .problems import Problem
 from .project import Project, add_to_state, move_into_place
 from .records import ColumnRecord, ProjectState, TableRecord, new_id
@@ -152,6 +153,8 @@ def import_files(project: Project, requests: list[dict[str, Any]], progress: Pro
                 name = str(choices.get("table_name") or choices.get("sheet") or path.stem)
                 tables.append(replace(table, source=source.id, name=name[:200]))
             added = add_to_state(added, ProjectState(tuple(tables), (source,)))
+        if cancelled():
+            raise StoppedByUser
         move_into_place(staging, project, added)
         state = add_to_state(project.state, added)
         project.save(state)

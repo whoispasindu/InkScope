@@ -1,7 +1,10 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
-/** Starts the Python worker and talks to it over a private pipe: one JSON object per line. */
+/**
+ * Starts the Python worker and talks to it over a private pipe: one JSON object per line.
+ * A long job also sends lines with `progress` before its answer.
+ */
 export function startEngine(file) {
   const child = spawn(file, [], { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true })
   const waiting = new Map()
@@ -21,6 +24,7 @@ export function startEngine(file) {
     const answer = JSON.parse(line)
     const request = waiting.get(answer.id)
     if (!request) return
+    if ('progress' in answer) return request.onProgress?.(answer.progress)
     waiting.delete(answer.id)
     if ('error' in answer) request.reject(new Error(answer.error))
     else request.resolve(answer.result)
@@ -28,13 +32,18 @@ export function startEngine(file) {
 
   return {
     pid: child.pid,
-    ask(op, values = {}) {
+    /** An AbortSignal stops a long job. */
+    ask(op, values = {}, { onProgress, signal } = {}) {
       if (stopped) return Promise.reject(stopped)
       const id = nextId++
+      const send = (request) => child.stdin.write(JSON.stringify(request) + '\n')
+      const cancel = () => send({ op: 'cancel', job: id })
       return new Promise((resolve, reject) => {
-        waiting.set(id, { resolve, reject })
-        child.stdin.write(JSON.stringify({ ...values, id, op }) + '\n')
-      })
+        waiting.set(id, { resolve, reject, onProgress })
+        send({ ...values, id, op })
+        if (signal?.aborted) cancel()
+        else signal?.addEventListener('abort', cancel, { once: true })
+      }).finally(() => signal?.removeEventListener('abort', cancel))
     },
     // The worker exits by itself when its input closes.
     close: () => child.stdin.end(),
