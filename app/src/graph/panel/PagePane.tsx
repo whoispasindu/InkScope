@@ -5,7 +5,7 @@ import { useGraph } from '../editor.ts'
 import { INK, round2 } from '../figure/units.ts'
 import { NumberField } from './NumberField.tsx'
 import { SAFE_COLORS, withCurrentOption } from './units.ts'
-import { curveStyle, isXY } from '../curves.ts'
+import { isXY } from '../curves.ts'
 
 type WidthPreset = '85' | '120' | '180' | 'own'
 
@@ -41,7 +41,7 @@ const BW_SHAPES: readonly CurveStyle['shape'][] = ['circle', 'square', 'triangle
 
 /** Page tab of Plot Details: size on paper, font and text size, and color/B&W presets. */
 export function PagePane() {
-  const { settings, drawing, change } = useGraph()
+  const { settings, drawing, change, changeLooks } = useGraph()
   const [sizeError, setSizeError] = useState('')
   const sizeKey = `${settings.page.width}\0${settings.page.height}`
   const [prevSizeKey, setPrevSizeKey] = useState(sizeKey)
@@ -63,34 +63,32 @@ export function PagePane() {
 
   const useColor = () => {
     if (!drawing || drawing.curves.length === 0) return
-    const styles: Record<string, CurveStyle> = {}
+    const looks: Record<string, Partial<CurveStyle>> = {}
     for (let index = 0; index < drawing.curves.length; index++) {
       const curve = drawing.curves[index]
-      styles[curve.key] = {
-        ...curveStyle(settings, curve),
+      looks[curve.key] = {
         color: SAFE_COLORS[index % SAFE_COLORS.length],
         dash: 'solid',
         hollow: false,
       }
     }
-    change({ styles })
+    changeLooks(looks)
   }
 
   const useBW = () => {
     if (!drawing || drawing.curves.length === 0) return
     const xy = isXY(settings.kind)
-    const styles: Record<string, CurveStyle> = {}
+    const looks: Record<string, Partial<CurveStyle>> = {}
     for (let index = 0; index < drawing.curves.length; index++) {
       const curve = drawing.curves[index]
-      styles[curve.key] = {
-        ...curveStyle(settings, curve),
+      looks[curve.key] = {
         color: xy ? INK : BW_GRAYS[index % BW_GRAYS.length],
         dash: BW_DASHES[index % BW_DASHES.length],
         hollow: index % 2 === 1,
         shape: BW_SHAPES[index % BW_SHAPES.length],
       }
     }
-    change({ styles })
+    changeLooks(looks)
   }
 
   const noCurves = !drawing || drawing.curves.length === 0

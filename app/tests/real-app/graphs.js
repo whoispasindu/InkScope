@@ -95,6 +95,20 @@ step('Gel B at 50% goes to cell D6 and back', async (page) => {
   await page.until('no selected point', () => !document.querySelector('.graph-reader'))
 })
 
+step('two quick changes of one curve are both kept', async (page) => {
+  await page.click('.plot-obj-curve', 'gel c kPa')
+  // Both clicks come before the engine can answer the first one.
+  await page.run(() => {
+    document.querySelector('.plot-swatch[aria-label="Purple"]').click()
+    document.querySelector('.panel [aria-label="Hollow symbol"]').click()
+  })
+  await page.until('hollow symbols', () => document.querySelector('.panel [aria-label="Hollow symbol"]').getAttribute('aria-checked') === 'true')
+  await page.until('a purple curve', () => document.querySelector('.plot-swatch[aria-label="Purple"]').getAttribute('aria-pressed') === 'true')
+  await page.press('Ctrl+z')
+  await page.press('Ctrl+z')
+  await page.until('the old look', () => document.querySelector('.plot-swatch[aria-label="Purple"]').getAttribute('aria-pressed') === 'false')
+})
+
 step('the look stays when the data changes', async (page) => {
   await page.click('.plot-obj-curve', 'gel b kPa')
   await page.click('.plot-swatch', 'Purple')

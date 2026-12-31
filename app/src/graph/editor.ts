@@ -32,8 +32,10 @@ export interface GraphEditor {
   kinds: KindChoice[]
   /** Changes some settings. Only the parts that change are needed. */
   change: (changes: GraphChanges) => void
-  /** Changes the look of these curves, by their keys. */
-  changeCurves: (keys: string[], change: Partial<CurveStyle>) => void
+  /** Changes the look of curves, by their keys. Only the parts that change are needed. */
+  changeLooks: (looks: Record<string, Partial<CurveStyle>>) => void
+  /** Gives several curves the same change. */
+  changeCurves: (keys: string[], look: Partial<CurveStyle>) => void
   /** The curve that the panel shows, or null without a drawing */
   curve: DrawnCurve | null
   pickCurve: (key: string) => void

@@ -27,7 +27,14 @@ export function useGraphEditor({ name, table, settings, change, firstPane = 'plo
   const suggestion = useAnswer(version, (signal) => askEngine('suggest_graph', { table: table.id }, { signal }))
 
   const drawing = figure.value?.drawing ?? null
-  const styleOf = (key: string) => settings.styles[key] ?? drawing?.curves.find((curve) => curve.key === key)?.style
+  /**
+   * Only what the user changed is sent, never the whole look: an earlier change can still be on its way, and the old
+   * look would undo it. Only a curve that has no saved look yet needs all of it.
+   */
+  const changeLooks = (looks: Record<string, Partial<CurveStyle>>) => {
+    const styles = Object.entries(looks).map(([key, look]) => [key, settings.styles[key] ? look : { ...drawing?.curves.find((curve) => curve.key === key)?.style, ...look }])
+    change({ styles: Object.fromEntries(styles) })
+  }
   return {
     name,
     table,
@@ -40,8 +47,8 @@ export function useGraphEditor({ name, table, settings, change, firstPane = 'plo
     groups: suggestion.value?.groups ?? [],
     kinds: kinds.value ?? [],
     change,
-    changeCurves: (keys: string[], part: Partial<CurveStyle>) =>
-      change({ styles: Object.fromEntries(keys.map((key) => [key, { ...styleOf(key), ...part }])) }),
+    changeLooks,
+    changeCurves: (keys: string[], look: Partial<CurveStyle>) => changeLooks(Object.fromEntries(keys.map((key) => [key, look]))),
     curve: drawing?.curves.find((curve) => curve.key === curveKey) ?? drawing?.curves[0] ?? null,
     pickCurve,
     pane,
