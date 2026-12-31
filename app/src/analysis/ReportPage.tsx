@@ -2,18 +2,21 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { analysisInfo } from '../shared/analysisKinds.ts'
 import { resultNumber, withUnit } from '../shared/analysisText.ts'
 import { Segments } from '../shared/controls.tsx'
-import type { AreaDataset } from '../shared/engine.ts'
+import type { AreaDataset, Dataset } from '../shared/engine.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { joinWords, many, whole } from '../shared/text.ts'
 import { useCopyText } from '../shared/useCopyText.ts'
 import { reportCharts } from './charts.ts'
 import { ChartView } from './ChartView.tsx'
-import { datasetColor, datasetName, useReport } from './report.ts'
-import { SECTIONS, type Section } from './sections.ts'
+import { detailTables } from './details.ts'
+import { DetailsTable } from './DetailsTable.tsx'
+import { datasetColor, datasetName, useReport, type ClickMode } from './report.ts'
+import { sectionsOf, type Section } from './sections.ts'
 import { reportTables, sameUnits, type ReportTable } from './tables.ts'
 import { rangeText, sentence } from './words.ts'
 
 const VIEWS = [['part', 'Range'], ['all', 'All data']] as const
+const MODES: Record<ClickMode, string> = { look: 'Look', peak: 'Add a peak', baseline: 'Baseline points' }
 
 interface ReportPageProps {
   /** The IDs of the folded sections */
@@ -24,21 +27,26 @@ interface ReportPageProps {
 
 /** The report: what it is about, what needs attention, and all its sections. */
 export function ReportPage({ folded, onFold, onShowData }: ReportPageProps) {
-  const { result, settings, problem, busy, place, table, change } = useReport()
-  const [view, setView] = useState<'part' | 'all'>(settings.kind === 'line' ? 'part' : 'all')
+  const { result, settings, problem, busy, place, table, change, mode, setMode, addPeak, flipKnot } = useReport()
+  const [view, setView] = useState<'part' | 'all'>(settings.kind === 'line' || settings.kind === 'curve' ? 'part' : 'all')
   const all = settings.range === 'all' || view === 'all'
   const groupName = table.columns.find((column) => column.id === settings.group)?.name ?? ''
   const tables = useMemo(() => (result ? reportTables(result, settings.decimals) : {}), [result, settings.decimals])
-  const charts = useMemo(() => (result?.datasets.length ? reportCharts(result, place, all, groupName) : {}), [result, place, all, groupName])
+  const charts = useMemo(() => (result?.datasets.length ? reportCharts(result, place, all, groupName, settings) : {}), [result, place, all, groupName, settings])
+  const details = useMemo(() => (result?.datasets.length ? detailTables(result, place, settings) : {}), [result, place, settings])
+  const isSignal = settings.kind === 'peaks' || settings.kind === 'smooth'
+  const modes = (['look', ...(settings.kind === 'peaks' ? ['peak'] : []), ...(isSignal && settings.signal.baseline === 'points' ? ['baseline'] : [])] as ClickMode[]).map((id) => [id, MODES[id]] as const)
+  const onPlace = { look: undefined, peak: addPeak, baseline: flipKnot }[mode]
 
   const content = (section: Section): ReactNode => {
     if (section.id === 'steps') return result?.kind === 'area' && <Steps dataset={result.datasets[place]} />
     return (
       <>
         {tables[section.id] && <NumbersTable title={section.title} table={tables[section.id]} />}
+        {details[section.id] && <DetailsTable title={section.title} table={details[section.id]} />}
         {section.words && <Words />}
-        {charts[section.id] && <ChartView chart={charts[section.id]} />}
-        {charts[section.id] && result!.datasets.length > charts[section.id].shown.length && <p className="report-note">The graph shows {charts[section.id].shown.length} of {whole(result!.datasets.length)} datasets. Click a row in the first table to see another one.</p>}
+        {charts[section.id] && <ChartView chart={charts[section.id]} onPlace={section.id === 'picture' ? onPlace : undefined} />}
+        {charts[section.id] && !isSignal && result!.datasets.length > charts[section.id].shown.length && <p className="report-note">The graph shows {charts[section.id].shown.length} of {whole(result!.datasets.length)} datasets. Click a row in the first table to see another one.</p>}
       </>
     )
   }
@@ -51,9 +59,18 @@ export function ReportPage({ folded, onFold, onShowData }: ReportPageProps) {
         {result?.datasets.filter((dataset) => dataset.problem).map((dataset) => (
           <Warning key={dataset.key} text={`${datasetName(dataset)}: ${dataset.problem}`}>
             {settings.kind === 'area' && settings.gap === 'stop' && dataset.problem.includes('Join the points') && <button className="box" onClick={() => change({ gap: 'join' })}>Join the points</button>}
+            {settings.kind === 'curve' && settings.curve.function !== 'own' && settings.curve.parameters.some((one) => !one.fixed && one.start !== null) && (
+              <button className="box" onClick={() => change({ curve: { parameters: settings.curve.parameters.map((one) => (one.fixed ? one : { ...one, start: null })) } })}>Use automatic starts</button>
+            )}
           </Warning>
         ))}
-        {result && SECTIONS[settings.kind].map((section) => {
+        {result?.datasets.flatMap((dataset) => warningsOf(dataset).map((text) => <Warning key={`${dataset.key} ${text}`} text={result.datasets.length > 1 ? `${datasetName(dataset)}: ${text}` : text} />))}
+        {result?.kind === 'peaks' && result.datasets.filter((dataset) => dataset.more?.fit_problem).map((dataset) => (
+          <Warning key={dataset.key} text={`${result.datasets.length > 1 ? `${datasetName(dataset)}: ` : ''}The peaks are not fitted. ${dataset.more!.fit_problem} The table shows the measured peaks.`}>
+            <button className="box" onClick={() => change({ signal: { shape: 'none' } })}>Do not fit</button>
+          </Warning>
+        ))}
+        {result && sectionsOf(settings, result, place, mode).map((section) => {
           const open = !folded.has(section.id)
           return (
             <section key={section.id} className="report-section" data-section={section.id} aria-label={section.title}>
@@ -62,7 +79,8 @@ export function ReportPage({ folded, onFold, onShowData }: ReportPageProps) {
                   <Icon name={open ? 'down' : 'next'} size={14} />
                   {section.id === 'picture' && settings.kind === 'area' && result.datasets[place] ? `Area under ${datasetName(result.datasets[place])}` : section.title}
                 </button>
-                {section.id === 'picture' && settings.range !== 'all' && settings.kind !== 'statistics' && <Segments value={view} options={VIEWS} label="Show" onChange={setView} />}
+                {section.id === 'picture' && settings.range !== 'all' && settings.kind !== 'statistics' && !isSignal && <Segments value={view} options={VIEWS} label="Show" onChange={setView} />}
+                {section.id === 'picture' && modes.length > 1 && <Segments value={mode} options={modes} label="A click" onChange={setMode} />}
               </header>
               {open && content(section)}
               {open && section.note && <p className="report-note">{section.note}</p>}
@@ -73,6 +91,8 @@ export function ReportPage({ folded, onFold, onShowData }: ReportPageProps) {
     </div>
   )
 }
+
+const warningsOf = ({ more }: Dataset) => (more && 'warnings' in more ? more.warnings : [])
 
 function ReportHead({ onShowData }: { onShowData: () => void }) {
   const { analysis, settings, table, result } = useReport()

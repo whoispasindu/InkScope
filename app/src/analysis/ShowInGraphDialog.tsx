@@ -6,10 +6,12 @@ import { kindInfo } from '../shared/graphKinds.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { useAnswer } from '../shared/useAnswer.ts'
 import { useReport } from './report.ts'
+import { GRAPH_USES } from './uses.ts'
 
-/** Chooses the graph that shows the fitted line. */
-export function ShowLineDialog({ onClose }: { onClose: () => void }) {
+/** Chooses the graph that shows what this report found: a line, a curve or the names of peaks. */
+export function ShowInGraphDialog({ onClose }: { onClose: () => void }) {
   const { project, analysis, table } = useReport()
+  const use = GRAPH_USES[analysis.kind]!
   const { change, showGraph } = useApp()
   const { value, problem } = useAnswer(JSON.stringify([analysis, table.version]), (signal) => askEngine('graphs_for_line', { analysis: analysis.id }, { signal }))
 
@@ -23,8 +25,8 @@ export function ShowLineDialog({ onClose }: { onClose: () => void }) {
     if (made) showGraph(made.graph)
   }
   return (
-    <Dialog title="Show the line in a graph" width={460} onClose={onClose}>
-      <p className="dialog-text">The line follows this report. The caption of the graph gets the equation.</p>
+    <Dialog title={use.title} width={460} onClose={onClose}>
+      <p className="dialog-text">{use.text}</p>
       {problem && <p className="warning" role="alert">{problem}</p>}
       <div className="line-graphs">
         {value?.graphs.map(({ id, name, shown }) => {
@@ -34,11 +36,11 @@ export function ShowLineDialog({ onClose }: { onClose: () => void }) {
             <button key={id} onClick={() => void show(id, shown)}>
               <Icon name={icon} color={color} />
               <span className="cut">{name}</span>
-              <small>{shown ? 'Has this line. Open it' : 'Add the line'}</small>
+              <small>{shown ? use.has : use.add}</small>
             </button>
           )
         })}
-        {value && <button onClick={() => void make()}><Icon name="plus" /><span className="cut">A new graph</span><small>The points and the line</small></button>}
+        {value && <button onClick={() => void make()}><Icon name="plus" /><span className="cut">A new graph</span><small>{use.made}</small></button>}
       </div>
       <div className="foot"><button className="box big" onClick={onClose}>Cancel</button></div>
     </Dialog>

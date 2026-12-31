@@ -14,16 +14,11 @@ import { caption } from '../../src/shared/graph/panel/caption.ts'
 import { layoutFigure } from '../../src/shared/figure/figureLayout.ts'
 import { nearestPoint, pointPlace } from '../../src/shared/figure/hitTest.ts'
 import { makeCurve, makeDrawing, makeSettings, makeStyle } from './makeGraph.js'
+import { makeDataset as dataset, table } from './makeReport.js'
 
-const table = { id: '000000000001', name: 'Gels', columns: [] }
-const none = { x: [], y: [], row: [] }
-const units = { x: '%', y: 'kPa', slope: 'kPa/%', area: 'kPa·%' }
-const dataset = (changes) => ({
-  key: 'c2', name: 'Gel A', letter: 'B', y: 'c2', x: 'c1', units, x_name: 'Strain', x_kind: 'number', y_name: 'Gel A', problem: '', numbers: null, missing: 0, excluded: [],
-  points: { x: [0, 10], y: [0, 36], row: [1, 2] }, outside: none, more: null, ...changes,
-})
 const lineNumbers = { count: 11, slope: 1.616364, slope_se: 0.094, slope_ci95: 0.213, intercept: -16.18, intercept_se: 5.6, intercept_ci95: 12.6, residual_sd: 9.89, r2: 0.97031, adjusted_r2: 0.96695, x_low: 0, x_high: 100 }
 const statistics = { count: 3, mean: 12, sd: 2, variance: 4, se: 1.1547, ci95: 4.968, min: 10, q1: 11, median: 12, q3: 13, max: 14 }
+const settings = newAnalysis('line', { table: table.id, ys: ['c2'] })
 const gone = { row: 4, x: 4, y: 16, reason: 'It slipped', columns: ['c2'] }
 
 test('results have four digits, and very large or small ones a power of ten', () => {
@@ -101,7 +96,7 @@ test('tables show dashes without a result, and units in the heading only if they
   const mixed = { kind: 'line', datasets: [line.datasets[0], dataset({ units: { x: '%', y: 'MPa', slope: 'MPa/%', area: 'MPa·%' } })] }
   assert.equal(sameUnits(mixed), false)
   assert.equal(reportTables(mixed, -1).numbers.heads[1].text, 'Slope')
-  assert.equal(reportCharts(mixed, 0, true, '').picture.xTitle, 'Strain (%)')
+  assert.equal(reportCharts(mixed, 0, true, '', settings).picture.xTitle, 'Strain (%)')
   assert.deepEqual(mainNumbers(line, 1), [['Slope (kPa/%)', '–'], ['R²', '–'], ['Points', '–']])
 })
 
@@ -110,15 +105,15 @@ test('a report draws at most twelve datasets, and always the chosen one', () => 
   assert.equal(shownPlaces(40, 30).length, 12)
   assert.equal(shownPlaces(40, 30).at(-1), 30)
   const many = { kind: 'highest', datasets: Array.from({ length: 40 }, (_, i) => dataset({ key: `=${i}` })) }
-  assert.equal(new Set(reportCharts(many, 30, true, '').picture.marks.map((mark) => mark.place)).size, 12)
+  assert.equal(new Set(reportCharts(many, 30, true, '', settings).picture.marks.map((mark) => mark.place)).size, 12)
 })
 
 test('points outside the range are drawn only for all data, and a curve stays in the order of its rows', () => {
   const highest = { kind: 'highest', datasets: [dataset({ points: { x: [10, 20], y: [1, 2], row: [2, 3] }, outside: { x: [0, 30], y: [0, 3], row: [1, 4] }, excluded: [gone], numbers: { count: 2, y: 2, x: 20 } })] }
-  const all = reportCharts(highest, 0, true, '').picture
+  const all = reportCharts(highest, 0, true, '', settings).picture
   assert.deepEqual(all.lines[0].points.map(([x]) => x), [0, 10, 20, 30])
   assert.equal(all.marks.filter((mark) => mark.state === 'outside').length, 2)
-  const part = reportCharts(highest, 0, false, '').picture
+  const part = reportCharts(highest, 0, false, '', settings).picture
   assert.deepEqual(part.marks.map((mark) => mark.state), ['used', 'used', 'excluded'])
   assert.deepEqual(part.diamonds, [{ place: 0, x: 20, y: 2 }])
 })
@@ -134,7 +129,7 @@ test('a graph finds an excluded point and says why it is excluded', () => {
 })
 
 test('the caption gives the equation of a fitted line and mentions excluded points', () => {
-  const drawing = makeDrawing({ curves: [makeCurve({ excluded: [gone] })], fits: [{ analysis: '000000000009', curve: 'c2', numbers: lineNumbers }] })
+  const drawing = makeDrawing({ curves: [makeCurve({ excluded: [gone] })], fits: [{ analysis: '000000000009', kind: 'line', curve: 'c2', numbers: lineNumbers, labels: [] }] })
   const text = caption(makeSettings(), drawing)
   assert.ok(text.includes('The line is a linear fit: y = 1.616·x − 16.18, R² = 0.9703, n = 11.'), text)
   assert.ok(text.includes('Crossed open symbols were excluded'))

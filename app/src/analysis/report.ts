@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Analysis, AnalysisChanges, AnalysisResult, AnalysisSettings, CellPlace, Dataset, Project, Table } from '../shared/engine.ts'
+import type { Analysis, AnalysisChanges, AnalysisResult, AnalysisSettings, CellPlace, Dataset, FoundPeak, Project, Table } from '../shared/engine.ts'
 
 /** A point of the report that the user clicked: the key of its dataset and its row ID */
 export interface ChosenPoint {
@@ -7,7 +7,12 @@ export interface ChosenPoint {
   chart: string
   dataset: string
   row: number
+  /** It is a found peak, and not a single point. */
+  peak?: boolean
 }
+
+/** What a click on the first graph of peaks does */
+export type ClickMode = 'look' | 'peak' | 'baseline'
 
 /** What every part of a report can use. */
 export interface Report {
@@ -26,6 +31,15 @@ export interface Report {
   point: ChosenPoint | null
   pickPoint: (point: ChosenPoint | null) => void
   askExclude: (dataset: Dataset, row: number) => void
+  /** Adds a peak, or a point of the baseline, at this place of the chosen dataset. */
+  addPeak: (x: number) => void
+  removePeak: (peak: FoundPeak) => void
+  flipKnot: (x: number, y: number, reach: number) => void
+  mode: ClickMode
+  setMode: (mode: ClickMode) => void
+  /** The IDs of the curves that the user hides in the graphs */
+  hidden: ReadonlySet<string>
+  flipHidden: (id: string) => void
   putBack: (cells: CellPlace[]) => void
   /** Opens the data below the report at this row. */
   showRow: (column: string, row: number) => void

@@ -8,7 +8,9 @@ import { Icon } from '../shared/Icon.tsx'
 import { columnLabel } from '../shared/sheet/columns.ts'
 import { whole } from '../shared/text.ts'
 import { useAnswer } from '../shared/useAnswer.ts'
+import { CurvePanel } from './CurvePanel.tsx'
 import { datasetColor, datasetName, useReport } from './report.ts'
+import { SignalPanel } from './SignalPanel.tsx'
 
 const RANGES = [['all', 'All rows'], ['x', 'A part of X'], ['rows', 'Rows']] as const
 const GAPS = [['stop', 'Stop and tell me'], ['join', 'Join the points']] as const
@@ -25,7 +27,9 @@ export function AnalysisPanel({ onSave }: { onSave: () => void }) {
       <div className="analysis-settings">
         <InputData />
         <Range />
-        {settings.kind !== 'highest' && <Method />}
+        {settings.kind === 'curve' && <CurvePanel />}
+        {(settings.kind === 'peaks' || settings.kind === 'smooth') && <SignalPanel />}
+        {(settings.kind === 'statistics' || settings.kind === 'line' || settings.kind === 'area') && <Method />}
         <ExcludedPoints />
         <Fold title="Output">
           <label className="row">
