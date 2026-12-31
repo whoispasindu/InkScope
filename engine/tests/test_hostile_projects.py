@@ -12,7 +12,7 @@ from inkscope.figure_requests import FigureRequests
 from inkscope.graph_records import GraphSettings, Note
 from inkscope.importing import import_files
 from inkscope.problems import Problem
-from inkscope.project import Project, _check_tables
+from inkscope.project import LOCK, MANIFEST, Project, _check_tables
 from inkscope.records import ProjectState
 from inkscope.safe_files import plain_json
 from inkscope.sheet_requests import SheetRequests
@@ -119,13 +119,18 @@ DAMAGE = {
 }
 
 
+def _files(folder):
+    return {path: path.read_bytes() for path in folder.rglob("*") if path.is_file() and path.name != LOCK}
+
+
 @pytest.mark.parametrize("damage", DAMAGE.values(), ids=DAMAGE.keys())
 def test_every_file_can_be_damaged(rich, tmp_path, damage):
     folder = tmp_path / "Copy"
-    shutil.copytree(rich.folder, folder, ignore=shutil.ignore_patterns("project.lock"))
-    for file in [path for path in folder.rglob("*") if path.is_file()]:
-        good = file.read_bytes()
-        file.write_bytes(damage(good))
+    shutil.copytree(rich.folder, folder, ignore=shutil.ignore_patterns(LOCK))
+    good, manifest = _files(folder), folder / MANIFEST
+    for file in good:
+        file.write_bytes(damage(good[file]))
+        damaged = _files(folder)
         for recover in (False, True):
             try:
                 project = Project.open(folder, recover)
@@ -137,7 +142,10 @@ def test_every_file_can_be_damaged(rich, tmp_path, damage):
                 pass
             finally:
                 project.close()
-        file.write_bytes(good)
+        # Recovering chooses the version to open, which is written in the manifest. Everything else stays as it was.
+        assert _files(folder) | {manifest: b""} == damaged | {manifest: b""}, file
+        file.write_bytes(good[file])
+        manifest.write_bytes(good[manifest])
     project = Project.open(folder)
-    assert project.state == rich.state, "opening a damaged project removed nothing"
+    assert project.state == rich.state
     project.close()
