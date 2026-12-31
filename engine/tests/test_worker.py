@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import time
@@ -7,7 +8,9 @@ from pathlib import Path
 import pytest
 
 ENGINE = Path(__file__).parents[1]
-COMMAND = [sys.executable, str(ENGINE / "start_worker.py")]
+# INKSCOPE_WORKER runs the same tests on the packed program.
+PACKED = os.environ.get("INKSCOPE_WORKER")
+COMMAND = [PACKED] if PACKED else [sys.executable, str(ENGINE / "start_worker.py")]
 
 
 class App:
@@ -79,8 +82,11 @@ def test_a_long_import_shows_progress_and_can_be_cancelled(app, tmp_path):
     path.write_text("a,b\n" + "1.5,2.5\n" * 12_000_000)
     folder = Path(app.result("create_project", parent=str(tmp_path), name="Large")["folder"])
     job = app.send("import_files", files=[{"path": str(path), "keep": "link"}])
-    first = app.read()
-    assert 0 < first["progress"]["done"] < 1 and first["progress"]["rows"] > 0
+    seen = [app.read()["progress"]]
+    assert seen[0]["step"] == "original" and 0 < seen[0]["done"] < 1
+    while seen[-1]["step"] == "original":
+        seen.append(app.read()["progress"])
+    assert 0 < seen[-1]["done"] < 1 and seen[-1]["rows"] > 0
     app.send("cancel", job=job)
     while "progress" in (answer := app.read()):
         pass
@@ -94,7 +100,8 @@ def test_the_worker_stops_when_the_app_dies_during_a_job(tmp_path):
     app = App()
     app.result("create_project", parent=str(tmp_path), name="Large")
     app.send("import_files", files=[{"path": str(path), "keep": "link"}])
-    app.read()
+    while app.read()["progress"]["step"] == "original":
+        pass
     app.process.stdin.close()
     started = time.monotonic()
     app.process.wait(10)

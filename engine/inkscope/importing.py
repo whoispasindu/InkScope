@@ -20,6 +20,7 @@ from .table_store import POLARS_TYPES, StoredColumn, TableWriter
 EXCEL_ENDINGS = (".xlsx", ".xlsm")
 PROGRESS_SECONDS = 0.1
 SHOWN_PROBLEMS = 200
+SHOWN_CELLS = 100_000
 
 Progress = Callable[[dict[str, Any]], None]
 
@@ -124,7 +125,7 @@ def preview(path: Path, choices: dict[str, Any]) -> dict[str, Any]:
             asdict(plan) | {"id": plan.id, "missing": result.missing.get(plan.id, 0), "rejected": wrong.get(plan.id, 0)}
             for plan in ready.plans
         ],
-        "rows": ready.sample,
+        "rows": ready.sample[: max(20, SHOWN_CELLS // len(ready.plans))],
         "problems": result.rejected.head(SHOWN_PROBLEMS).to_dicts(),
         "problem_count": result.rejected.height,
         "empty_rows": result.empty_rows,
@@ -141,11 +142,11 @@ def import_files(project: Project, requests: list[dict[str, Any]], progress: Pro
     try:
         added = ProjectState()
         for number, request in enumerate(requests):
-            def report(done: float, rows: int, position: int = number) -> None:
-                progress({"file": position, "files": len(requests), "done": done, "rows": rows})
+            def report(done: float, rows: int, step: str = "table", position: int = number) -> None:
+                progress({"file": position, "files": len(requests), "step": step, "done": min(1.0, done), "rows": rows})
 
             path = Path(request["path"])
-            source, file = keep_original(path, request.get("keep", "copy"), staging, cancelled)
+            source, file = keep_original(path, request.get("keep", "copy"), staging, cancelled, lambda done: report(done, 0, "original"))
             tables = []
             for choices in request.get("tables") or [{}]:
                 ready = prepare(file, choices)
@@ -163,7 +164,7 @@ def import_files(project: Project, requests: list[dict[str, Any]], progress: Pro
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def _import_table(ready: Prepared, staging: Path, report: Callable[[float, int], None], cancelled: Cancelled) -> TableRecord:
+def _import_table(ready: Prepared, staging: Path, report: Callable[..., None], cancelled: Cancelled) -> TableRecord:
     used = [plan for plan in ready.plans if plan.use]
     if not used:
         raise Problem("Choose at least one column to import.")

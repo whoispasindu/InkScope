@@ -12,9 +12,10 @@ COPY_BYTES = 8 * 1024 * 1024
 SPARE_BYTES = 200 * 1024 * 1024
 
 Stopped = Callable[[], bool]
+Report = Callable[[float], None]
 
 
-def keep_original(path: Path, keep: str, staging: Path, stopped: Stopped) -> tuple[SourceRecord, Path]:
+def keep_original(path: Path, keep: str, staging: Path, stopped: Stopped, report: Report) -> tuple[SourceRecord, Path]:
     """Returns the record and the file to read. For a copy, that is the copy, so the table always matches it."""
     if keep not in ("copy", "link"):
         raise Problem("Choose if the file is copied into the project or linked.")
@@ -28,7 +29,7 @@ def keep_original(path: Path, keep: str, staging: Path, stopped: Stopped) -> tup
         name = safe_name(path.name)
         (staging / record_id).mkdir()
         target = staging / record_id / name
-    digest = _read_all(path, target, stopped)
+    digest = _read_all(path, target, stopped, lambda done: report(done / max(1, before.st_size)))
     after = path.stat()
     if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
         raise Problem(f"“{path.name}” changed while it was read. Close the program that writes it and try again.")
@@ -52,14 +53,14 @@ def check_source(source: SourceRecord, originals: Path, use_network: bool = Fals
             return "changed"
         if source.keep == "link" and now.st_mtime_ns == source.modified:
             return "same"
-        return "same" if _read_all(path, None, lambda: False) == source.sha256 else "changed"
+        return "same" if _read_all(path, None, lambda: False, lambda _: None) == source.sha256 else "changed"
     except (OSError, ValueError):
         return "missing"
 
 
-def _read_all(path: Path, target: Path | None, stopped: Stopped) -> str:
-    """The SHA-256 of a file, which is also copied if there is a target."""
-    digest = hashlib.sha256()
+def _read_all(path: Path, target: Path | None, stopped: Stopped, report: Report) -> str:
+    """The SHA-256 of a file, which is also copied if there is a target. Reports the bytes read."""
+    digest, read_bytes = hashlib.sha256(), 0
     with open(path, "rb") as source:
         copy = open(target, "xb") if target else None
         try:
@@ -69,6 +70,8 @@ def _read_all(path: Path, target: Path | None, stopped: Stopped) -> str:
                 digest.update(data)
                 if copy:
                     copy.write(data)
+                read_bytes += len(data)
+                report(read_bytes)
         finally:
             if copy:
                 copy.close()
