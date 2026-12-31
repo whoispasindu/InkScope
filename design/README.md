@@ -11,6 +11,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | New graph | Same artifact, the frame called New graph | Approved, 31 December 2026 |
 | Page with several graphs | Same artifact, the frame called Page | Approved, 31 December 2026 |
 | Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
+| Whole path | Same artifact, the frame called Whole path | Ready for the newcomer test |
 
 The link is private to the owner until they share it.
 
@@ -86,7 +87,7 @@ The first version was too plain. The second has the detail of the original graph
 | **New graph** | Stacked curves say how far each curve is moved up, and the axis title says so too |
 | **Page** | Six layouts, up to six panels. Click an empty panel to add a graph, or drag one panel onto another to swap them. |
 | **Page** | Changes to a panel stay on the page and never change the graph itself |
-| **Page** | Axes line up by default. Two panels, one above the other, can share an X axis if their X titles are the same. |
+| **Page** | Axes line up by default. Two panels, one above the other, can share an X axis if their X titles and scales are the same. |
 | **Page** | Font, text size, panel letters and colors can be saved as a style and used again |
 | **Page** | It checks for names that touch, legends over data, small text, little space, empty panels and pages that are too high |
 | **Page** | InkScope writes a figure caption, with the meaning of the error bars. The user can change it, copy it, or have it written again. |
@@ -206,6 +207,21 @@ These screens are designed at the start of their own phase. This list is the sta
 - A bad number is refused with a reason, and the graph does not change.
 - Below 1,160 px the properties panel closes; below 940 px the project list closes. Both can be opened again. On the Graph screen, opened settings sit beside the graph down to 780 px, so the change stays visible.
 
+## Whole path: the frame for the newcomer test
+
+The seven approved frames each show sample data and do not share it. The frame called **Whole path** joins the same seven screens around one project. What you import can be edited, graphed, put on a page and exported.
+
+- It is built from the same sources as the seven frames, so the screens are the same.
+- The file window is a stand-in with three files: `penguins.csv`, one absorption spectrum, and a PDF that is refused.
+- The task for the tester is in [newcomer-test.md](newcomer-test.md). The notes for the person watching are in [newcomer-test-notes.md](newcomer-test-notes.md).
+
+Building it showed four things that the real app must also do:
+
+- File names and column names can be long. Lists cut them with "…" and show the full name when you point at them.
+- Column names from files use `_` between words. In a graph title it becomes a space, so `body_mass_g` is not drawn with a subscript. `T_c` keeps its subscript.
+- Two panels share an X axis only if both are linear or both are logarithmic. Before, sharing them stopped the page.
+- Export warns when a page still has an empty panel.
+
 ## Not in this design yet
 
-Nothing is really saved by the Export page, and its preview is drawn by the design, not by Matplotlib. "Create graph" opens the Graph page with its own sample graphs, not the new one. Pages do not share data, so changes on the Page screen do not appear on the Export screen. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. The Worksheet always shows the same rubber data, whatever is imported. In the Worksheet, every graph button opens the same Graph page, and links back to the Worksheet always open NR60, because the two pages do not share data. The sample uses the first three samples of each material from `fixtures/real/materials/`.
+Nothing is really saved by the Export page, and its preview is drawn by the design, not by Matplotlib. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.

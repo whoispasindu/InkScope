@@ -479,4 +479,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phase 0 is finished. The window test passed on Windows, Mac and Linux. In Phase 1, every screen for Phases 3 to 5 is approved, and there is a list of what to keep, change or remove from the other original screens. One thing is left: someone new must go from importing a file to exporting a figure without help. After that, Phase 2 starts.
+Phase 0 is finished. The window test passed on Windows, Mac and Linux. In Phase 1, every screen for Phases 3 to 5 is approved, and there is a list of what to keep, change or remove from the other original screens. One thing is left: someone new must go from importing a file to exporting a figure without help. The design for this test is ready, and so is the [one-page task](design/newcomer-test.md). After that, Phase 2 starts.
