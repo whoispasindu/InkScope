@@ -24,6 +24,8 @@ export interface LegendBox {
   width: number
   height: number
   rowHeight: number
+  /** One for each line of the legend */
+  curves: DrawnCurve[]
   /** The names that are shown, shortened if they are very long */
   names: string[]
 }
@@ -98,6 +100,8 @@ const CORNERS: readonly (readonly [number, number])[] = [
 const MAX_LEGEND_SAMPLES = 2000
 /** The length of a tick outside the axes, with a little room */
 const OUTSIDE_TICK = 1.4
+/** A legend that the user moved to its place shows its names in full. */
+const WIDEST_LEGEND = 0.95
 /** How wide a legend can be, as a part of the plot. A narrower one is used only if it covers less of the curves. */
 const LEGEND_WIDTHS = [0.6, 0.45]
 /** The room for the symbols next to the names, in millimetres */
@@ -294,9 +298,12 @@ function placeLegend(
     return { legend: null, legendCovers: 0 }
   }
 
+  // The two edges of a shaded area need only one line if they have the same name.
+  const edges = new Map(settings.bands.map(([first, second]) => [second, first]))
+  const curves = shown.filter((curve) => !shown.some((other) => other.key === edges.get(curve.key) && nameOf(other) === nameOf(curve)))
   const { font } = settings.page
   const rowHeight = fontSize * 1.5
-  const height = round2(Math.min(shown.length * rowHeight + 1.2, page.height))
+  const height = round2(Math.min(curves.length * rowHeight + 1.2, page.height))
   const pad = 1.8
   const boxAt = (names: string[], [ax, ay]: readonly [number, number]): LegendBox => {
     const widest = names.reduce((most, name) => Math.max(most, textWidth(name, fontSize, font)), fontSize * 0.6)
@@ -305,18 +312,20 @@ function placeLegend(
     const freeY = plot.height - height - 2 * pad
     const x = freeX >= 0 ? plot.left + pad + ax * freeX : plot.left + ax * (plot.width - width)
     const y = freeY >= 0 ? plot.top + pad + ay * freeY : plot.top + ay * (plot.height - height)
-    return { x: round2(clamp(x, 0, Math.max(0, page.width - width))), y: round2(clamp(y, 0, Math.max(0, page.height - height))), width, height, rowHeight, names }
+    return { x: round2(clamp(x, 0, Math.max(0, page.width - width))), y: round2(clamp(y, 0, Math.max(0, page.height - height))), width, height, rowHeight, curves, names }
   }
 
   const { points, stride } = samplePoints(shown, plot, mapX, mapY)
   const pointsIn = (box: LegendBox, around = 0) =>
     points.filter(([x, y]) => x >= box.x - around && x <= box.x + box.width + around && y >= box.y - around && y <= box.y + box.height + around).length
 
+  /** The names, shortened if they need more than this part of the width. */
+  const namesIn = (part: number) => curves.map((curve) => fitText(nameOf(curve), Math.max(plot.width * part - LEGEND_KEY, fontSize * 4), fontSize, font))
+
   interface Place { box: LegendBox; under: number; near: number }
   let best: Place | null = null
   for (const part of LEGEND_WIDTHS) {
-    const room = Math.max(plot.width * part - LEGEND_KEY, fontSize * 4)
-    const names = shown.map((curve) => fitText(nameOf(curve), room, fontSize, font))
+    const names = namesIn(part)
     const wider: Place | null = best
     for (const corner of CORNERS) {
       const box = boxAt(names, corner)
@@ -327,8 +336,8 @@ function placeLegend(
     }
     if (!best?.under) break
   }
-  if (settings.legend_at && best) {
-    const box = boxAt(best.box.names, settings.legend_at)
+  if (settings.legend_at) {
+    const box = boxAt(namesIn(WIDEST_LEGEND), settings.legend_at)
     return { legend: box, legendCovers: pointsIn(box) * stride }
   }
   return { legend: best?.box ?? null, legendCovers: (best?.under ?? 0) * stride }

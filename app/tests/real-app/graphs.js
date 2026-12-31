@@ -269,7 +269,7 @@ const examples = [
   ['Rubber', 'NR60', 'Line'],
   ['spectra', 'Raman', 'Line'],
   ['Penguin', 'penguins', 'Scatter'],
-  ['gravitational', 'fig1', 'Line'],
+  ['gravitational', 'gw150914', 'Line'],
 ]
 for (const [name, sheet, kind] of examples) {
   step(`a graph of the example ${name}`, async (page) => {

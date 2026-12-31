@@ -2,27 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { ChosenFolders } from './chosenFolders.js'
-
-/** The published data in `fixtures/real`, shipped with the app. An example opens as a new project. */
-const EXAMPLES = {
-  rubber: { name: 'Rubber tensile tests', files: ['materials/rubber.xlsx'] },
-  spectra: {
-    name: 'Copper chloride spectra',
-    files: [
-      'chemistry/Rb2CuCl4_H2O2_Absorption.csv',
-      'chemistry/Rb2CuCl4_H2O2_Raman_spectrum_a.txt',
-      'chemistry/Rb2CuCl4_H2O2_Raman_spectrum_b.csv.txt',
-      'chemistry/Rb2CuCl4_H2O2_XRD_processed.txt',
-      'chemistry/Rb2CuCl42H2O_FTIR_INGAS_3000.CSV',
-      'chemistry/RbCuCl2H2O_FTIR_DTGS_5mg.CSV',
-    ],
-  },
-  penguins: { name: 'Penguin measurements', files: ['biology/penguins.csv'] },
-  wave: {
-    name: 'First gravitational wave',
-    files: ['physics/fig1-observed-H.txt', 'physics/fig1-observed-L.txt', 'physics/fig1-waveform-H.txt', 'physics/fig1-residual-H.txt'],
-  },
-}
+import { drawExample, EXAMPLES } from './examples.js'
 
 /** Creates and opens projects, and keeps the recent list up to date. Paths stay on this side. */
 export class Projects {
@@ -76,7 +56,7 @@ export class Projects {
   async openExample(id) {
     if (!Object.hasOwn(EXAMPLES, id)) throw new Error('This example does not exist.')
     const { name, files } = EXAMPLES[id]
-    await this.create(this.freeName(name), 0)
+    const { folder } = await this.create(this.freeName(name), 0)
     const paths = files.map((file) => path.join(this.#examples, file))
     const requests = await Promise.all(
       paths.map(async (file) => {
@@ -84,7 +64,11 @@ export class Projects {
         return { path: file, keep: 'copy', tables: sheets.length ? sheets.map((sheet) => ({ sheet })) : [{}] }
       }),
     )
-    return this.changed((await this.#ask('import_files', { files: requests })).project)
+    const { added } = await this.#ask('import_files', { files: requests })
+    await drawExample(this.#ask, EXAMPLES[id], added)
+    // Opened again, an example has nothing to undo, like every project that was just opened.
+    await this.#ask('close_project', {})
+    return this.openFolder(folder)
   }
 
   /** Call this with every new description of the open project, so the recent list shows the right number of tables. */

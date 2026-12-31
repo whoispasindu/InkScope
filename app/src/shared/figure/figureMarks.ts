@@ -118,7 +118,7 @@ function frameEnds(settings: GraphSettings, drawing: Drawing, layout: FigureLayo
 function legendMarks(layout: FigureLayout): PanelMarks['legend'] {
   const { legend, fontSize, font } = layout
   if (!legend) return null
-  const rows = layout.shown.map((curve, index) => ({ curve: curve.key, name: legend.names[index], y: round2(legend.y + 0.6 + (index + 0.5) * legend.rowHeight) }))
+  const rows = legend.curves.map((curve, index) => ({ curve: curve.key, name: legend.names[index], y: round2(legend.y + 0.6 + (index + 0.5) * legend.rowHeight) }))
   return {
     box: { left: legend.x, top: legend.y, width: legend.width, height: legend.height },
     keys: rows.map(({ curve, y }) => ({ curve, left: round2(legend.x + 1), right: round2(legend.x + 8), y })),

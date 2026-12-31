@@ -1,0 +1,89 @@
+/* Styles specific to the Export screen. Shared controls and colors come from theme.css, shared.css, panel.css, project.css and stage.css. */
+
+/* Top bar */
+.export-title { margin: 0 0 0 5px; font-size: 16px; font-weight: 650; letter-spacing: -.38px; white-space: nowrap; }
+
+/* Left sidebar: figures list, object manager and save destination */
+.export-fig-list { flex: 1; min-height: 90px; overflow: auto; padding: 8px 9px; }
+.export-fig-row { display: flex; align-items: center; padding-left: 7px; }
+.export-fig-row .tick .icon { stroke-width: 3; }
+.export-fig-btn { flex: 1; min-width: 0; height: 46px; margin-left: 5px; gap: 9px; }
+.export-fig-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.export-fig-sub { font-size: 12px; font-weight: 400; color: var(--text-sidebar); }
+
+.export-obj-panel { padding: 0 8px; gap: 8px; }
+.export-obj-panel > .cut { flex: 1; min-width: 0; }
+.export-obj-tag { flex: none; min-width: 15px; font-weight: 650; }
+.export-obj-count { flex: none; font-size: 12px; color: var(--text-sidebar); }
+.export-obj-panel .icon { color: var(--text-sidebar); }
+.export-obj-curve { height: 26px; display: flex; align-items: center; gap: 9px; padding: 0 8px 0 28px; }
+
+.export-save-in { flex: none; margin: 0 9px; padding: 11px 8px 14px; border-top: 1px solid var(--line-sidebar); }
+.export-save-in h2 { margin: 0 0 5px; font-size: 13px; font-weight: 600; color: var(--text-sidebar); }
+.export-folder-path { line-height: 1.45; overflow-wrap: anywhere; margin-bottom: 8px; }
+.export-save-in .pop { top: auto; bottom: calc(100% + 4px); left: 0; right: 0; min-width: 0; }
+
+/* Preview header and desk */
+.export-preview-head { min-height: 43px; box-sizing: border-box; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding: 5px 14px; background: var(--bar); border-bottom: 1px solid var(--line); }
+.export-preview-head strong { font-weight: 600; white-space: nowrap; }
+.export-preview-dims { flex: 1; min-width: 90px; color: var(--text-quiet); }
+.export-seg-wrap { flex: none; }
+.export-seg-wrap .segments button { padding: 0 8px; }
+
+.export-desk-surface { position: relative; }
+.export-desk-surface.pan { cursor: grab; }
+.export-svg-defs { position: absolute; pointer-events: none; }
+/* Paper keeps print colors in dark mode, matching the design. */
+.export-paper { background: #ffffff; color-scheme: light; }
+.export-paper.transparent { background: repeating-conic-gradient(#d9dce2 0 25%, #ffffff 0 50%) 0 0 / 16px 16px; }
+.export-picture { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.export-busy { position: absolute; left: 32px; top: 30px; z-index: 4; padding: 6px 11px; background: var(--toast); color: var(--on-main); border-radius: 8px; font-size: 13px; pointer-events: none; }
+.export-edge-panel { position: absolute; box-sizing: border-box; border: 1px dashed var(--main); pointer-events: none; }
+.export-edge-plot { position: absolute; box-sizing: border-box; border: 1px dashed var(--icon-orange); pointer-events: none; }
+
+/* Files to make dock */
+.export-files-dock { flex: none; max-height: clamp(118px, 22vh, 214px); box-sizing: border-box; display: flex; flex-direction: column; border-top: 1px solid var(--line-strong); }
+.export-files-head { flex: none; height: 32px; display: flex; align-items: center; gap: 7px; padding: 0 6px 0 13px; border-bottom: 1px solid var(--line); }
+.export-files-head strong { font-weight: 600; white-space: nowrap; }
+.export-files-meta { flex: 1; min-width: 0; color: var(--text-quiet); font-size: 12.5px; }
+.export-files-scroll { flex: 1; min-height: 0; overflow: auto; }
+.export-files-table { width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.export-files-table thead { position: sticky; top: 0; z-index: 2; }
+.export-files-table th, .export-files-table td { box-sizing: border-box; height: 28px; padding: 0 9px; border-right: 1px solid var(--grid-line); border-bottom: 1px solid var(--grid-line-row); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.export-files-table thead th { height: 26px; background: var(--column-head); color: var(--text-column); font-weight: 600; font-size: 13px; }
+.export-files-table tbody tr { cursor: pointer; background: var(--surface); }
+.export-files-table tbody tr.export-file-active { background: var(--chosen-column); }
+.export-files-table tbody tr:hover { background: var(--chosen-column); }
+.export-col-file { width: 190px; }
+.export-col-from { width: 98px; }
+.export-col-back { width: 98px; }
+.export-col-text { width: 78px; }
+.export-col-state { width: 108px; }
+.export-file-name { font-weight: 500; }
+.export-state-good { color: var(--text-good); }
+.export-state-warn { color: var(--text-warn); }
+.export-files-empty { margin: 0; padding: 12px 14px; color: var(--text-quiet); }
+
+/* Right settings panel */
+.export-preset { min-width: 0; }
+.export-preset-btn { width: 100%; height: 30px; padding: 0 6px 0 9px; justify-content: space-between; }
+.export-preset-btn > .cut { flex: 1; text-align: left; }
+.export-preset .menu { min-width: 100%; max-height: 260px; }
+.export-kind-list { display: flex; flex-direction: column; gap: 9px; margin-top: 3px; }
+.export-kind-row { display: flex; gap: 9px; align-items: flex-start; }
+.export-kind-row .tick { flex: none; margin-top: 1px; }
+.export-kind-row .tick .icon { stroke-width: 3; }
+.export-kind-text { line-height: 1.4; cursor: pointer; }
+.export-kind-text strong { font-weight: 600; }
+.export-kind-text span { color: var(--text-quiet); font-size: 13px; }
+.export-switch-row { grid-template-columns: 1fr auto; }
+.export-wrap-anywhere { overflow-wrap: anywhere; }
+
+
+/* Export dialog */
+.export-job-text { margin: 0 0 12px; color: var(--text-quiet); line-height: 1.5; overflow-wrap: anywhere; }
+.export-job-list { flex: 0 1 auto; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
+.export-job-row { display: flex; gap: 10px; padding: 9px 12px; }
+.export-job-row + .export-job-row { border-top: 1px solid var(--line-soft); }
+.export-job-name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.export-job-state { flex: none; color: var(--text-quiet); font-variant-numeric: tabular-nums; }

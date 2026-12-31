@@ -4,7 +4,7 @@ import { useAnswer } from '../useAnswer.ts'
 import { layoutPage, pageMarks } from './pageLayout.ts'
 
 /** Everything that a drawn page or a drawn graph depends on. Its name and its caption are not drawn. */
-function drawnPart(project: Project, id: string): string {
+export function drawnPart(project: Project, id: string): string {
   const page = project.figures.find((item) => item.id === id)
   const { name: _, caption: __, ...settings } = page ?? { name: '', caption: '' }
   const used = page ? page.panels.map((panel) => panel.graph) : [id]

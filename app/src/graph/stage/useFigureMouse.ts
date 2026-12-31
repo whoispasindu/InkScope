@@ -183,7 +183,7 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
       editor.change(changes)
     } else if (now.kind === 'note') stage.setOpenNote(now.note)
     else if (now.kind === 'legend') {
-      editor.pickCurve(layout.shown[clamp(now.row, 0, layout.shown.length - 1)].key)
+      editor.pickCurve(layout.legend!.curves[clamp(now.row, 0, layout.legend!.curves.length - 1)].key)
       editor.showPane('plot')
     }
   }

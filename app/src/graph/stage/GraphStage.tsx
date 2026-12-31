@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { describePoint } from '../../shared/graph/describePoint.ts'
 import { useGraph } from '../../shared/graph/editor.ts'
+import { PointTip } from '../../shared/graph/PointTip.tsx'
 import { Figure } from '../../shared/figure/Figure.tsx'
 import { layoutFigure } from '../../shared/figure/figureLayout.ts'
 import { pointPlace } from '../../shared/figure/hitTest.ts'
@@ -104,12 +105,7 @@ function Page({ stage, point, place, desk, view, onShowData }: PageProps) {
         <Figure settings={settings} drawing={drawing} layout={layout} zoom={zoom} selectedKey={layout.shown.length > 1 ? curve?.key : null} mark={inside ? mark : null} cross={stage.tool === 'reader'} />
         {mouse.region && <div className="graph-region" style={{ left: mouse.region.left * zoom, top: mouse.region.top * zoom, width: mouse.region.width * zoom, height: mouse.region.height * zoom }} />}
       </div>
-      {showsTip && text && mark && (
-        <div className="graph-tip" style={{ left: Math.min(place.left + mark.x * zoom + 14, desk.width - 200), top: Math.max(view.top + 4, place.top + mark.y * zoom - 86) }}>
-          <strong>{text.name}</strong>
-          {text.rows.filter(([title]) => title !== 'From').map(([title, value]) => <div key={title}>{title}: {value}</div>)}
-        </div>
-      )}
+      {showsTip && text && mark && <PointTip text={text} x={place.left + mark.x * zoom} y={place.top + mark.y * zoom} desk={desk} view={view} />}
       {point.hit && !mouse.tip && text && mark && (
         <div className="graph-reader-place" style={{ width: view.width, height: view.height }}>
           <PointReader text={text} place={{ [onLeft ? 'right' : 'left']: 14, [onTop ? 'bottom' : 'top']: 12 }} onClose={point.forget} onShowData={onShowData} />

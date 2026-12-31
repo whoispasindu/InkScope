@@ -1,8 +1,6 @@
 /* The Graph page: what is over the page, and the types of graph. */
 
 .graph-region { position: absolute; box-sizing: border-box; border: 1px solid var(--main); background: #0a6fe61f; pointer-events: none; }
-.graph-tip { position: absolute; z-index: 3; pointer-events: none; padding: 7px 11px; border-radius: 8px; background: var(--toast); color: #fff; font-size: 12.5px; line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.graph-tip strong { font-weight: 600; }
 .graph-note { position: absolute; z-index: 4; display: flex; gap: 6px; padding: 7px; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 8px 30px var(--shadow-pop); }
 .graph-note input { width: 190px; }
 .graph-reader-place { position: sticky; left: 0; top: 0; z-index: 4; pointer-events: none; }

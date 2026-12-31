@@ -140,7 +140,7 @@ export function Figure({ settings, drawing, layout, zoom, selectedKey = null, ma
             <g clipPath={`url(#${legendClipId})`}>
               <rect x={legend.box.left} y={legend.box.top} width={legend.box.width} height={legend.box.height} fill="#ffffff" fillOpacity={0.85} />
               {legend.keys.map((key, index) => {
-                const style = layout.styleOf(layout.shown[index])
+                const style = layout.styleOf(layout.legend!.curves[index])
                 const r = (style.size * PT) / 2
                 return (
                   <g key={key.curve}>
