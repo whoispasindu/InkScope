@@ -50,7 +50,7 @@ input::placeholder { color: var(--text-faint); }
 .anchor { position: relative; }
 .pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 9; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 8px 30px var(--shadow-pop); padding: 5px; }
 .pop.right { left: auto; right: 0; }
-.menu { min-width: 220px; }
+.menu { min-width: 220px; max-height: 62vh; overflow: auto; }
 .menu button { width: 100%; justify-content: space-between; gap: 28px; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--main); color: var(--on-main); outline: none; }
 .menu .keys { color: var(--text-quiet); font-size: 12px; }

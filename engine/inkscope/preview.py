@@ -6,7 +6,7 @@ from typing import Any
 import polars as pl
 
 from .cells import Converted, convert, is_number
-from .columns import ColumnPlan
+from .columns import ColumnPlan, column_letter
 from .importing import Prepared, prepare
 from .source_rows import FILE_ROW, SAMPLE_ROWS, make_piece
 from .table_store import ROW_ID, json_columns
@@ -30,6 +30,7 @@ def preview(path: Path, choices: dict[str, Any]) -> dict[str, Any]:
         "columns": [
             asdict(plan) | {
                 "id": plan.id,
+                "letter": column_letter(plan.index),
                 "missing": result.missing.get(plan.id, 0),
                 "rejected": wrong.get(plan.id, 0),
                 "other_decimal": _has_other_decimal(plan, ready, body),

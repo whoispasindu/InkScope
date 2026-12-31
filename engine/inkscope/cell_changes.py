@@ -119,10 +119,10 @@ def _editable(sheet: Worksheet, name: str) -> ColumnRecord:
 def _target_rows(sheet: Worksheet, view: View | None, start: int, count: int, grow: bool = True) -> Rows:
     """The rows to change. New rows can be added at the end, but only if the table is shown as it is."""
     shown, end = sheet.rows if view is None else len(view.rows), start + count
-    if start > shown or end > shown and not grow:
+    if end > shown and not grow:
         raise Problem("These rows are not in the table.")
     if view is not None:
-        if end > shown:
+        if end > shown:  # A view has no place for new rows.
             raise Problem("Remove the sorting and the filter first. Then new rows can be added at the end.")
         return view.rows[start:end]
     if end - sheet.record.imported_rows > MAX_ADDED_ROWS:

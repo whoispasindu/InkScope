@@ -30,6 +30,7 @@ export interface ImportChoices {
 export interface PreviewColumn {
   index: number
   id: string
+  letter: string
   name: string
   unit: string
   kind: Kind
@@ -178,10 +179,10 @@ export interface Changed {
 
 export type EngineEvent = { event: 'saved' } | { event: 'not_saved'; message: string } | { event: 'stopped' }
 
-type Block = { table: string; start: number; count: number; columns: string[] }
+export type Block = { table: string; start: number; count: number; columns: string[] }
 
 /** Every request with its values and its answer. The app checks the values again in `electron/engineRequests.js`. */
-interface Requests {
+export interface Requests {
   ping: [object, string]
   list_sheets: [{ file: string }, string[]]
   read_lines: [{ file: string; encoding: string }, string[]]
