@@ -13,8 +13,8 @@ export interface SheetState extends Sheet {
   gridRows: number
   /** Changes that are not answered yet */
   waiting: number
-  /** Changes one cell. Nothing happens if the text is still the same. */
-  typeCell: (row: number, column: string, text: string, before: string) => Promise<boolean>
+  /** Changes one cell. Nothing happens if the text is still the same. `before` is null if it is not known. */
+  typeCell: (row: number, column: string, text: string, before: string | null) => Promise<boolean>
 }
 
 /** Keeps the open sheet and the selection, and sends changes to the engine. The project must have a table. */

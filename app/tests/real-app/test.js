@@ -5,7 +5,7 @@
 import { app } from 'electron'
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { answerDialog, catchCopies, startApp } from './driver.js'
+import { answerDialog, catchCopies, slowness, startApp } from './driver.js'
 
 const pictures = process.argv.slice(2).find((value) => !value.startsWith('-') && value !== import.meta.filename && !value.endsWith('test.js'))
 const fixtures = path.join(import.meta.dirname, '../../../fixtures')
@@ -243,11 +243,13 @@ step('add an empty column, type in it and remove it', async (page) => {
   await page.see('strength', '.sheet-toolbar')
   const before = await page.run(() => Number(document.querySelector('.sheet-grid').getAttribute('aria-colcount')))
   await page.click('.sheet-toolbar button', 'Column')
+  slowness.cells = 150 // Typing works at once, also before the new cells are there.
   await page.click('[role=menuitem]', 'Add a column for dates')
   await page.until('one more column', (count) => Number(document.querySelector('.sheet-grid').getAttribute('aria-colcount')) === count, before + 1)
   await page.press('2')
   await page.type('026-12-31')
   await page.press('Enter')
+  slowness.cells = 0
   await cellIs(page, 1, before + 1, '2026-12-31')
   await page.picture('dates')
   await page.click('.panel button', 'Remove this column')

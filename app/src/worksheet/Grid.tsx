@@ -26,7 +26,7 @@ interface GridProps {
 export function Grid({ sheet, store, actions, labels }: GridProps) {
   const { table, gridRows, shownRows, selection, select } = sheet
   const { columns } = table
-  const [editing, setEditing] = useState<{ place: Place; text: string; before: string } | null>(null)
+  const [editing, setEditing] = useState<{ place: Place; text: string; before: string | null } | null>(null)
   const headHeight = LETTER_HEIGHT + LABEL_HEIGHT * (labels ? 4 : 2)
   const scroll = useRowScroll(gridRows, headHeight)
   const { box } = scroll
@@ -67,10 +67,12 @@ export function Grid({ sheet, store, actions, labels }: GridProps) {
     const column = columns[place.column]
     if (column.formula) return sheet.change('set_cell', { row: place.row, column: column.id, text: '' }) // The engine explains why not.
     const cell = store.cell(place.row, place.column)
-    if (!cell && place.row < shownRows) return
-    const before = editText(cell?.value ?? null, column)
+    // While a cell is still loading, its old value is not known. Typing a new one works all the same.
+    const before = !cell && place.row < shownRows ? null : editText(cell?.value ?? null, column)
+    const text = typed ?? before
+    if (text === null) return
     select({ anchor: place, focus: place })
-    setEditing({ place, text: typed ?? before, before })
+    setEditing({ place, text, before })
   }
   const endEdit = (text: string | null, move?: [number, number]) => {
     if (!editing) return

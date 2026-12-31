@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain } from 'electron'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -9,6 +9,15 @@ const KEY_CODES = {
   Enter: 13, Escape: 27, Tab: 9, Delete: 46, Backspace: 8, F2: 113, ' ': 32,
   ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, PageUp: 33, PageDown: 34, End: 35, Home: 36,
 }
+
+/** With a number here, cells arrive that many milliseconds later, as on a slow computer. */
+export const slowness = { cells: 0 }
+const handle = ipcMain.handle.bind(ipcMain)
+ipcMain.handle = (channel, act) =>
+  handle(channel, async (event, ...values) => {
+    if (slowness.cells && values[0] === 'read_rows') await wait(slowness.cells)
+    return act(event, ...values)
+  })
 
 /** Starts the real app with empty folders of its own, so a test never touches the projects or settings of the user. */
 export async function startApp() {
