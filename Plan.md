@@ -400,10 +400,10 @@ Choose from this list after 1.0, using what real users ask for.
 ## 6. Working rules
 
 1. One phase at a time, in small tasks. Each task ends with something you can run.
-2. We code together: agree the task, share the work, and review each other's changes. Claude explains new parts in plain language.
+2. We code together. Claude plans, reviews and does the security work, Gemini Neon and Hydrogen write most of the other code, and the owner approves. Claude explains new parts in plain language. The details are in [CLAUDE.md](CLAUDE.md).
 3. No screen is coded before its design is approved.
 4. Every calculation and file rule gets an automatic test. Fix failing tests before adding features.
-5. Commit often and push, so there is always a backup.
+5. Every phase has its own branch and ends with one pull request, which the owner reviews and approves. Commit often and push, so there is always a backup.
 6. If a phase grows too large, move a feature to Later. Never cut correctness, safety or privacy checks.
 7. Update Electron and other packages every month, and at once for a serious security fix.
 8. Update the status table when a phase ends.
