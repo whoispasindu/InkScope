@@ -12,7 +12,7 @@ Downloaded on 31 December 2026 and kept exactly as published, apart from the two
 **CC BY files must keep the credits above** wherever we share them, including in example projects.
 
 - The chemistry `Readme.txt` says CC0, but its Zenodo page says CC BY 4.0. We follow the stricter one.
-- The physics data licence is the one stated for the [GWOSC website](https://gwosc.org/acknowledgement/). The download page of these files does not repeat it, so confirm it before shipping them with the app.
+- The physics files came from the LIGO document page above, which names no licence. The [GW150914 page of GWOSC](https://gwosc.org/events/GW150914/), the official open data site, lists files with the same names for the same figure, and GWOSC states [CC BY 4.0](https://gwosc.org/acknowledgement/) for its data. We follow that licence. Checked on 31 December 2026; the files themselves could not be compared, because the site did not answer.
 - Combined by us: `physics/gw150914-h1.csv` and `gw150914-l1.csv` hold the published columns of one detector side by side, with column names and nine digits. No value is calculated. A test compares them with the published files. The example project opens these two.
 - Renamed: `rubber.xlsx` had a very long name, and `original-figure.pdf` was `Fig1_Split_v17.pdf`.
 

@@ -6,6 +6,7 @@ import { Icon } from '../Icon.tsx'
 import { isCommand, keys } from '../text.ts'
 import { TitleBar, type Menu } from '../TitleBar.tsx'
 import { useSidePanels } from '../useSidePanels.ts'
+import { About } from './About.tsx'
 import { ShortcutList, ShortGuide } from './HelpDialogs.tsx'
 import { ProjectTree } from './ProjectTree.tsx'
 import { SearchDialog } from './SearchDialog.tsx'
@@ -35,7 +36,7 @@ interface ProjectFrameProps {
   children: ReactNode
 }
 
-type OpenDialog = 'search' | 'guide' | 'shortcuts' | null
+type OpenDialog = 'search' | 'guide' | 'shortcuts' | 'about' | null
 
 /** Everything around a page of a project: menus, project list, tabs, undo, side panel and the line at the bottom. */
 export function ProjectFrame({ project, sheet, graph, figure, onSheet, file = [], edit = [], view = [], menus, side, panelName, panel, status, action, history, children }: ProjectFrameProps) {
@@ -68,6 +69,7 @@ export function ProjectFrame({ project, sheet, graph, figure, onSheet, file = []
       items: [
         { text: 'Short guide', run: () => setDialog('guide') },
         { text: 'Keyboard shortcuts', run: () => setDialog('shortcuts') },
+        { text: 'About InkScope', run: () => setDialog('about') },
       ],
     },
   ]
@@ -139,6 +141,7 @@ export function ProjectFrame({ project, sheet, graph, figure, onSheet, file = []
       {dialog === 'search' && <SearchDialog project={project} commands={allMenus.flatMap((menu) => menu.items).filter((item) => item !== search)} onClose={() => setDialog(null)} />}
       {dialog === 'guide' && <ShortGuide onClose={() => setDialog(null)} />}
       {dialog === 'shortcuts' && <ShortcutList onClose={() => setDialog(null)} />}
+      {dialog === 'about' && <About onClose={() => setDialog(null)} />}
     </div>
   )
 }

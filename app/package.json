@@ -1,7 +1,7 @@
 {
   "name": "inkscope",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -27,6 +27,8 @@
     "uplot": "^1.6.32",
     "vite": "^8.4.5"
   },
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/whoispasindu/InkScope",
   "description": "A private research app for data, graphs and papers.",
   "author": "InkScope contributors",
   "main": "electron/main.js"

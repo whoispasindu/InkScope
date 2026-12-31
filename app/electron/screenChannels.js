@@ -14,7 +14,7 @@ const SHEET_FILES = [
 ]
 
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, engine, files, projects, exports, settings, showTheme }) {
+export function openScreenChannels({ page, engine, files, projects, exports, settings, showTheme, licencesFolder }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -120,4 +120,5 @@ export function openScreenChannels({ page, engine, files, projects, exports, set
     nativeTheme.themeSource = value
     showTheme()
   })
+  allow('app:show-licences', () => shell.openPath(licencesFolder).then(() => null))
 }
