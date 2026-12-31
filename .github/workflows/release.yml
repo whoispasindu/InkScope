@@ -1,0 +1,32 @@
+name: Release
+# A tag such as v0.1.0 builds and tests the installers, then puts them in a draft. A person reads the draft and publishes it.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  installers:
+    uses: ./.github/workflows/window-test.yml
+  draft:
+    needs: installers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag and the app have the same version
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version app/package.json)"
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          pattern: InkScope-*
+          merge-multiple: true
+      - name: Make the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --draft --prerelease --title "InkScope ${GITHUB_REF_NAME#v}" --notes-file ../RELEASE_NOTES.md *

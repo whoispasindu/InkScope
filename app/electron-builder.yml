@@ -1,24 +1,46 @@
 appId: io.github.whoispasindu.inkscope
 productName: InkScope
+copyright: Copyright © 2026 InkScope contributors
 directories:
   output: release
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 files:
   - dist
   - electron
   - '!node_modules'
+# Chromium's own words, for example in its menus. The app itself is in English.
+electronLanguages: [en, en-US]
 extraResources:
   - from: ../engine/dist/inkscope-worker
     to: inkscope-worker
   - from: ../fixtures/real
     to: examples
     filter: ['**/*', '!**/original-figure.pdf']
+  - from: ../LICENSE
+    to: licences/InkScope.txt
+  - from: dist/licences.md
+    to: licences/screens.md
+  - from: ../engine/dist/licences
+    to: licences/engine
+  - from: src/shared/fonts
+    to: licences/fonts
+    filter: ['*-LICENSE.txt']
+  - from: node_modules/electron/dist
+    to: licences/electron
+    filter: [LICENSE, LICENSES.chromium.html]
 win:
   target: nsis
 nsis:
   createDesktopShortcut: false
 mac:
   target: dmg
+  category: public.app-category.education
+  # Not a real signature: it only tells macOS that the app is complete. A real one needs an Apple account.
+  identity: '-'
+  hardenedRuntime: false
 linux:
-  target: AppImage
+  # The deb keeps Chromium's sandbox on in new Ubuntu versions. There the AppImage has to turn it off.
+  target: [deb, AppImage]
   category: Science
+  maintainer: InkScope contributors <70275854+whoispasindu@users.noreply.github.com>
 publish: null
