@@ -40,8 +40,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 4. Graphs | Make and style the common scientific graphs | L | Done |
 | 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Done |
 | **Release 0.1** | **Public preview: worksheet and graphs** | | Published, 31 December 2026 |
-| 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Built, waits for review |
-| 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Not started |
+| 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Done |
+| 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Started |
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Not started |
 | **Release 0.2** | **Analysis** | | |
 | 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Not started |
@@ -497,4 +497,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 5 are merged and Release 0.1 is public. Phase 6 is finished on the branch `phase-6-basic-analysis` and waits for the owner's review. Phase 7 starts after the merge, with its design. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.
+Phases 0 to 6 are merged and Release 0.1 is public. Phase 7 has started on the branch `phase-7-fitting-and-peaks`. Its design waits for the owner's approval, and building starts after that. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.
