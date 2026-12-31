@@ -121,6 +121,49 @@ const settings = {
 const graphSettings = object({ ...settings, styles: namedBy(curve, curveStyle, 1000) })
 const graphChanges = partly(object({ ...settings, name: text(1000), styles: namedBy(curve, partly(curveStyle), 1000) }))
 
+/** The same parts as `FigureSettings` and `OWN_IN_PANEL` in `engine/inkscope/figure_records.py`. */
+const figure = matches(/^[0-9a-f]{12}$/)
+const { page: _page, notes: _notes, table: _table, x: _x, ys: _ys, right: _right, group: _group, same_x: _sameX, offset: _offset, bands: _bands, ...inPanel } = settings
+const panelChanges = partly(object({ ...inPanel, styles: namedBy(curve, partly(curveStyle), 1000) }))
+const pageStyle = {
+  font: oneOf('Arial', 'Times New Roman'),
+  size: number(4, 36),
+  letters: oneOf('a', 'A', '(a)', 'none'),
+  colors: oneOf('own', 'safe', 'bw'),
+}
+const figureParts = {
+  ...pageStyle,
+  layout: oneOf('two', 'stack', 'top', 'three', 'four', 'six'),
+  width: anyNumber,
+  panel_height: anyNumber,
+  gap: anyNumber,
+  align: yesOrNo,
+  share_x: yesOrNo,
+  caption: orNull(text(10_000)),
+  panels: list(object({ graph: matches(/^([0-9a-f]{12})?$/), changes: panelChanges }), 6, 6),
+}
+const figureChanges = partly(object(figureParts))
+const figureWidth = number(0, 300)
+
+/** Where lines and texts stand on the paper, in mm. The screen has measured them, and the engine draws them in the final figure. */
+const mm = number(-2000, 2000)
+const length = number(0, 2000)
+const box = object({ left: mm, top: mm, width: length, height: length })
+const color = matches(/^#[0-9a-f]{6}$/)
+const lines = object({ color, width: number(0, 5), ends: list(list(mm, 4, 4), 5000) })
+const markTexts = list(
+  object({
+    x: mm, y: mm, text: text(1000), size: number(0.1, 100), color, bold: yesOrNo,
+    align: oneOf('left', 'middle', 'right'), turn: oneOf('none', 'up', 'down'),
+  }),
+  5000,
+)
+const legend = object({ box, keys: list(object({ curve, left: mm, right: mm, y: mm }), 1000), texts: markTexts })
+const marks = object({
+  panels: list(object({ place: whole(0, 5), plot: box, bar_width: length, grid: lines, frame: lines, legend: orNull(legend), texts: markTexts }), 6),
+  texts: markTexts,
+})
+
 export const ENGINE_REQUESTS = {
   ping: object({}),
   list_sheets: object({ file }),
@@ -164,6 +207,13 @@ export const ENGINE_REQUESTS = {
   add_graph: object({ name: text(1000), graph: graphSettings }),
   change_graph: object({ graph, changes: graphChanges }),
   remove_graph: object({ graph }),
+  color_curves: object({ graph: graphSettings, colors: oneOf('safe', 'bw') }),
+  add_figure: object({ name: text(1000), changes: figureChanges }),
+  change_figure: object({ figure, changes: partly(object({ ...figureParts, name: text(1000) })) }),
+  change_panel: object({ figure, place: whole(0, 5), changes: orNull(panelChanges) }),
+  remove_figure: object({ figure }),
+  draw_figure: object({ figure, width: figureWidth }),
+  final_figure: object({ figure, width: figureWidth, marks, dpi: whole(50, 600), transparent: yesOrNo }),
   undo: object({}),
   redo: object({}),
 }
@@ -174,6 +224,25 @@ const COPY = object({ table, start: row, count: row, columns })
 export function checkCopy(values) {
   return COPY(values, 'copy')
 }
+
+// The next ones save files. They have their own channels too, because only `exports.js` knows the folders.
+const folder = whole(0, 100_000)
+const FIGURE_NAMES = object({ folder, names: list(text(300), 500) })
+const FIGURE_FILES = object({
+  folder,
+  dpi: whole(50, 1200),
+  transparent: yesOrNo,
+  svg_text: yesOrNo,
+  old: oneOf('ask', 'keep', 'replace'),
+  figures: list(object({ figure, width: figureWidth, name: text(200), marks, kinds: list(oneOf('pdf', 'svg', 'png', 'tiff', 'csv'), 5, 1) }), 100, 1),
+})
+const SHEET_EXPORT = object({ table, name: text(1000) })
+const PAGE_STYLE = object({ name: text(60), ...pageStyle })
+
+export const checkFigureNames = (values) => FIGURE_NAMES(values, 'names')
+export const checkFigureFiles = (values) => FIGURE_FILES(values, 'export')
+export const checkSheetExport = (values) => SHEET_EXPORT(values, 'sheet')
+export const checkPageStyle = (values) => PAGE_STYLE(values, 'style')
 
 /** Returns a checked copy of the values, with every file ID changed into its path. */
 export function checkRequest(operation, values, pathOf) {

@@ -8,8 +8,13 @@ const DATA_FILES = [
   { name: 'All files', extensions: ['*'] },
 ]
 
+const SHEET_FILES = [
+  { name: 'CSV file', extensions: ['csv'] },
+  { name: 'Tab-separated file', extensions: ['tsv'] },
+]
+
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, engine, files, projects, settings, showTheme }) {
+export function openScreenChannels({ page, engine, files, projects, exports, settings, showTheme }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -27,22 +32,36 @@ export function openScreenChannels({ page, engine, files, projects, settings, sh
     const chosen = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), options)
     return chosen.canceled ? [] : chosen.filePaths
   }
+  const chooseSheetFile = async (event, name) => {
+    const chosen = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: 'Save the sheet as a file',
+      defaultPath: name,
+      filters: SHEET_FILES,
+      properties: ['showOverwriteConfirmation', 'createDirectory'],
+    })
+    return chosen.canceled ? null : chosen.filePath
+  }
   const chooseFolder = async (event, title) => (await choose(event, { title, properties: ['openDirectory', 'createDirectory'] }))[0] ?? null
 
-  allow('engine:ask', async (event, operation, values, job) => {
-    const checked = checkRequest(operation, values, (id) => files.path(id))
+  /** Runs a job that the screen can follow and stop under its number. */
+  const runJob = async (event, job, run) => {
     const stop = new AbortController()
     if (Number.isInteger(job)) jobs.set(job, stop)
     try {
-      const answer = await engine.ask(operation, checked, {
+      return await run({
         signal: stop.signal,
         onProgress: (state) => event.sender.isDestroyed() || event.sender.send('engine:progress', job, state),
       })
-      if (operation === 'import_files') projects.changed(answer.project)
-      return answer
     } finally {
       jobs.delete(job)
     }
+  }
+
+  allow('engine:ask', async (event, operation, values, job) => {
+    const checked = checkRequest(operation, values, (id) => files.path(id))
+    const answer = await runJob(event, job, (follow) => engine.ask(operation, checked, follow))
+    if (operation === 'import_files') projects.changed(answer.project)
+    return answer
   })
   allow('engine:cancel', (_event, job) => jobs.get(job)?.abort())
   allow('engine:copy', async (_event, values) => {
@@ -81,6 +100,19 @@ export function openScreenChannels({ page, engine, files, projects, settings, sh
   allow('projects:bring-back', () => projects.bringBack())
   allow('projects:close', () => projects.close())
   allow('projects:show-folder', () => projects.current && shell.openPath(projects.current.folder).then(() => null))
+
+  allow('exports:choose-folder', async (event) => {
+    const folder = await chooseFolder(event, 'Choose where to save the figures')
+    return folder && exports.keepFolder(folder)
+  })
+  allow('exports:look', (_event, values) => exports.look(values))
+  allow('exports:save-figures', (event, values, job) => runJob(event, job, (follow) => exports.saveFigures(values, follow)))
+  allow('exports:save-sheet', (event, values, job) => runJob(event, job, (follow) => exports.saveSheet(values, (name) => chooseSheetFile(event, name), follow)))
+  allow('exports:show-folder', (_event, id) => shell.openPath(exports.folder(id)).then(() => null))
+
+  allow('styles:list', () => settings.styles)
+  allow('styles:save', (_event, style) => settings.saveStyle(style))
+  allow('styles:remove', (_event, name) => settings.removeStyle(name))
 
   allow('app:appearance', () => settings.appearance)
   allow('app:set-appearance', (_event, value) => {

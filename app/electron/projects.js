@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
+import { ChosenFolders } from './chosenFolders.js'
 
 /** The published data in `fixtures/real`, shipped with the app. An example opens as a new project. */
 const EXAMPLES = {
@@ -28,7 +29,7 @@ export class Projects {
   #ask
   #settings
   #examples
-  #parents = new Map()
+  #parents
   #open = null
   #listBefore = []
 
@@ -36,25 +37,18 @@ export class Projects {
     this.#ask = ask
     this.#settings = settings
     this.#examples = examplesFolder
+    this.#parents = new ChosenFolders(defaultParent)
     this.defaultParent = defaultParent
   }
 
   /** Remembers a folder that the user chose for new projects, under a number for the screen. */
   keepParent(folder) {
-    const id = this.#parents.size + 1
-    this.#parents.set(id, folder)
-    return { id, folder }
-  }
-
-  #parent(id) {
-    if (id === 0) return this.defaultParent
-    if (!this.#parents.has(id)) throw new Error('Choose the folder again.')
-    return this.#parents.get(id)
+    return this.#parents.keep(folder)
   }
 
   /** The first free name: “Rubber”, “Rubber 2”, … */
   freeName(name, parentId = 0) {
-    const parent = this.#parent(parentId)
+    const parent = this.#parents.path(parentId)
     let free = name
     for (let number = 2; existsSync(path.join(parent, free)); number++) free = `${name} ${number}`
     return free
@@ -62,7 +56,7 @@ export class Projects {
 
   async create(name, parentId) {
     if (typeof name !== 'string') throw new Error('Type a name.')
-    const parent = this.#parent(parentId)
+    const parent = this.#parents.path(parentId)
     if (parent === this.defaultParent) {
       await mkdir(parent, { recursive: true }).catch(() => {
         throw new Error(`This computer does not let InkScope make the folder ${parent}. Choose “New project” and another folder.`)

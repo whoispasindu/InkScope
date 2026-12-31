@@ -3,6 +3,7 @@ import path from 'node:path'
 import { AppSettings } from './appSettings.js'
 import { ChosenFiles } from './chosenFiles.js'
 import { startEngine } from './engine.js'
+import { Exports } from './exports.js'
 import { Projects } from './projects.js'
 import { openScreenChannels } from './screenChannels.js'
 
@@ -77,23 +78,27 @@ function start() {
   setSystemMenu()
   engine = startEngine(path.join(engineFolder, 'inkscope-worker', `inkscope-worker${exe}`), {
     onEvent: (news) => BrowserWindow.getAllWindows().forEach((window) => window.webContents.send('engine:event', news)),
+    fontsFolder: path.join(app.getPath('userData'), 'fonts'),
   })
   const settings = new AppSettings(app.getPath('userData'))
   nativeTheme.themeSource = settings.appearance
   nativeTheme.on('updated', showTheme)
+  const ask = (operation, values, job) => engine.ask(operation, values, job)
+  const projects = new Projects({
+    settings,
+    examplesFolder,
+    ask,
+    // Not in Documents: Windows can block new apps there, and OneDrive or iCloud would copy the data to the internet.
+    defaultParent: path.join(app.getPath('home'), 'InkScope'),
+  })
   openScreenChannels({
     page,
     engine,
     settings,
     showTheme,
     files: new ChosenFiles(),
-    projects: new Projects({
-      settings,
-      examplesFolder,
-      ask: (operation, values) => engine.ask(operation, values),
-      // Not in Documents: Windows can block new apps there, and OneDrive or iCloud would copy the data to the internet.
-      defaultParent: path.join(app.getPath('home'), 'InkScope'),
-    }),
+    projects,
+    exports: new Exports({ ask, projects }),
   })
 
   const window = createWindow()
