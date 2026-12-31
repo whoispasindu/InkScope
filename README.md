@@ -2,7 +2,11 @@
 
 A free, private research app for Windows, Mac and Linux. Open your data, make a paper-ready graph, and later write the paper, all in one place and all on your own computer.
 
-> **Status: early development.** You can import, edit, sort, filter and calculate, make six types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Analysis comes next. There is no public version to download yet. [Plan.md](Plan.md) shows what is finished and what comes next.
+> **Early preview.** You can import, edit, sort, filter and calculate, make six types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Analysis comes next. [Plan.md](Plan.md) shows what is finished and what comes next.
+
+## Install
+
+Download the file for Windows, Mac or Linux from the [releases page](https://github.com/whoispasindu/InkScope/releases). The [release notes](RELEASE_NOTES.md) explain each step, why your computer shows a warning, and **what InkScope cannot do yet**.
 
 ## What it will do
 
@@ -42,7 +46,7 @@ cd app && pnpm run package
 
 The installer for your own system is then in `app/release/`. GitHub makes and tests all three for every pull request that changes the app: open the run "Window test" and look under Artifacts.
 
-The installers are not signed yet, so Windows and Mac warn before they open one.
+A tag such as `v0.1.0` starts the workflow "Release", which puts the tested installers in a draft on the releases page.
 
 ## Run the checks
 
@@ -73,6 +77,22 @@ GitHub runs the engine tests on Windows, Mac and Linux after every push that cha
 
 [CLAUDE.md](CLAUDE.md) has the rules for working on the code.
 
+## Code signing policy
+
+The installers are not signed yet. We plan to ask the SignPath Foundation, which signs open-source apps for free. Until then, download InkScope only from the releases page.
+
+- Every installer is built and tested by GitHub from the code in this repository. Nobody uploads one by hand.
+- Author, reviewer and approver of releases: [whoispasindu](https://github.com/whoispasindu).
+- **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+## Found a problem?
+
+Open an [issue](https://github.com/whoispasindu/InkScope/issues) and say what you did and what happened. Please do not add research data that is not public. For a security problem, use "Report a vulnerability" on the [Security page](https://github.com/whoispasindu/InkScope/security), so others cannot see it before it is fixed.
+
 ## Licence
 
-InkScope will be open source, but its licence is not chosen yet. The datasets in `fixtures/real/` have their own licences and credits, listed in [their README](fixtures/real/README.md).
+Copyright © 2026 InkScope contributors. InkScope is free software under the [GNU General Public License, version 3](LICENSE). It comes without any warranty.
+
+The app includes parts made by others, with their own free licences. The app shows them all under Help, About InkScope. The data in `fixtures/real/` is not ours: [its page](fixtures/real/README.md) names the authors and the licences.
+
+InkScope is not connected to Inkscape, the drawing program, or to the Software Freedom Conservancy.

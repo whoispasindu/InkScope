@@ -38,8 +38,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Done |
 | 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Done |
 | 4. Graphs | Make and style the common scientific graphs | L | Done |
-| 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Done, waiting for review |
-| **Release 0.1** | **Public preview: worksheet and graphs** | | |
+| 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Done |
+| **Release 0.1** | **Public preview: worksheet and graphs** | | Prepared, waiting for review |
 | 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Not started |
 | 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Not started |
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Not started |
@@ -291,13 +291,17 @@ Later screens are designed at the start of their own phase.
 
 Before release:
 
-- [ ] Check the name. **InkScope is one letter from Inkscape**, a well-known open-source drawing program. Search apps, trademarks and domains, and consider legal advice. Changing the name after people know it is much harder.
-- [ ] Choose the licence, and check the licences of everything we include.
-- [ ] Test on clean Windows, Mac and Linux computers. Find out why the first launch took 8 seconds, and reduce the app size.
-- [ ] Decide on signed installers.
-- [ ] Say clearly what it cannot do yet.
+- [x] Check the name. Searched apps, GitHub, packages, trademarks and domains on 31 December 2026. The owner decided to keep InkScope. The app and the README say that it is not connected to Inkscape, the drawing program.
+- [x] Choose the licence, and check the licences of everything we include. InkScope uses GPL-3.0. Every part inside has a free licence, and the app contains all their texts.
+- [x] Test on clean Windows, Mac and Linux computers. Find out why the first launch took 8 seconds, and reduce the app size. GitHub's computers install and use every version. No person has tried a real Mac or Linux computer yet. The slow first launch is Windows Defender checking new files, once; the app itself needs 0.3 seconds. The installed app is 60 MB smaller, now 548 MB on Windows.
+- [x] Decide on signed installers. Version 0.1 is not signed. After the release, apply for free Windows signing at the [SignPath Foundation](https://signpath.org). A Mac signature costs about 99 US dollars a year, so it waits.
+- [x] Say clearly what it cannot do yet, in the [release notes](RELEASE_NOTES.md) and in the app under Help.
 
-Then ask at least five researchers, from at least two fields, to make a figure without help. **Fix what stops them before starting Phase 6.** If they would not use it again, find out why before adding features.
+The owner then makes the repository public and publishes the draft release.
+
+- [ ] Ask at least five researchers, from at least two fields, to make a figure without help. The task is in [researcher-test.md](design/researcher-test.md), and the notes for the owner are in [researcher-test-notes.md](design/researcher-test-notes.md).
+
+**Fix what stops them before starting Phase 6.** If they would not use it again, find out why before adding features.
 
 ### Phase 6. Basic analysis
 
@@ -490,4 +494,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 4 are merged. Phase 5, paper-ready figures, is finished on the branch `phase-5-figures` and waits for the owner's review. After the merge comes Release 0.1: the name, the licence, signed installers, and a test with at least five researchers. These need decisions from the owner before Phase 6 starts.
+Phases 0 to 5 are merged. Release 0.1 is prepared on the branch `release-0.1` and waits for the owner's review. After the merge: make the repository public, publish the release, apply to SignPath, and test with five researchers. Phase 6 starts after that test.
