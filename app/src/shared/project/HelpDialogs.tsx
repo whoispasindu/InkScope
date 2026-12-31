@@ -35,6 +35,14 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
       body: 'Open the Graph tab and choose a type. InkScope suggests the columns. Click a part of the graph to change it on the right. A graph uses the columns of one sheet, so put curves from two files in one sheet first.',
     },
     {
+      title: 'Calculate results',
+      body: 'Open the Analysis tab for statistics, a linear fit, the area under a curve or the highest value. A report follows its data: change a value and the numbers change too. In a graph, choose “Select a part of the curve” to analyze only that part.',
+    },
+    {
+      title: 'Leave out a bad value',
+      body: 'Right-click a cell, or click a point in a graph or report, and choose Exclude. Write why. The value stays in the sheet in gray, and no graph or report uses it until you put it back.',
+    },
+    {
       title: 'Put graphs on a page',
       body: 'Click New page, choose a layout and add a graph to each panel. Drag a panel to swap it with another. Letters, equal axes and one text size are added for you. The bar below tells you what a reader would notice.',
     },

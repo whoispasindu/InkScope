@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './Icon.tsx'
 import { useAway } from './useAway.ts'
 
@@ -12,8 +12,45 @@ export interface MenuItem {
   chosen?: boolean
   /** Shown before the text, such as a curve sample */
   before?: ReactNode
+  /** A second line that explains the item */
+  more?: string
   /** Stable key when two items can have the same text */
   id?: string
+}
+
+/** The items of an open menu. Arrow keys move through them, and `close` runs before the chosen one. */
+function MenuItems({ items, close }: { items: MenuItem[]; close: () => void }) {
+  return items.map((item) => (
+    <button
+      key={item.id ?? item.text}
+      role={item.chosen === undefined ? 'menuitem' : 'menuitemradio'}
+      aria-checked={item.chosen}
+      disabled={item.off}
+      onClick={() => {
+        close()
+        item.run()
+      }}
+    >
+      {item.before}
+      <span className={item.more ? 'menu-two' : 'cut'}>
+        {item.more ? <strong>{item.text}</strong> : item.text}
+        {item.more && <small>{item.more}</small>}
+      </span>
+      {item.keys && <span className="keys">{item.keys}</span>}
+      {item.chosen && <Icon name="tick" />}
+    </button>
+  ))
+}
+
+/** Moves the focus through the items in `box`. Returns false if the key does something else. */
+function moveInMenu(event: React.KeyboardEvent, box: HTMLElement | null): boolean {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+  if (!step) return false
+  event.preventDefault()
+  const buttons = [...(box?.querySelectorAll<HTMLButtonElement>('[role^=menuitem]:not(:disabled)') ?? [])]
+  const now = buttons.indexOf(document.activeElement as HTMLButtonElement)
+  buttons.at((now + step + (now < 0 && step < 0 ? 1 : 0)) % buttons.length)?.focus()
+  return true
 }
 
 /** A button with a list below it. Arrow keys move through the list. */
@@ -21,13 +58,10 @@ export function MenuButton({ items, label, title, className, right, children }: 
   const [open, setOpen] = useState(false)
   const box = useAway<HTMLDivElement>(open, () => setOpen(false))
   const move = (event: React.KeyboardEvent) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
-    if (!step) return
+    if (open) return void moveInMenu(event, box.current)
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
-    if (!open) return setOpen(true)
-    const buttons = [...(box.current?.querySelectorAll<HTMLButtonElement>('[role^=menuitem]:not(:disabled)') ?? [])]
-    const now = buttons.indexOf(document.activeElement as HTMLButtonElement)
-    buttons.at((now + step + (now < 0 && step < 0 ? 1 : 0)) % buttons.length)?.focus()
+    setOpen(true)
   }
   return (
     <div className="anchor" ref={box} onKeyDown={move}>
@@ -36,25 +70,25 @@ export function MenuButton({ items, label, title, className, right, children }: 
       </button>
       {open && (
         <div className={right ? 'pop menu right' : 'pop menu'} role="menu">
-          {items.map((item) => (
-            <button
-              key={item.id ?? item.text}
-              role={item.chosen === undefined ? 'menuitem' : 'menuitemradio'}
-              aria-checked={item.chosen}
-              disabled={item.off}
-              onClick={() => {
-                setOpen(false)
-                item.run()
-              }}
-            >
-              {item.before}
-              <span className="cut">{item.text}</span>
-              {item.keys && <span className="keys">{item.keys}</span>}
-              {item.chosen && <Icon name="tick" />}
-            </button>
-          ))}
+          <MenuItems items={items} close={() => setOpen(false)} />
         </div>
       )}
+    </div>
+  )
+}
+
+/** The menu of the right mouse button, beside the mouse and always inside the window. */
+export function PointMenu({ x, y, items, label, onClose }: { x: number; y: number; items: MenuItem[]; label: string; onClose: () => void }) {
+  const box = useAway<HTMLDivElement>(true, onClose)
+  const [place, setPlace] = useState({ left: x, top: y })
+  useLayoutEffect(() => {
+    const { width, height } = box.current!.getBoundingClientRect()
+    setPlace({ left: Math.max(4, Math.min(x, window.innerWidth - width - 4)), top: Math.max(4, Math.min(y, window.innerHeight - height - 4)) })
+    box.current!.focus()
+  }, [box, x, y])
+  return (
+    <div className="pop menu point-menu" role="menu" aria-label={label} tabIndex={-1} ref={box} style={place} onKeyDown={(event) => moveInMenu(event, box.current)} onContextMenu={(event) => event.preventDefault()}>
+      <MenuItems items={items} close={onClose} />
     </div>
   )
 }

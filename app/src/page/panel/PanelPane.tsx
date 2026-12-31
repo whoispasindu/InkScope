@@ -1,5 +1,5 @@
 import { useApp } from '../../shared/app.ts'
-import { formatDate, formatNumber } from '../../shared/cells.ts'
+import { dateText, formatNumber } from '../../shared/cells.ts'
 import { Fold, MenuButton, Select, Switch, type MenuItem } from '../../shared/controls.tsx'
 import type { DrawnAxis, GraphKind } from '../../shared/engine.ts'
 import { curveStyle, isXY } from '../../shared/figure/curves.ts'
@@ -23,7 +23,7 @@ const isSimpleXY = (kind: GraphKind): kind is SimpleXYKind => kind === 'both' ||
 
 function axisRange(axis: DrawnAxis): string {
   const show = (value: number) =>
-    axis.kind === 'date' ? formatDate(new Date(value / 1000).toISOString().replace('Z', '')) : formatNumber(value)
+    axis.kind === 'date' ? dateText(value) : formatNumber(value)
   return `${show(axis.low)} to ${show(axis.high)}`
 }
 

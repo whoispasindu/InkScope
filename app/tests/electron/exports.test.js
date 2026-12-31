@@ -33,6 +33,7 @@ function makeExports() {
     asked.push([operation, values, job])
     if (operation === 'look_for_files') return { found: true, there: [] }
     if (operation === 'save_figures') return { state: 'saved', names: [] }
+    if (operation === 'save_results') return { rows: 3 }
     if (operation === 'save_sheet') return { rows: 5, hidden: 1 }
     throw new Error(`Unexpected operation: ${operation}`)
   }
@@ -105,6 +106,16 @@ test('saveSheet returns null when cancelled, adds .csv when missing, and returns
     ['save_sheet', { table, path: `${target}.csv` }, 2],
     ['save_sheet', { table, path: tsvTarget }, 3],
   ])
+})
+
+test('saveResults sends the ID of the report and the chosen file, never a path of the screen', async () => {
+  const { asked, exports } = makeExports()
+  await assert.rejects(exports.saveResults({ analysis: table, name: 'Fit', path: 'C:/secret' }, async () => 'x.csv'), /not allowed/)
+  assert.equal(await exports.saveResults({ analysis: table, name: 'Fit' }, async () => null), null)
+  assert.deepEqual(asked, [])
+  const target = path.join(folder, 'fit')
+  assert.deepEqual(await exports.saveResults({ analysis: table, name: 'Fit' }, async () => target), { rows: 3, file: 'fit.csv' })
+  assert.deepEqual(asked, [['save_results', { analysis: table, path: `${target}.csv` }, undefined]])
 })
 
 test('saveSheet refuses an existing file when .csv was added', async () => {

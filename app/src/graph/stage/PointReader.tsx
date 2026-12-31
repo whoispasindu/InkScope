@@ -7,10 +7,12 @@ interface PointReaderProps {
   place: CSSProperties
   onClose: () => void
   onShowData: () => void
+  /** “Exclude this point…” or “Put back”. Null for a mean, which has no row of its own. */
+  action: { text: string; run: () => void } | null
 }
 
 /** The small window with the values of the selected point. */
-export function PointReader({ text, place, onClose, onShowData }: PointReaderProps) {
+export function PointReader({ text, place, onClose, onShowData, action }: PointReaderProps) {
   return (
     <div className="graph-reader" role="group" aria-label="Selected point" style={place}>
       <div className="graph-reader-head">
@@ -24,6 +26,7 @@ export function PointReader({ text, place, onClose, onShowData }: PointReaderPro
         </div>
       ))}
       <button className="box" onClick={onShowData}><Icon name="table" size={16} color="var(--icon-table)" />Show in data</button>
+      {action && <button className="box" onClick={action.run}>{action.text}</button>}
     </div>
   )
 }

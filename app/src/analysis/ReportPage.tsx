@@ -1,0 +1,179 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { analysisInfo } from '../shared/analysisKinds.ts'
+import { resultNumber, withUnit } from '../shared/analysisText.ts'
+import { Segments } from '../shared/controls.tsx'
+import type { AreaDataset } from '../shared/engine.ts'
+import { Icon } from '../shared/Icon.tsx'
+import { joinWords, many, whole } from '../shared/text.ts'
+import { useCopyText } from '../shared/useCopyText.ts'
+import { reportCharts } from './charts.ts'
+import { ChartView } from './ChartView.tsx'
+import { datasetColor, datasetName, useReport } from './report.ts'
+import { SECTIONS, type Section } from './sections.ts'
+import { reportTables, sameUnits, type ReportTable } from './tables.ts'
+import { rangeText, sentence } from './words.ts'
+
+const VIEWS = [['part', 'Range'], ['all', 'All data']] as const
+
+interface ReportPageProps {
+  /** The IDs of the folded sections */
+  folded: ReadonlySet<string>
+  onFold: (id: string) => void
+  onShowData: () => void
+}
+
+/** The report: what it is about, what needs attention, and all its sections. */
+export function ReportPage({ folded, onFold, onShowData }: ReportPageProps) {
+  const { result, settings, problem, busy, place, table, change } = useReport()
+  const [view, setView] = useState<'part' | 'all'>(settings.kind === 'line' ? 'part' : 'all')
+  const all = settings.range === 'all' || view === 'all'
+  const groupName = table.columns.find((column) => column.id === settings.group)?.name ?? ''
+  const tables = useMemo(() => (result ? reportTables(result, settings.decimals) : {}), [result, settings.decimals])
+  const charts = useMemo(() => (result?.datasets.length ? reportCharts(result, place, all, groupName) : {}), [result, place, all, groupName])
+
+  const content = (section: Section): ReactNode => {
+    if (section.id === 'steps') return result?.kind === 'area' && <Steps dataset={result.datasets[place]} />
+    return (
+      <>
+        {tables[section.id] && <NumbersTable title={section.title} table={tables[section.id]} />}
+        {section.words && <Words />}
+        {charts[section.id] && <ChartView chart={charts[section.id]} />}
+        {charts[section.id] && result!.datasets.length > charts[section.id].shown.length && <p className="report-note">The graph shows {charts[section.id].shown.length} of {whole(result!.datasets.length)} datasets. Click a row in the first table to see another one.</p>}
+      </>
+    )
+  }
+  return (
+    <div className="report-scroll" tabIndex={0} role="region" aria-label="Report" aria-busy={busy}>
+      <div className={busy ? 'report busy' : 'report'}>
+        <ReportHead onShowData={onShowData} />
+        {problem && <Warning text={problem} />}
+        {result && result.datasets.length > 1 && !sameUnits(result) && <Warning text="These columns have different units. Compare only numbers with the same unit." />}
+        {result?.datasets.filter((dataset) => dataset.problem).map((dataset) => (
+          <Warning key={dataset.key} text={`${datasetName(dataset)}: ${dataset.problem}`}>
+            {settings.kind === 'area' && settings.gap === 'stop' && dataset.problem.includes('Join the points') && <button className="box" onClick={() => change({ gap: 'join' })}>Join the points</button>}
+          </Warning>
+        ))}
+        {result && SECTIONS[settings.kind].map((section) => {
+          const open = !folded.has(section.id)
+          return (
+            <section key={section.id} className="report-section" data-section={section.id} aria-label={section.title}>
+              <header>
+                <button aria-expanded={open} onClick={() => onFold(section.id)}>
+                  <Icon name={open ? 'down' : 'next'} size={14} />
+                  {section.id === 'picture' && settings.kind === 'area' && result.datasets[place] ? `Area under ${datasetName(result.datasets[place])}` : section.title}
+                </button>
+                {section.id === 'picture' && settings.range !== 'all' && settings.kind !== 'statistics' && <Segments value={view} options={VIEWS} label="Show" onChange={setView} />}
+              </header>
+              {open && content(section)}
+              {open && section.note && <p className="report-note">{section.note}</p>}
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function ReportHead({ onShowData }: { onShowData: () => void }) {
+  const { analysis, settings, table, result } = useReport()
+  const { icon, name } = analysisInfo(settings.kind)
+  const letter = (id: string) => table.columns.find((column) => column.id === id)?.letter ?? ''
+  const letters = settings.ys.map(letter)
+  const listed = letters.length > 6 ? `${letters.slice(0, 5).join(', ')} and ${letters.length - 5} more` : joinWords(letters)
+  const excluded = result?.datasets.reduce((sum, dataset) => sum + dataset.excluded.length, 0) ?? 0
+  return (
+    <section className="report-head" aria-label="About this report">
+      <div>
+        <Icon name={icon} color="var(--icon-purple)" />
+        <h2 className="cut">{analysis.name}</h2>
+        {!analysis.name.startsWith(name) && <span>{name}</span>}
+        <span className="project-space" />
+        <span className="report-follows" title="The report calculates again when the data changes."><Icon name="okay" size={15} />Follows the data</span>
+      </div>
+      <div>
+        <button className="report-source" onClick={onShowData}>
+          <Icon name="link" size={15} />
+          {table.name}: {letters.length === 1 ? 'column' : 'columns'} {listed}{settings.group && `, grouped by ${letter(settings.group)}`}
+        </button>
+        <span>{rangeText(settings, result?.datasets[0])}</span>
+        {excluded > 0 && <span className="report-excluded"><Icon name="cross" size={14} />{many(excluded, 'point')} excluded</span>}
+      </div>
+    </section>
+  )
+}
+
+function Warning({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <div className="report-warning" role="status">
+      <Icon name="warn" />
+      <span>{text}</span>
+      {children}
+    </div>
+  )
+}
+
+/** One row for each dataset. A click chooses the dataset for the sentence and the graphs. */
+function NumbersTable({ title, table }: { title: string; table: ReportTable }) {
+  const { result, place, pickDataset } = useReport()
+  const { datasets } = result!
+  const same = sameUnits(result!)
+  return (
+    <div className="report-table" tabIndex={0} role="region" aria-label={`${title}, table`}>
+      <table className="result-table">
+        <thead><tr>{table.heads.map((head, i) => <th key={i} scope="col" title={head.tip}>{head.text}</th>)}</tr></thead>
+        <tbody>
+          {datasets.map((dataset, row) => (
+            <tr key={dataset.key} className={row === place && datasets.length > 1 ? 'chosen' : undefined} onClick={() => pickDataset(row)}>
+              <th scope="row">
+                <button aria-pressed={row === place} title={datasetName(dataset)}>
+                  <span className="chart-key" style={{ background: datasetColor(row) }} />
+                  <span className="cut">{datasetName(dataset)}{!same && dataset.units.y && ` (${dataset.units.y})`}</span>
+                </button>
+              </th>
+              {table.rows[row].map((text, i) => <td key={i}>{text}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Words() {
+  const { result, place, settings, table } = useReport()
+  const copyText = useCopyText()
+  const words = sentence(result!, place, settings, table)
+  return words && (
+    <div className="report-words">
+      <p>{words}</p>
+      <button className="box" title="Copy this sentence for your paper" onClick={() => copyText(words)}><Icon name="copy" size={15} />Copy</button>
+    </div>
+  )
+}
+
+/** The area between each two points, and the total until there. A click shows the row in the data. */
+function Steps({ dataset }: { dataset: AreaDataset }) {
+  const { settings, showRow } = useReport()
+  if (!dataset.more) return <p className="report-note">There is no area for {datasetName(dataset)} yet.</p>
+  const show = (value: number) => resultNumber(value, settings.decimals)
+  const { steps } = dataset.more
+  const left = dataset.numbers!.count - 1 - steps.length
+  return (
+    <>
+      <div className="report-table" tabIndex={0} role="region" aria-label="Between the points, table">
+        <table className="result-table">
+          <thead><tr><th scope="col">{withUnit(dataset.x_name, dataset.units.x)}</th><th scope="col">Row</th><th scope="col">{withUnit('Area of this step', dataset.units.area)}</th><th scope="col">Total</th></tr></thead>
+          <tbody>
+            {steps.map((step) => (
+              <tr key={step.row} onClick={() => showRow(dataset.y, step.row)}>
+                <th scope="row"><button title="Show this row in the data">{show(step.x_from)} to {show(step.x_to)}</button></th>
+                <td>{whole(step.row)}</td><td>{show(step.area)}</td><td>{show(step.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="report-note">{datasetName(dataset)}. Click a row to see it in the data.{left > 0 && ` The table shows the first ${whole(steps.length)} steps. ${whole(left)} more are in the total.`}</p>
+    </>
+  )
+}

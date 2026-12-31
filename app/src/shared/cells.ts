@@ -15,6 +15,12 @@ export function formatDate(value: string): string {
   return value.replace('T', ' ').replace(/\.0+$/, '').replace(/:00$/, '').replace(/ 00:00$/, '')
 }
 
+/** A date of a graph or a report, in microseconds since 1970. An impossible date gives an empty text. */
+export function dateText(microseconds: number): string {
+  const date = new Date(microseconds / 1000)
+  return Number.isNaN(date.getTime()) ? '' : formatDate(date.toISOString().replace('Z', ''))
+}
+
 /** A cell as it is shown. `decimals` is the user's choice, or -1. */
 export function formatCell(value: Cell, column: Pick<Column, 'kind' | 'decimals'>): string {
   if (value === null) return ''

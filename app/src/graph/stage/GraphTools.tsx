@@ -17,6 +17,7 @@ export function GraphTools({ stage, onPane }: { stage: Stage; onPane: (pane: Pan
       {tool('pointer', 'Select', 'pointer')}
       {tool('pan', 'Move the page', 'hand')}
       {tool('reader', 'Read values', 'reader')}
+      {tool('part', 'Select a part of the curve', 'part')}
       {tool('region', 'Zoom into the data', 'region')}
       <ToolButton text="Fit all data" icon="fit" run={stage.fitData} />
       <span />

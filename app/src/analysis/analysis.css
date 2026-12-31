@@ -1,0 +1,114 @@
+/* The Analysis page: the report, its small graphs, its settings and its windows. */
+
+/* The buttons above a report */
+.report-toolbar { flex: none; min-height: 43px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 12px; background: linear-gradient(var(--surface), var(--bar-end)); border-bottom: 1px solid var(--line); }
+.report-toolbar .menu:has(.menu-two) { width: 330px; }
+
+/* The report */
+.report-scroll { flex: 1; min-height: 120px; overflow: auto; background: var(--surface-quiet); }
+.report-scroll:focus-visible, .report-table:focus-visible { outline-offset: -2px; }
+.report { max-width: 980px; margin: 0 auto; padding: 16px 18px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+.report.busy { opacity: .75; }
+.report-head { border: 1px solid var(--report-line); border-radius: 9px; background: var(--surface); overflow: hidden; }
+.report-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 7px 14px; border-top: 1px solid var(--report-line); font-size: 13px; color: var(--text-quiet); }
+.report-head > div:first-child { min-height: 44px; box-sizing: border-box; gap: 4px 10px; border-top: 0; background: var(--report-head); font-size: 13.5px; color: var(--text-tool); }
+.report-head h2 { font-size: 16px; font-weight: 650; letter-spacing: -.3px; color: var(--text); }
+.report-follows, .report-excluded { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.report-excluded { font-size: 13px; color: var(--text-warn); }
+.report-source { height: 24px; margin-left: -6px; padding: 0 6px; font-size: 13px; color: var(--link); }
+.report-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; padding: 9px 13px; border-radius: 9px; background: var(--warn); color: var(--text-warn); line-height: 1.45; }
+.report-warning > span { flex: 1 1 260px; }
+.report-warning > .box { color: var(--text); }
+
+/* One part of the report */
+.report-section { flex: none; border: 1px solid var(--grid-line); border-radius: 9px; background: var(--surface); overflow: clip; scroll-margin-top: 10px; }
+.report-section > header { display: flex; align-items: center; min-height: 34px; padding-right: 8px; background: var(--column-head); }
+.report-section > header > button { flex: 1; min-width: 0; height: 34px; border-radius: 0; font-weight: 600; color: var(--text-column); }
+.report-section > header > button:focus-visible { outline-offset: -2px; }
+.report-section > header .icon { stroke-width: 2.2; }
+.report-section .segments button { height: 23px; padding: 0 9px; font-size: 12.5px; }
+.report-note { padding: 8px 14px 10px; border-top: 1px solid var(--grid-line-row); color: var(--text-quiet); font-size: 13px; line-height: 1.5; }
+.report-words { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--grid-line-row); }
+.report-words p { flex: 1; margin: 5px 0; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+
+/* Its tables. The name of a dataset stays visible when a wide table moves sideways. */
+.report-table { max-height: 330px; overflow: auto; }
+.report-table tbody tr { cursor: pointer; }
+.report-table tbody tr:hover { background: var(--surface-hover); }
+.report-table tbody tr.chosen { background: var(--chosen-column); }
+.report-table th:first-child { position: sticky; left: 0; background: inherit; }
+.report-table tbody tr { background: var(--surface); }
+.report-table thead th:first-child { z-index: 2; background: var(--label-row); }
+.report-table tbody th button { height: 24px; max-width: 260px; margin-left: -6px; padding: 0 6px; gap: 8px; }
+.report-table tbody th button:hover { background: none; }
+.report-table tbody tr.chosen th button { font-weight: 600; }
+
+/* A small graph. Its paper stays white in dark mode, because the colors of the data are made for white. */
+.chart { padding: 8px 12px 10px; }
+.chart-keys { display: flex; flex-wrap: wrap; gap: 3px 16px; padding: 2px 4px 5px 8px; }
+.chart-keys button { height: 25px; max-width: 220px; padding: 0 7px; font-size: 13px; }
+.chart-keys button[aria-pressed='true'] { font-weight: 600; }
+.chart-key { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.chart-paper { position: relative; background: #fff; border-radius: 6px; }
+.chart svg:not(.icon) { display: block; width: 100%; height: auto; font-size: 13px; fill: #434953; user-select: none; touch-action: none; }
+.chart svg.drag { cursor: crosshair; }
+.chart-grid { fill: none; stroke: #e4e7ec; }
+.chart-frame { fill: none; stroke: #5a6476; stroke-width: 1.2; }
+.chart-band { fill: #0a6fe626; stroke: #0a6fe6; }
+.chart-picked { fill: none; stroke: #202228; stroke-width: 2; }
+.chart-point { position: absolute; z-index: 5; width: 224px; box-sizing: border-box; padding: 10px 12px 11px; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 8px 30px var(--shadow-pop); }
+.chart-point header { display: flex; align-items: center; }
+.chart-point header strong { flex: 1; font-weight: 600; }
+.chart-point header .tool { width: 24px; height: 24px; margin-right: -5px; }
+.chart-point p { margin: 3px 0 8px; line-height: 1.5; color: var(--text-quiet); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.chart-point footer { display: flex; gap: 6px; }
+.chart-point footer .box:first-child { flex: 1; justify-content: center; }
+
+/* The reports of the project, at the bottom */
+.report-tabs { flex: none; height: 38px; box-sizing: border-box; display: flex; align-items: center; gap: 3px; padding: 0 9px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: linear-gradient(var(--surface), var(--bar-end)); border-top: 1px solid var(--line-strong); }
+.report-tabs button { height: 28px; max-width: 220px; gap: 6px; font-size: 13px; color: var(--text-tab); }
+.report-tabs button[aria-current='true'] { background: var(--chosen-tab); color: var(--link); font-weight: 600; }
+
+/* Settings */
+.analysis-settings { flex: 1; min-height: 0; overflow: auto; }
+.analysis-columns { display: flex; flex-direction: column; gap: 7px; max-height: 230px; overflow: auto; padding: 1px; }
+.analysis-columns > div { display: flex; align-items: center; gap: 9px; flex: none; }
+.analysis-columns .cut { flex: 1; }
+.analysis-switch { grid-template-columns: 1fr auto; }
+.analysis-none { margin: 0; }
+.analysis-excluded { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.analysis-excluded li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+.analysis-excluded li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.analysis-excluded small { display: block; font-size: 13px; color: var(--text-quiet); }
+.analysis-excluded .box, .analysis-all-back { height: 27px; font-size: 13px; }
+.analysis-all-back { margin-top: 10px; }
+.analysis-save { height: 43px; justify-content: center; border-radius: 0; border-top: 1px solid var(--line); color: var(--link); font-weight: 500; }
+.analysis-save:focus-visible { outline-offset: -2px; }
+
+/* Run on another sheet, and Show the line */
+.run-scroll { min-height: 0; overflow: auto; margin: 12px -4px 0; padding: 0 4px 4px; }
+.run-sheets, .line-graphs { flex: none; max-height: 222px; overflow: auto; border: 1px solid var(--grid-line); border-radius: 9px; }
+.run-sheets button, .line-graphs button { width: 100%; height: 36px; gap: 9px; border-radius: 0; }
+.run-sheets button + button, .line-graphs button + button { border-top: 1px solid var(--grid-line-row); }
+.run-sheets button:focus-visible, .line-graphs button:focus-visible { outline-offset: -2px; }
+.run-sheets .cut, .line-graphs .cut { flex: 1; text-align: left; }
+.run-sheets small, .line-graphs small { font-size: 13px; color: var(--text-quiet); }
+.run-sheets button[aria-checked='true'] { background: var(--chosen-column); font-weight: 600; }
+.run-sheets small { font-weight: 400; }
+.run-dot { width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid var(--switch); border-radius: 50%; background: #fff; }
+.run-sheets button[aria-checked='true'] .run-dot { border: 5px solid var(--main); }
+.run-pairs { table-layout: fixed; }
+.run-pairs th { text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.run-pairs th:last-child { text-align: right; }
+.line-graphs { margin-top: 14px; }
+
+/* A project without a report */
+.no-reports { flex: 1; min-height: 0; overflow: auto; box-sizing: border-box; width: 100%; max-width: 720px; margin: 0 auto; padding: 44px 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+.no-reports h2 { font-size: 20px; font-weight: 650; letter-spacing: -.4px; }
+.no-reports label { display: grid; grid-template-columns: auto minmax(0, 260px); align-items: center; gap: 10px; color: var(--text-quiet); }
+.no-reports > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.no-reports > div button { height: auto; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px 15px; white-space: normal; text-align: left; line-height: 1.45; background: var(--surface); border: 1px solid var(--line-control); border-radius: 10px; box-shadow: 0 1px 2px var(--shadow); }
+.no-reports > div button:hover { background: var(--surface-hover); }
+.no-reports strong { font-weight: 600; font-size: 14px; }
+.no-reports small { font-size: 13px; color: var(--text-quiet); }
+.no-reports p { color: var(--text-quiet); line-height: 1.5; }

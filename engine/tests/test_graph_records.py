@@ -91,7 +91,7 @@ def test_names_and_columns_of_graphs_are_checked(workspace):
     with pytest.raises(Problem, match="not in the table"):
         workspace.change_graph(made, "G", settings_for(workspace, ys=("c9",)))
     with pytest.raises(Problem, match="“G” uses this column"):
-        workspace.refuse_if_drawn(workspace.graph(made).settings.table, "c2")
+        workspace.refuse_if_used(workspace.graph(made).settings.table, "c2")
 
 
 def test_projects_from_before_graphs_still_open(workspace):

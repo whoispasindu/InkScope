@@ -1,4 +1,4 @@
-import type { Drawing, GraphSettings } from '../engine.ts'
+import type { Drawing, DrawnCurve, GraphSettings } from '../engine.ts'
 import type { FigureLayout } from './figureLayout.ts'
 import { textWidth } from './measure.ts'
 import { plainText } from './richText.ts'
@@ -12,6 +12,8 @@ export interface PointMm {
 export interface PointHit {
   curve: number
   point: number
+  /** True for an excluded point. `point` is then its place in `excluded` of the curve. */
+  excluded?: boolean
 }
 
 export type FigurePart = 'legend' | { note: number } | 'x_axis' | 'y_axis' | 'right_axis' | 'plot' | 'page'
@@ -65,26 +67,31 @@ export function nearestPoint(
   const inside = (px: number, py: number) => px >= left - 0.1 && px <= right + 0.1 && py >= top - 0.1 && py <= bottom + 0.1
   let bestCurve = -1
   let bestPoint = -1
+  let bestExcluded = false
   let best = reach
   drawing.curves.forEach((curve, c) => {
     if (!layout.styleOf(curve).show) return
     // Where curves cross, the selected one wins.
     const bonus = curve.key === preferKey ? 0.15 : 0
-    for (let i = 0; i < curve.x.length; i++) {
-      const px = layout.x(curve.x[i])
-      if (Math.abs(px - at.x) > best + bonus) continue
-      const py = layout.y(curve.y[i], curve.right)
-      if (!inside(px, py)) continue
+    const look = (x: number, y: number, i: number, excluded: boolean) => {
+      const px = layout.x(x)
+      if (Math.abs(px - at.x) > best + bonus) return
+      const py = layout.y(y, curve.right)
+      if (!inside(px, py)) return
       const distance = Math.hypot(px - at.x, py - at.y) - bonus
       if (distance < best) {
         best = distance
         bestCurve = c
         bestPoint = i
+        bestExcluded = excluded
       }
     }
+    for (let i = 0; i < curve.x.length; i++) look(curve.x[i], curve.y[i], i, false)
+    curve.excluded.forEach((point, i) => look(point.x, point.y, i, true))
   })
 
-  return bestCurve < 0 ? null : { curve: bestCurve, point: bestPoint }
+  if (bestCurve < 0) return null
+  return bestExcluded ? { curve: bestCurve, point: bestPoint, excluded: true } : { curve: bestCurve, point: bestPoint }
 }
 
 /** Which part of the figure page lies under `at` (in mm). */
@@ -130,6 +137,12 @@ export function partAt(settings: GraphSettings, layout: FigureLayout, at: PointM
   return 'page'
 }
 
+/** The values of a point, or null if the curve has no such point any more. */
+export function pointValues(curve: DrawnCurve, hit: PointHit): PointMm | null {
+  if (hit.excluded) return curve.excluded[hit.point] ?? null
+  return hit.point >= 0 && hit.point < curve.x.length ? { x: curve.x[hit.point], y: curve.y[hit.point] } : null
+}
+
 /** Position in millimetres on the page of a hit returned by `nearestPoint`. */
 export function pointPlace(
   settings: GraphSettings,
@@ -148,8 +161,9 @@ export function pointPlace(
     return Number.isFinite(px) && Number.isFinite(py) ? { x: px, y: py } : null
   }
 
-  if (hit.point < 0 || hit.point >= curve.x.length || hit.point >= curve.y.length) return null
-  const px = layout.x(curve.x[hit.point])
-  const py = layout.y(curve.y[hit.point], curve.right)
+  const place = pointValues(curve, hit)
+  if (!place) return null
+  const px = layout.x(place.x)
+  const py = layout.y(place.y, curve.right)
   return Number.isFinite(px) && Number.isFinite(py) ? { x: px, y: py } : null
 }

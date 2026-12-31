@@ -1,12 +1,13 @@
-"""Count, mean, standard deviation, smallest and largest value. The only place where these are calculated."""
+"""Count, mean, standard deviation, quartiles, smallest and largest value. The only place where these are calculated."""
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import numpy as np
 import polars as pl
 
 from .source_rows import Cancelled
 from .table_store import POLARS_TYPES
-from .worksheet import Rows, Worksheet
+from .worksheet import Build, Rows, Worksheet
 
 _PART_SCHEMA = {
     "count": pl.Int64,
@@ -27,15 +28,21 @@ class Statistics:
     mixed_units: bool = False
 
 
-def describe(sheet: Worksheet, columns: Sequence[str], rows: Rows | None, cancelled: Cancelled) -> Statistics:
-    """All numbers in these cells together. Columns with different units get no mean, because it would mean nothing."""
+def describe(
+    sheet: Worksheet, columns: Sequence[str], rows: Rows | None, cancelled: Cancelled, only: Build = lambda part: part, more: Sequence[str] = (),
+) -> Statistics:
+    """All numbers in these cells together. Columns with different units get no mean, because it would mean nothing.
+
+    `only` can filter the rows, also with the columns in `more`.
+    """
     numbers = [name for name in columns if sheet.columns[name].kind == "number"]
     if not numbers:
         counted = sheet.run(lambda frame: frame.select(pl.sum_horizontal(pl.col(columns).count())), columns, rows, cancelled)
         return Statistics(int(sum(frame.item() for frame in counted)))
     mixed = len({sheet.columns[name].unit.strip() for name in numbers}) > 1
     part_rows = []
-    for frame in sheet.run(lambda part: part.select(_struct_summary(name) for name in numbers), numbers, rows, cancelled):
+    read = list(dict.fromkeys([*numbers, *more]))
+    for frame in sheet.run(lambda part: only(part).select(_struct_summary(name) for name in numbers), read, rows, cancelled):
         for name in numbers:
             entry = frame[name][0]
             if entry["count"]:
@@ -47,6 +54,12 @@ def describe(sheet: Worksheet, columns: Sequence[str], rows: Rows | None, cancel
     if mixed:
         return Statistics(count, mixed_units=True)
     return Statistics(count, result["mean"][0], result["sd"][0], result["min"][0], result["max"][0])
+
+
+def quartiles(values: np.ndarray) -> tuple[float, float, float]:
+    """The first quartile, the median and the third quartile. Between two values it takes the straight line, at place (n - 1) * p."""
+    low, middle, high = np.quantile(values, (0.25, 0.5, 0.75))
+    return float(low), float(middle), float(high)
 
 
 def is_there(sheet: Worksheet, column: str) -> pl.Expr:

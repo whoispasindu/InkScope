@@ -23,7 +23,15 @@ def shown_rows(sheet: Worksheet, view: View | None, start: int, count: int) -> R
 
 def read_block(sheet: Worksheet, rows: Rows, columns: Sequence[str]) -> dict[str, Any]:
     frame = sheet.read(rows, columns)
-    return {ROW_ID: frame[ROW_ID].to_list(), "cells": json_columns(frame.drop(ROW_ID)), "edited": _edited(sheet, frame[ROW_ID], columns)}
+    return {ROW_ID: frame[ROW_ID].to_list(), "cells": json_columns(frame.drop(ROW_ID)), "edited": _edited(sheet, frame[ROW_ID], columns), "excluded": _excluded(sheet, frame[ROW_ID], columns)}
+
+
+def _excluded(sheet: Worksheet, ids: pl.Series, columns: Sequence[str]) -> list[dict[str, Any]]:
+    """The cells that no calculation uses, with the reasons."""
+    if not sheet.record.exclusions:
+        return []
+    places = {row_id: place for place, row_id in enumerate(ids.to_list())}
+    return [{"row": places[one.row], "column": one.column, "reason": one.reason} for one in sheet.record.exclusions if one.row in places and one.column in columns]
 
 
 def _edited(sheet: Worksheet, ids: pl.Series, columns: Sequence[str]) -> list[dict[str, Any]]:

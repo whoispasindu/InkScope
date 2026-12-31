@@ -69,12 +69,15 @@
   --row-head: light-dark(#f3f5f9, #24282f);
   --column-head: light-dark(#edf1f7, #292e36);
   --label-row: light-dark(#fff9dd, #2c291c);
+  --report-head: light-dark(#dfecff, #1f2f47);
+  --report-line: light-dark(#c3d6ee, #35496a);
   --formula-row: light-dark(#f7f3fd, #26222f);
   --chosen-head: light-dark(#d5e9ff, #1f3d61);
   --chosen-cell: light-dark(#e0eeff, #20364f);
   --chosen-active: light-dark(#e9f3ff, #22344c);
   --chosen-column: light-dark(#f4f9ff, #212a36);
   --edited: light-dark(#fff0c5, #453a16);
+  --excluded: light-dark(#eef0f3, #2a2d33);
   --wrong: light-dark(#ffe3dc, #4a241d);
 
   /* Blue parts */
@@ -111,5 +114,6 @@
   --data-3: #0b957c;
   --data-4: #7551cb;
   --data-5: #c77700;
+  --data-rest: #7f8a9b;
   --data-other: light-dark(#b4bcc9, #58606d);
 }

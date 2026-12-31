@@ -2,7 +2,7 @@
 
 A free, private research app for Windows, Mac and Linux. Open your data, make a paper-ready graph, and later write the paper, all in one place and all on your own computer.
 
-> **Early preview.** You can import, edit, sort, filter and calculate, make six types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Analysis comes next. [Plan.md](Plan.md) shows what is finished and what comes next.
+> **Early preview.** You can import, edit, sort, filter and calculate, make six types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. The next version adds statistics, linear fits, areas and highest values. [Plan.md](Plan.md) shows what is finished and what comes next.
 
 ## Install
 

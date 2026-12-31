@@ -44,7 +44,7 @@ const SIZE_OPTIONS: readonly (readonly [string, string])[] = [
 
 /** Plot tab of Plot Details: line, color, symbol, name, right axis, shaded area and display. */
 export function PlotPane() {
-  const { say } = useApp()
+  const { say, project, showAnalysis } = useApp()
   const { settings, drawing, curve, change, changeCurves, onPage } = useGraph()
 
   if (!drawing || !curve) return null
@@ -66,6 +66,8 @@ export function PlotPane() {
     settings.ys.length > 1 &&
     curve.column !== '' &&
     (isOnRight || leftCount > 1)
+
+  const fits = xy && onPage === null ? (project?.analyses.filter((item) => settings.fits.includes(item.id)) ?? []) : []
 
   const otherCurves = drawing.curves.filter((item) => item.key !== curve.key)
   const showShadedArea = onPage === null && xy && drawing.curves.length >= 2
@@ -221,8 +223,28 @@ export function PlotPane() {
         </Fold>
       )}
 
+      {fits.length > 0 && (
+        <Fold title="Fitted lines">
+          <div className="rows">
+            {fits.map((fit) => (
+              <div className="row plot-fit" key={fit.id}>
+                <span className="cut" title={fit.name}>{fit.name}</span>
+                <button type="button" className="box" onClick={() => showAnalysis(fit.id)}>Report</button>
+                <button type="button" className="box" onClick={() => change({ fits: settings.fits.filter((id) => id !== fit.id) })}>Remove</button>
+              </div>
+            ))}
+          </div>
+        </Fold>
+      )}
+
       <Fold title="Display">
         <div className="rows">
+          {xy && onPage === null && (
+            <div className="row">
+              <span>Excluded</span>
+              <Switch on={settings.excluded} label="Show excluded points" onChange={(excluded) => change({ excluded })} />
+            </div>
+          )}
           {xy && (
             <div className="row">
               <span>Show legend</span>

@@ -39,8 +39,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Done |
 | 4. Graphs | Make and style the common scientific graphs | L | Done |
 | 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Done |
-| **Release 0.1** | **Public preview: worksheet and graphs** | | Prepared, waiting for review |
-| 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Not started |
+| **Release 0.1** | **Public preview: worksheet and graphs** | | Published, 31 December 2026 |
+| 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Built, waits for review |
 | 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Not started |
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Not started |
 | **Release 0.2** | **Analysis** | | |
@@ -297,20 +297,21 @@ Before release:
 - [x] Decide on signed installers. Version 0.1 is not signed. After the release, apply for free Windows signing at the [SignPath Foundation](https://signpath.org). A Mac signature costs about 99 US dollars a year, so it waits.
 - [x] Say clearly what it cannot do yet, in the [release notes](RELEASE_NOTES.md) and in the app under Help.
 
-The owner then makes the repository public and publishes the draft release.
+The repository is public, and version 0.1.0 was published on 31 December 2026.
 
 - [ ] Ask at least five researchers, from at least two fields, to make a figure without help. The task is in [researcher-test.md](design/researcher-test.md), and the notes for the owner are in [researcher-test-notes.md](design/researcher-test-notes.md).
 
-**Fix what stops them before starting Phase 6.** If they would not use it again, find out why before adding features.
+The owner chose to start Phase 6 while this test runs. **What stops the researchers is still fixed first**, before new features. If they would not use the app again, find out why.
 
 ### Phase 6. Basic analysis
 
-- [ ] Design and approve the screens for this phase.
-- [ ] Descriptive statistics, linear fit, area under a curve and highest value.
-- [ ] Exclude a point with a reason, show it differently, and undo it.
-- [ ] Save each analysis with its settings, and rerun it when data changes.
-- [ ] Start an analysis from a selected part of a graph.
-- [ ] Rerun a saved analysis on another dataset.
+- [x] Design and approve the screens for this phase.
+- [x] Descriptive statistics, linear fit, area under a curve and highest value.
+- [x] Exclude a point with a reason, show it differently, and undo it.
+- [x] Save each analysis with its settings, and rerun it when data changes.
+- [x] Start an analysis from a selected part of a graph.
+- [x] Rerun a saved analysis on another dataset.
+- [x] Two extras that the owner chose: show a fitted line in a graph, and make a new sheet from the results.
 
 **Done when:** excluding 16 MPa from the four-sample example gives a mean of 12.0 with n = 3, and Gel A matches the PRD:
 
@@ -320,6 +321,8 @@ The owner then makes the repository public and publishes the draft release.
 | Slope (kPa per percentage point) | 1.616364 | 1.684545 |
 | Area (kJ/m³) | 97.25 | 98.00 |
 | Highest stress (kPa) | 189 | 204 |
+
+The automatic tests check all these numbers, in the engine and in the real app. A project saved with this version cannot be opened by version 0.1.0.
 
 ### Phase 7. Fitting and peaks
 
@@ -494,4 +497,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 5 are merged. Release 0.1 is prepared on the branch `release-0.1` and waits for the owner's review. After the merge: make the repository public, publish the release, apply to SignPath, and test with five researchers. Phase 6 starts after that test.
+Phases 0 to 5 are merged and Release 0.1 is public. Phase 6 is finished on the branch `phase-6-basic-analysis` and waits for the owner's review. Phase 7 starts after the merge, with its design. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.

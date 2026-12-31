@@ -29,6 +29,10 @@ export const SYMBOL_VERTICES: Record<Exclude<SymbolShape, 'circle'>, readonly (r
   ],
 }
 
+/** An excluded point is an open gray circle, with a cross that reaches this far out of it. */
+export const EXCLUDED_COLOR = '#7c8594'
+export const EXCLUDED_CROSS = 1.45
+
 /** SVG path of one marker centred at (x, y) with radius r in millimetres. */
 export function symbolPath(shape: SymbolShape, x: number, y: number, r: number): string {
   if (shape === 'circle') {

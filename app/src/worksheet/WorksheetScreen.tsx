@@ -1,19 +1,21 @@
 import { useState } from 'react'
+import { ANALYSIS_KINDS } from '../shared/analysisKinds.ts'
 import { useApp } from '../shared/app.ts'
-import { askApp, type Project } from '../shared/engine.ts'
+import type { Project } from '../shared/engine.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { ProjectFrame } from '../shared/project/ProjectFrame.tsx'
+import { cellItems } from '../shared/sheet/cellItems.ts'
 import { CellStore } from '../shared/sheet/cellStore.ts'
 import { Grid } from '../shared/sheet/Grid.tsx'
 import { SheetContext } from '../shared/sheet/sheet.ts'
 import { useCellActions } from '../shared/sheet/useCellActions.ts'
 import { useSheetState } from '../shared/sheet/useSheetState.ts'
-import { keys } from '../shared/text.ts'
+import { useStartAnalysis } from '../shared/useStartAnalysis.ts'
 import { TitleBar } from '../shared/TitleBar.tsx'
 import { ColumnList } from './ColumnList.tsx'
 import { ColumnPanel } from './ColumnPanel.tsx'
 import { FormulaBar } from './FormulaBar.tsx'
-import { newColumnItems, sortItems } from './sheetMenus.ts'
+import { graphColumns, newColumnItems, sortItems } from './sheetMenus.ts'
 import { SheetStatus } from './SheetStatus.tsx'
 import { SheetTabs } from './SheetTabs.tsx'
 import { SheetToolbar, type OpenForm } from './SheetToolbar.tsx'
@@ -45,14 +47,10 @@ function OpenSheets({ project }: { project: Project }) {
   const sheet = useSheetState(project)
   const actions = useCellActions(sheet)
   const save = useSaveSheet(sheet.table)
+  const startAnalysis = useStartAnalysis()
   const [store] = useState(() => new CellStore(say))
   const [labels, setLabels] = useState(true)
   const [form, setForm] = useState<OpenForm>(null)
-
-  const paste = () => {
-    document.querySelector<HTMLElement>('.sheet-grid')?.focus()
-    void askApp('pasteHere')
-  }
   return (
     <SheetContext value={sheet}>
       <ProjectFrame
@@ -60,13 +58,7 @@ function OpenSheets({ project }: { project: Project }) {
         sheet={sheet.table.id}
         onSheet={(id) => sheet.openTable(id)}
         file={[{ text: 'Save this sheet as CSV', run: () => void save() }]}
-        edit={[
-          { text: 'Cut', keys: keys('Ctrl+X'), run: () => void actions.cut() },
-          { text: 'Copy', keys: keys('Ctrl+C'), run: () => void actions.copy() },
-          { text: 'Paste', keys: keys('Ctrl+V'), run: paste },
-          { text: 'Fill down', keys: keys('Ctrl+D'), run: () => void actions.fillDown() },
-          { text: 'Clear cells', keys: 'Delete', run: () => void actions.clear() },
-        ]}
+        edit={cellItems(sheet, actions)}
         view={[{ text: `${labels ? 'Hide' : 'Show'} comment and formula rows`, run: () => setLabels(!labels) }]}
         menus={[
           {
@@ -79,6 +71,7 @@ function OpenSheets({ project }: { project: Project }) {
               ...newColumnItems(sheet),
             ],
           },
+          { name: 'Analysis', items: ANALYSIS_KINDS.map(({ kind, name }) => ({ text: name, run: () => startAnalysis(kind, sheet.table, graphColumns(sheet)) })) },
         ]}
         side={(done) => <ColumnList onPick={done} />}
         panelName="column properties"

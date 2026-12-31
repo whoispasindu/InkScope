@@ -1,6 +1,6 @@
 import type { DrawnCurve, Drawing, GraphSettings } from '../engine.ts'
 import type { FigureLayout } from './figureLayout.ts'
-import { SYMBOL_VERTICES } from './symbols.ts'
+import { EXCLUDED_COLOR, EXCLUDED_CROSS, SYMBOL_VERTICES } from './symbols.ts'
 import { traceArea, traceCurve } from './traceCurve.ts'
 import { clamp, DASH_MM, INK, PT } from './units.ts'
 import { hasLine, hasSymbol, isXY } from './curves.ts'
@@ -14,7 +14,7 @@ function safeY(value: number, right: boolean, drawing: Drawing, layout: FigureLa
   return layout.y(value, right)
 }
 
-function collectValidPoints(curve: DrawnCurve, layout: FigureLayout): { xs: number[]; ys: number[] } {
+function collectValidPoints(curve: Pick<DrawnCurve, 'x' | 'y' | 'right'>, layout: FigureLayout): { xs: number[]; ys: number[] } {
   const count = Math.min(curve.x.length, curve.y.length)
   const xs: number[] = []
   const ys: number[] = []
@@ -244,6 +244,54 @@ function drawSymbols(ctx: CanvasRenderingContext2D, layout: FigureLayout): void 
   ctx.restore()
 }
 
+/** The lines of saved linear fits. They are dashed where the curve itself is a line, so nobody takes them for data. */
+function drawFittedLines(ctx: CanvasRenderingContext2D, settings: GraphSettings, drawing: Drawing, layout: FigureLayout): void {
+  for (const line of drawing.fits) {
+    const curve = layout.shown.find((item) => item.key === line.curve)
+    if (!curve) continue
+    const style = layout.styleOf(curve)
+    ctx.strokeStyle = style.color
+    ctx.lineWidth = style.width * PT
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'butt'
+    ctx.setLineDash([...DASH_MM[settings.kind === 'scatter' ? 'solid' : 'dashed']])
+    ctx.beginPath()
+    const points = collectValidPoints({ x: line.x, y: line.y, right: curve.right }, layout)
+    traceCurve(ctx, points.xs, points.ys, 'straight')
+    ctx.stroke()
+  }
+}
+
+/** Excluded points, as open gray circles with a cross */
+function drawExcluded(ctx: CanvasRenderingContext2D, layout: FigureLayout): void {
+  const { left, top, width, height } = layout.plot
+  ctx.save()
+  ctx.setLineDash([])
+  ctx.lineCap = 'butt'
+  ctx.strokeStyle = EXCLUDED_COLOR
+  ctx.fillStyle = '#ffffff'
+  for (const curve of layout.shown) {
+    const r = (layout.styleOf(curve).size * PT) / 2
+    const arm = r * EXCLUDED_CROSS
+    ctx.lineWidth = Math.max(0.2, r * 0.28)
+    const places = curve.excluded.map((point) => [layout.x(point.x), layout.y(point.y, curve.right)]).filter(([x, y]) => x >= left && x <= left + width && y >= top && y <= top + height)
+    ctx.beginPath()
+    for (const [x, y] of places) {
+      ctx.moveTo(x + r, y)
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+    }
+    ctx.fill()
+    for (const [x, y] of places) {
+      ctx.moveTo(x - arm, y - arm)
+      ctx.lineTo(x + arm, y + arm)
+      ctx.moveTo(x - arm, y + arm)
+      ctx.lineTo(x + arm, y - arm)
+    }
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
 /** Paints bands, bars, lines, error bars and symbols onto a canvas scaled in millimetres. */
 export function paintCurves(
   ctx: CanvasRenderingContext2D,
@@ -327,4 +375,13 @@ export function paintCurves(
   if (hasSymbol(settings.kind)) {
     drawSymbols(ctx, layout)
   }
+  if (drawing.fits.length) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(layout.plot.left, layout.plot.top, layout.plot.width, layout.plot.height)
+    ctx.clip()
+    drawFittedLines(ctx, settings, drawing, layout)
+    ctx.restore()
+  }
+  drawExcluded(ctx, layout)
 }

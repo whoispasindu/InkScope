@@ -1,7 +1,9 @@
+import { analysisItems } from '../shared/analysisItems.tsx'
 import { useApp } from '../shared/app.ts'
 import { MenuButton } from '../shared/controls.tsx'
 import { GRAPH_KINDS } from '../shared/graphKinds.ts'
 import { Icon } from '../shared/Icon.tsx'
+import { useStartAnalysis } from '../shared/useStartAnalysis.ts'
 import { FilterForm } from './FilterForm.tsx'
 import { FormulaForm } from './FormulaForm.tsx'
 import { PopForm } from './PopForm.tsx'
@@ -18,9 +20,10 @@ interface SheetToolbarProps {
   onForm: (form: OpenForm) => void
 }
 
-/** Everything that works on the open sheet: labels, sorting, filter, new columns and formulas. */
+/** Everything that works on the open sheet: labels, graphs, results, sorting, filter, new columns and formulas. */
 export function SheetToolbar({ sheet, labels, onLabels, form, onForm }: SheetToolbarProps) {
   const { makeGraph } = useApp()
+  const startAnalysis = useStartAnalysis()
   const { table, column } = sheet
   const toggle = (name: OpenForm) => () => onForm(form === name ? null : name)
   const close = () => onForm(null)
@@ -40,6 +43,9 @@ export function SheetToolbar({ sheet, labels, onLabels, form, onForm }: SheetToo
           <Icon name={icon} color={color} />
         </button>
       ))}
+      <MenuButton className="tool" title="Calculate results" label="Calculate results" items={analysisItems((kind) => startAnalysis(kind, table, graphColumns(sheet)))}>
+        <Icon name="analysis" color="var(--icon-purple)" />
+      </MenuButton>
       <span className="project-line" />
       <MenuButton title="Sort" label="Sort" items={sortItems(sheet)}>
         <Icon name="sort" />

@@ -51,6 +51,7 @@ export function makeCurve(overrides = {}) {
     row_id: [1, 2, 3],
     error: null,
     n: null,
+    excluded: [],
     ...overrides,
   }
 }
@@ -81,6 +82,8 @@ export function makeSettings(overrides = {}) {
     page: { width: 120, height: 84, font: 'Arial', size: 9 },
     notes: [],
     styles: {},
+    excluded: true,
+    fits: [],
     ...overrides,
   }
 }
@@ -88,6 +91,7 @@ export function makeSettings(overrides = {}) {
 export function makeDrawing(overrides = {}) {
   return {
     curves: [makeCurve()],
+    fits: [],
     bars: null,
     x_axis: makeAxis({ title: 'Strain (%)' }),
     y_axis: makeAxis({ title: 'Stress (MPa)' }),

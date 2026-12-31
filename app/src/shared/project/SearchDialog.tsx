@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useApp } from '../app.ts'
+import { analysisInfo } from '../analysisKinds.ts'
 import { Dialog, type MenuItem } from '../controls.tsx'
 import type { Project } from '../engine.ts'
 import { kindInfo } from '../graphKinds.ts'
@@ -19,9 +20,9 @@ interface SearchResult {
   run: () => void
 }
 
-/** Quick project-wide search for sheets, graphs, pages, columns and commands, opened with Ctrl+K. */
+/** Quick project-wide search for sheets, graphs, pages, reports, columns and commands, opened with Ctrl+K. */
 export function SearchDialog({ project, commands, onClose }: { project: Project; commands: MenuItem[]; onClose: () => void }) {
-  const { showGraph, showFigure } = useApp()
+  const { showGraph, showFigure, showAnalysis } = useApp()
   const openTable = useOpenSheet()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -50,6 +51,10 @@ export function SearchDialog({ project, commands, onClose }: { project: Project;
     for (const figure of project.figures) {
       offer(figure.name, 'page', () => ({ id: figure.id, icon: 'layout', iconColor: 'var(--icon-purple)', title: figure.name, meta: 'Page', run: () => showFigure(figure.id) }))
     }
+    for (const analysis of project.analyses) {
+      const { icon, name } = analysisInfo(analysis.kind)
+      offer(analysis.name, `${name} analysis report`, () => ({ id: analysis.id, icon, iconColor: 'var(--icon-purple)', title: analysis.name, meta: name, run: () => showAnalysis(analysis.id) }))
+    }
     if (lower) {
       for (const sheet of project.tables) {
         sheet.columns.forEach((column, index) =>
@@ -69,7 +74,7 @@ export function SearchDialog({ project, commands, onClose }: { project: Project;
     }
     const found = [...starts, ...others]
     return { items: found.slice(0, MAX_RESULTS), extra: Math.max(0, found.length - MAX_RESULTS) }
-  }, [commands, openTable, project, showGraph, showFigure, trimmed])
+  }, [commands, openTable, project, showGraph, showFigure, showAnalysis, trimmed])
   const choose = (item: SearchResult) => {
     onClose()
     item.run()
@@ -105,7 +110,7 @@ export function SearchDialog({ project, commands, onClose }: { project: Project;
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={activeOptionId}
-          placeholder="Search sheets, graphs, pages, columns and commands"
+          placeholder="Search sheets, graphs, pages, reports, columns and commands"
           spellCheck={false}
           value={query}
           onChange={(event) => {

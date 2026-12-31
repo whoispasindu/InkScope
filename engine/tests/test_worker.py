@@ -62,7 +62,7 @@ def test_a_whole_session_with_non_english_paths(app, tmp_path):
     table = done["added"][0]
     rows = app.result("read_rows", table=table, start=0, count=10, columns=["c1", "c2"])
     days = ["2026-12-31T00:00:00.000000", "2027-01-01T00:00:00.000000", "2027-01-02T00:00:00.000000"]
-    assert rows == {"row_id": [1, 2, 3], "cells": {"c1": days, "c2": [1.5, None, None]}, "edited": []}
+    assert rows == {"row_id": [1, 2, 3], "cells": {"c1": days, "c2": [1.5, None, None]}, "edited": [], "excluded": []}
     assert app.result("read_rejected", table=table, start=0, count=10)["reason"] == ["Not a number"]
     number = app.result("save_version", name="Sent to Ana")
     assert app.result("list_versions")[0] == {"number": number, "saved": app.result("list_versions")[0]["saved"], "name": "Sent to Ana", "tables": 1}
@@ -227,3 +227,29 @@ def test_the_table_can_be_read_while_a_long_job_runs(monkeypatch):
     go.set()
     beside.join(5)
     assert sent[-1] == {"id": 1, "result": True}
+
+
+def test_an_analysis_from_start_to_end(app, tmp_path):
+    path = tmp_path / "gel.csv"
+    path.write_text("strain (%),stress (kPa)\n" + "".join(f"{x},{y}\n" for x, y in [(0, 0), (10, 10), (30, 10), (40, 90)]), "utf-8")
+    app.result("create_project", parent=str(tmp_path), name="Gel")
+    table = app.result("import_files", files=[{"path": str(path)}])["added"][0]
+    settings = {"kind": "area", "table": table, "ys": ["c2"], "x": "", "group": "", "range": "x", "start": 0, "end": 30, "percent": True, "gap": "stop", "decimals": -1}
+    seen = app.result("run_analysis", analysis=settings)["datasets"][0]
+    assert (seen["numbers"]["area"], seen["units"]["area"], seen["outside"]["y"]) == (2.5, "kJ/m³", [90])
+    made = app.result("add_analysis", name="Toughness", analysis=settings)
+    changed = app.result("change_analysis", analysis=made["analysis"], changes={"kind": "statistics", "range": "all"})
+    now = {key: value for key, value in changed["project"]["analyses"][0].items() if key not in ("id", "name")}
+    top = {"row": 4, "column": "c2"}
+    assert app.result("run_analysis", analysis=now, without=[top])["datasets"][0]["numbers"]["max"] == 10
+    assert app.result("run_analysis", analysis=now)["datasets"][0]["numbers"]["max"] == 90, "a try changes nothing"
+    assert app.result("exclude_values", table=table, cells=[top], reason="The grip slipped")["project"]["tables"][0]["excluded"] == 1
+    found = app.result("run_analysis", analysis=now)["datasets"][0]
+    assert found["numbers"]["max"] == 10 and found["excluded"] == [{"row": 4, "x": 4, "y": 90, "reason": "The grip slipped", "columns": ["c2"]}]
+    assert app.result("column_statistics", table=table, column="c2")["max"] == 10
+    assert app.result("undo")["table"] == table
+    app.result("exclude_values", table=table, cells=[top], reason="Again")
+    app.result("put_back_values", table=table, cells=[top])
+    assert app.result("move_analysis", analysis=now, table=table) == {"analysis": now, "notes": []}
+    assert app.result("remove_analysis", analysis=made["analysis"])["project"]["analyses"] == []
+    assert "at least one column" in app.ask("run_analysis", analysis={**now, "ys": []})["error"]

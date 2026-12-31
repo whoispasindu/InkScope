@@ -13,6 +13,8 @@
 .sheet-cell.active { background: var(--chosen-active); box-shadow: inset 0 0 0 2px var(--cell-frame); }
 .sheet-cell.edited { background: var(--edited); color: var(--text-warn); font-weight: 600; }
 .sheet-cell.edited.chosen { background: color-mix(in srgb, var(--edited), var(--chosen-cell)); }
+.sheet-cell.excluded { color: var(--text-faint); font-weight: 400; text-decoration: line-through; background: var(--excluded); }
+.sheet-cell.excluded.chosen { background: color-mix(in srgb, var(--excluded), var(--chosen-cell)); }
 .sheet-row-head { left: 0; width: 88px; height: 30px; line-height: 29px; text-align: center; font-size: 12px; background: var(--row-head); color: var(--text-quiet); }
 .sheet-row-head.chosen { background: var(--chosen-head); color: var(--text-chosen); }
 .sheet-fill { position: absolute; width: 8px; height: 8px; background: var(--cell-frame); border: 1px solid var(--surface); cursor: crosshair; }

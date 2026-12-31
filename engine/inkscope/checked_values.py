@@ -4,9 +4,11 @@ import re
 from dataclasses import fields
 from typing import Any
 
+from .ids import COLUMN_ID
 from .problems import Problem
 
 LARGEST = 1e300
+MOST_DECIMALS = 10
 
 
 def refuse() -> None:
@@ -29,6 +31,10 @@ def word(value: Any, pattern: re.Pattern) -> str:
     if not isinstance(value, str) or not pattern.fullmatch(value):
         refuse()
     return value
+
+
+def column_or_none(value: Any) -> str:
+    return "" if value == "" else word(value, COLUMN_ID)
 
 
 def one_of(value: Any, allowed: tuple[str, ...]) -> str:

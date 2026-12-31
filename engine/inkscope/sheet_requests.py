@@ -28,6 +28,8 @@ class SheetRequests:
             "paste": self._paste,
             "clear_cells": self._clear_cells,
             "fill": self._fill,
+            "exclude_values": self._exclude_values,
+            "put_back_values": self._put_back_values,
             "add_column": self._add_column,
             "change_column": self._change_column,
             "remove_column": self._remove_column,
@@ -82,18 +84,18 @@ class SheetRequests:
     def _statistics(self, request: Request) -> dict[str, Any]:
         from .statistics import describe
         sheet, rows = self._rows(request)
-        return asdict(describe(sheet, request["columns"], None if len(rows) == sheet.rows else rows, self._cancelled))
+        return asdict(describe(sheet.used(), request["columns"], None if len(rows) == sheet.rows else rows, self._cancelled))
 
     def _column_statistics(self, request: Request) -> dict[str, Any]:
         """The whole column, also if a filter hides some rows."""
         from .statistics import describe
         sheet, _ = self._sheet(request)
-        return asdict(describe(sheet, [request["column"]], None, self._cancelled))
+        return asdict(describe(sheet.used(), [request["column"]], None, self._cancelled))
 
     def _quick_look(self, request: Request) -> dict[str, Any] | None:
         from .quick_look import quick_look
         sheet, _ = self._sheet(request)
-        look = quick_look(sheet, request["column"], self._cancelled)
+        look = quick_look(sheet.used(), request["column"], self._cancelled)
         return look and asdict(look)
 
     def _set_cell(self, request: Request) -> dict[str, Any]:
@@ -112,6 +114,14 @@ class SheetRequests:
         from .cell_changes import fill
         return self._changed(fill(*self._sheet(request), request["start"], request["count"], request["columns"], request["from"], request["from_count"]))
 
+    def _exclude_values(self, request: Request) -> dict[str, Any]:
+        from .exclusions import exclude
+        return self._changed((exclude(self._sheet(request)[0], request["cells"], request["reason"]), ""))
+
+    def _put_back_values(self, request: Request) -> dict[str, Any]:
+        from .exclusions import put_back
+        return self._changed((put_back(self._sheet(request)[0], request["cells"]), ""))
+
     def _add_column(self, request: Request) -> dict[str, Any]:
         from .column_changes import add_column
         return self._changed((add_column(self._sheet(request)[0], request["name"], request["kind"], request["formula"]), ""))
@@ -122,7 +132,7 @@ class SheetRequests:
 
     def _remove_column(self, request: Request) -> dict[str, Any]:
         from .column_changes import remove_column
-        self._opened().refuse_if_drawn(request["table"], request["column"])
+        self._opened().refuse_if_used(request["table"], request["column"])
         return self._changed((remove_column(self._sheet(request)[0], request["column"]), ""))
 
     def _rename_table(self, request: Request) -> dict[str, Any]:

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { ANALYSIS_KINDS } from '../shared/analysisKinds.ts'
 import { useApp } from '../shared/app.ts'
 import type { MenuItem } from '../shared/controls.tsx'
 import type { Project } from '../shared/engine.ts'
@@ -18,6 +19,7 @@ import { PlotDetails } from './panel/PlotDetails.tsx'
 import { GraphStage } from './stage/GraphStage.tsx'
 import { useStage } from './stage/useStage.ts'
 import { chooseKind } from './chooseKind.ts'
+import { curveAnalysis } from './curveAnalysis.ts'
 import { usePoint } from '../shared/graph/usePoint.ts'
 import { curveStyle, isXY } from '../shared/figure/curves.ts'
 
@@ -41,7 +43,7 @@ interface GraphFrameProps {
 
 /** Everything that a saved graph and a new graph have in common: the page, its tools, the data and the settings. */
 export function GraphFrame({ project, editor, open, onRename, onNew, onSheet, items = [], action, history, top, bottom }: GraphFrameProps) {
-  const { say } = useApp()
+  const { say, makeAnalysis } = useApp()
   const sheet = useSheetState(project, editor.table.id)
   const [store] = useState(() => new CellStore(say))
   const stage = useStage(editor)
@@ -77,6 +79,13 @@ export function GraphFrame({ project, editor, open, onRename, onNew, onSheet, it
               { text: 'Page size and text', run: pane('page') },
               { text: 'Add text', run: () => stage.choose('text') },
               { text: 'Fit all data', run: stage.fitData },
+            ],
+          },
+          {
+            name: 'Analysis',
+            items: [
+              ...ANALYSIS_KINDS.map(({ kind, name }) => ({ text: name, run: () => void makeAnalysis(curveAnalysis(kind, settings)) })),
+              { text: 'Select a part of the curve', off: !isXY(settings.kind), run: () => stage.choose('part') },
             ],
           },
         ]}

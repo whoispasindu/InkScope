@@ -11,7 +11,10 @@ import numpy as np
 
 from .figure_drawing import DrawnFigure, DrawnPanel
 from .graph_curves import all_points, prepare_xy
+from .ids import new_id
 from .problems import Cancelled as StoppedByUser
+from .problems import Problem
+from .safe_files import replace, sync_file
 from .shown_cells import cell_texts, shown_rows
 from .source_rows import Cancelled
 from .view import View
@@ -19,10 +22,26 @@ from .worksheet import Worksheet
 
 ROWS_AT_ONCE = 50_000
 BOM = "\ufeff"  # Without it, Excel reads µ and ° wrongly.
+SEPARATORS = {".csv": ",", ".tsv": "\t"}
 ERROR_NAMES = {"sd": "SD", "se": "SE", "ci95": "95% CI"}
 START = datetime(1970, 1, 1, tzinfo=UTC)
 
 Column = tuple[str, Iterable[Any]]
+
+
+def save_table(path: Path, write: Callable[[Path, str], int]) -> int:
+    """`write` gets a draft and the separator for this name. The window for choosing a name has already asked before it replaces a file."""
+    separator = SEPARATORS.get(path.suffix.lower())
+    if separator is None:
+        raise Problem("Choose a name that ends with .csv or .tsv.")
+    draft = path.with_name(f".inkscope-{new_id()}.part")
+    try:
+        rows = write(draft, separator)
+        sync_file(draft)
+        replace(draft, path)
+    finally:
+        draft.unlink(missing_ok=True)
+    return rows
 
 
 def write_sheet(path: Path, sheet: Worksheet, view: View | None, separator: str, progress: Callable[[float], None], cancelled: Cancelled) -> int:
@@ -32,7 +51,7 @@ def write_sheet(path: Path, sheet: Worksheet, view: View | None, separator: str,
     with open(path, "x", encoding="utf-8", newline="") as file:
         out = csv.writer(file, delimiter=separator, lineterminator="\r\n")
         file.write(BOM)
-        out.writerow([_heading(column.name, column.unit) for column in sheet.record.columns])
+        out.writerow([heading(column.name, column.unit) for column in sheet.record.columns])
         for start in range(0, count, ROWS_AT_ONCE):
             if cancelled():
                 raise StoppedByUser
@@ -96,13 +115,22 @@ def _curve_columns(panel: DrawnPanel, names: dict[str, str], error: str, cancell
 
 
 def _numbers(values: Iterable[float | None]) -> list[str]:
+    return [cell_text(value) for value in values]
+
+
+def cell_text(value: float | None) -> str:
     """All digits of a number. Nothing for a missing one."""
-    return ["" if value is None or value != value else repr(float(value)).removesuffix(".0") for value in values]
+    return "" if value is None or value != value else repr(float(value)).removesuffix(".0")
 
 
 def _dates(values: np.ndarray) -> list[str]:
-    return [(START + timedelta(microseconds=int(value))).replace(tzinfo=None).isoformat(" ").removesuffix(" 00:00:00") for value in values]
+    return [date_text(value) for value in values]
 
 
-def _heading(name: str, unit: str) -> str:
+def date_text(value: float) -> str:
+    """From microseconds since 1970"""
+    return (START + timedelta(microseconds=int(value))).replace(tzinfo=None).isoformat(" ").removesuffix(" 00:00:00")
+
+
+def heading(name: str, unit: str) -> str:
     return f"{name} ({unit})" if unit else name

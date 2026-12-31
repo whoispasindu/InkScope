@@ -1,8 +1,8 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
-import type { Changed, ChosenFile, GraphKind, Project, Requests } from './engine.ts'
+import type { AnalysisSettings, Changed, ChosenFile, GraphKind, Project, Requests } from './engine.ts'
 import type { Selection } from './sheet/sheet.ts'
 
-export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph' | 'page' | 'export'
+export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph' | 'page' | 'analysis' | 'export'
 
 /** Where the page for a new graph starts. What is left out is suggested by the engine. */
 export interface NewGraph {
@@ -33,6 +33,11 @@ export interface AppState {
   /** The ID of the page with several graphs that was open last */
   openFigure: string | null
   showFigure: (id: string) => void
+  /** The ID of the analysis that was open last */
+  openAnalysis: string | null
+  showAnalysis: (id: string) => void
+  /** Saves a new analysis under a free name and shows its report. */
+  makeAnalysis: (settings: AnalysisSettings) => Promise<void>
   /** Makes a new page with the graphs of the project and shows it. */
   makeFigure: () => Promise<void>
   /** The ID of the graph or the page that the export screen starts with */

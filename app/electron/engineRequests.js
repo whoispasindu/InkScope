@@ -113,6 +113,8 @@ const settings = {
   connect: oneOf('straight', 'smooth', 'step'),
   grid: yesOrNo,
   legend: yesOrNo,
+  excluded: yesOrNo,
+  fits: list(matches(/^[0-9a-f]{12}$/), 20),
   legend_at: orNull(pair(number(0, 1))),
   frame: yesOrNo,
   small_ticks: yesOrNo,
@@ -125,7 +127,7 @@ const graphChanges = partly(object({ ...settings, name: text(1000), styles: name
 
 /** The same parts as `FigureSettings` and `OWN_IN_PANEL` in `engine/inkscope/figure_records.py`. */
 const figure = matches(/^[0-9a-f]{12}$/)
-const { page: _page, notes: _notes, table: _table, x: _x, ys: _ys, right: _right, group: _group, same_x: _sameX, offset: _offset, bands: _bands, ...inPanel } = settings
+const { page: _page, notes: _notes, table: _table, x: _x, ys: _ys, right: _right, group: _group, same_x: _sameX, offset: _offset, bands: _bands, excluded: _excluded, fits: _fits, ...inPanel } = settings
 const panelChanges = partly(object({ ...inPanel, styles: namedBy(curve, partly(curveStyle), 1000) }))
 const pageStyle = {
   font: oneOf('Arial', 'Times New Roman'),
@@ -146,6 +148,25 @@ const figureParts = {
 }
 const figureChanges = partly(object(figureParts))
 const figureWidth = number(0, 300)
+
+/** The same parts as `AnalysisSettings` in `engine/inkscope/analysis_records.py`. */
+const analysis = matches(/^[0-9a-f]{12}$/)
+const analysisParts = {
+  kind: oneOf('statistics', 'line', 'area', 'highest'),
+  table,
+  ys: list(column, 1000),
+  x: columnOrNone,
+  group: columnOrNone,
+  range: oneOf('all', 'x', 'rows'),
+  start: anyNumber,
+  end: anyNumber,
+  percent: yesOrNo,
+  gap: oneOf('stop', 'join'),
+  decimals: whole(-1, 10),
+}
+const analysisSettings = object(analysisParts)
+const cells = list(object({ row, column }), 10_000, 1)
+const reason = text(1000)
 
 /** Where lines and texts stand on the paper, in mm. The screen has measured them, and the engine draws them in the final figure. */
 const mm = number(-2000, 2000)
@@ -210,6 +231,16 @@ export const ENGINE_REQUESTS = {
   change_graph: object({ graph, changes: graphChanges }),
   remove_graph: object({ graph }),
   color_curves: object({ graph: graphSettings, colors: oneOf('safe', 'bw') }),
+  exclude_values: object({ table, cells, reason }),
+  put_back_values: object({ table, cells }),
+  run_analysis: object({ analysis: analysisSettings, without: optional(cells) }),
+  move_analysis: object({ analysis: analysisSettings, table }),
+  add_analysis: object({ name: text(1000), analysis: analysisSettings }),
+  change_analysis: object({ analysis, changes: partly(object({ ...analysisParts, name: text(1000) })) }),
+  remove_analysis: object({ analysis }),
+  exclude_points: object({ analysis: analysisSettings, key: curve, reason }),
+  graphs_for_line: object({ analysis }),
+  sheet_from_results: object({ analysis }),
   add_figure: object({ name: text(1000), changes: figureChanges }),
   change_figure: object({ figure, changes: partly(object({ ...figureParts, name: text(1000) })) }),
   change_panel: object({ figure, place: whole(0, 5), changes: orNull(panelChanges) }),
@@ -222,10 +253,10 @@ export const ENGINE_REQUESTS = {
 
 /** What `copy_cells` needs. The text goes to the clipboard and not to the screen, so it has its own channel. */
 const COPY = object({ table, start: row, count: row, columns })
+const COPY_RESULTS = object({ analysis })
 
-export function checkCopy(values) {
-  return COPY(values, 'copy')
-}
+export const checkCopy = (values) => COPY(values, 'copy')
+export const checkResultsCopy = (values) => COPY_RESULTS(values, 'copy')
 
 // The next ones save files. They have their own channels too, because only `exports.js` knows the folders.
 const folder = whole(0, 100_000)
@@ -239,11 +270,13 @@ const FIGURE_FILES = object({
   figures: list(object({ figure, width: figureWidth, name: fileName(200), marks, kinds: list(oneOf('pdf', 'svg', 'png', 'tiff', 'csv'), 5, 1) }), 100, 1),
 })
 const SHEET_EXPORT = object({ table, name: text(1000) })
+const RESULTS_EXPORT = object({ analysis, name: text(1000) })
 const PAGE_STYLE = object({ name: text(60), ...pageStyle })
 
 export const checkFigureNames = (values) => FIGURE_NAMES(values, 'names')
 export const checkFigureFiles = (values) => FIGURE_FILES(values, 'export')
 export const checkSheetExport = (values) => SHEET_EXPORT(values, 'sheet')
+export const checkResultsExport = (values) => RESULTS_EXPORT(values, 'results')
 export const checkPageStyle = (values) => PAGE_STYLE(values, 'style')
 
 /** Returns a checked copy of the values, with every file ID changed into its path. */

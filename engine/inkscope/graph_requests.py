@@ -8,6 +8,7 @@ from .source_rows import Cancelled
 
 if TYPE_CHECKING:
     from .graph_records import GraphSettings
+    from .worksheet import Worksheet
     from .workspace import Workspace
 
 CHOOSE_CURVES = {"kind", "table", "x", "ys", "group"}  # A change of these can bring new curves.
@@ -26,6 +27,10 @@ class GraphRequests:
             "remove_graph": self._remove_graph,
         }
 
+    def _sheet(self, table: str) -> "Worksheet":
+        """The table without its excluded values"""
+        return self._opened().sheet(table).used()
+
     def _done(self, graph: str = "", note: str = "") -> dict[str, Any]:
         return {"project": self._opened().describe(), "note": note, "graph": graph}
 
@@ -33,28 +38,28 @@ class GraphRequests:
         """Takes settings and not an ID, so a graph can be seen before it is added to the project."""
         from .graph_drawing import draw
         settings = read_settings(request["graph"])
-        return draw(self._opened().sheet(settings.table), settings, self._cancelled)
+        return draw(self._sheet(settings.table), settings, self._cancelled, self._opened().fits())
 
     def _suggest_graph(self, request: Request) -> dict[str, Any]:
         from .graph_choices import suggest
-        return suggest(self._opened().sheet(request["table"]), self._cancelled)
+        return suggest(self._sheet(request["table"]), self._cancelled)
 
     def _graph_kinds(self, request: Request) -> list[dict[str, Any]]:
         from .graph_choices import all_kinds
         settings = read_settings(request["graph"])
-        return all_kinds(self._opened().sheet(settings.table), settings, self._cancelled)
+        return all_kinds(self._sheet(settings.table), settings, self._cancelled)
 
     def _color_curves(self, request: Request) -> dict[str, dict[str, Any]]:
         """What to change in the style of each curve to get one of the sets of colors."""
         from .curve_colors import looks
         from .graph_groups import curve_keys
         settings = read_settings(request["graph"])
-        return looks(curve_keys(self._opened().sheet(settings.table), settings, self._cancelled), settings.kind, request["colors"])
+        return looks(curve_keys(self._sheet(settings.table), settings, self._cancelled), settings.kind, request["colors"])
 
     def _styled(self, settings: "GraphSettings") -> "GraphSettings":
         """New curves get a color now and keep it."""
         from .graph_groups import curve_keys
-        sheet = self._opened().sheet(settings.table)
+        sheet = self._sheet(settings.table)
         return with_styles(settings, curve_keys(sheet, settings, self._cancelled), symbol_size(sheet.rows))
 
     def _add_graph(self, request: Request) -> dict[str, Any]:

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useApp } from '../shared/app.ts'
 import { askEngine, type CurveStyle, type GraphChanges, type GraphSettings, type Table } from '../shared/engine.ts'
 import { calculatedPart, looksToSend, type GraphEditor, type Pane } from '../shared/graph/editor.ts'
 import { useAnswer } from '../shared/useAnswer.ts'
@@ -13,10 +14,12 @@ interface Source {
 
 /** Joins the settings of a graph with everything the engine says about them. */
 export function useGraphEditor({ name, table, settings, change, firstPane = 'plot' }: Source): GraphEditor {
+  const { project } = useApp()
   const [curveKey, pickCurve] = useState('')
   const [pane, showPane] = useState<Pane>(firstPane)
   const version = `${table.id} ${table.version}`
-  const calculated = `${version} ${calculatedPart(settings)}`
+  const fits = project?.analyses.filter((analysis) => settings.fits.includes(analysis.id)) ?? []
+  const calculated = `${version} ${calculatedPart(settings)} ${JSON.stringify(fits)}`
 
   const figure = useAnswer(calculated, async (signal) => ({
     calculated,

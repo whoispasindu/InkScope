@@ -11,6 +11,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | New graph | Same artifact, the frame called New graph | Approved, 31 December 2026 |
 | Page with several graphs | Same artifact, the frame called Page | Approved, 31 December 2026 |
 | Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
+| Analysis | Same artifact, the frame called Analysis. The Graph frame has a new tool that selects a part of a curve. | Approved, 31 December 2026 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -75,7 +76,7 @@ The Import page really reads lines from the files in `fixtures/real/`. Only the 
 
 | Screen | Decision |
 | --- | --- |
-| **All** | Tabs, menus and buttons for Graph, Analysis, Manuscript, Library and Export stay hidden until they work |
+| **All** | Tabs, menus and buttons for Graph, Analysis, Manuscript, Library and Export stay hidden until they work. Manuscript and Library are still hidden. |
 | **All** | Dark mode, light mode, or the same as the computer, with the button at the end of the title bar |
 | **Import** | A new project takes the name of the first file. The user can change it before the import. |
 | **Worksheet** | Decimals are automatic: at most 7 digits in a cell. The line above the table shows every digit. |
@@ -143,6 +144,23 @@ These add to the approved Page and Export screens.
 | **Export** | The preview is the final Matplotlib figure, not a drawing of the screen |
 | **Export** | It warns if a font or a letter is missing on this computer, and if text reaches over the edge |
 | **Worksheet** | "Save this sheet as CSV" is in the File menu. It says how many rows were saved, and how many a filter hides. |
+
+## Small decisions made while building Phase 6
+
+These add to the approved Analysis screen and the new tool of the Graph screen.
+
+| Screen | Decision |
+| --- | --- |
+| **Analysis** | A project without a report shows four cards, one for each kind of analysis |
+| **Analysis** | Descriptive statistics have a range too, like the other three reports |
+| **Analysis** | The small graphs keep white paper in dark mode. They draw at most 12 datasets, and always the chosen one. |
+| **Analysis** | Five datasets have a color. All others are gray, because more colors cannot be told apart. |
+| **Analysis** | Columns with different units get a warning, and their units stand beside their names |
+| **Analysis** | A gap inside a curve stops the area and names the row. One button joins the points. |
+| **Analysis** | A sheet made from results is a copy. It does not change when the report changes, and the app says so. |
+| **Worksheet, Graph, Analysis** | An excluded value belongs to the sheet, so every graph and report leaves it out. It stays in the sheet, gray and struck through, with its reason. |
+| **Graph** | A fitted line follows its report. Its equation goes into the figure caption. |
+| **Worksheet** | The right mouse button opens the same list as the Edit menu |
 
 ## Other original screens: what to keep, change or remove
 

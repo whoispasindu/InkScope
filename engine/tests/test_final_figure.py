@@ -21,10 +21,11 @@ def _text(value: str, x: float = 10.0, y: float = 10.0) -> dict:
 def _line_figure(width: float = 85.0, height: float = 60.0, color: str = "#cc0000", line_width: float = 4.0) -> DrawnFigure:
     settings = GraphSettings("line", "0123456789ab", "c1", ("c2",), styles={"c2": Style(color, "circle", width=line_width)})
     drawing = {
-        "curves": [{"key": "c2", "x": [0.0, 10.0], "y": [5.0, 5.0], "right": False, "error": None}],
+        "curves": [{"key": "c2", "x": [0.0, 10.0], "y": [5.0, 5.0], "right": False, "error": None, "excluded": []}],
         "x_axis": {"low": 0.0, "high": 10.0, "log": False},
         "y_axis": {"low": 0.0, "high": 10.0, "log": False},
         "right_axis": None,
+        "fits": [],
     }
     panel = DrawnPanel(Place(0.0, 0.0, width, height), "", settings=settings, drawing=drawing)
     return DrawnFigure("f1", "Chart", width, height, "Arial", 8.0, True, False, [panel])

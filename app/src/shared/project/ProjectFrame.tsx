@@ -18,6 +18,8 @@ interface ProjectFrameProps {
   sheet?: string
   graph?: string
   figure?: string
+  /** The ID of the open analysis */
+  analysis?: string
   onSheet: (id: string) => void
   /** Menu items of this page. They come after the ones that every page has. */
   file?: MenuItem[]
@@ -39,7 +41,7 @@ interface ProjectFrameProps {
 type OpenDialog = 'search' | 'guide' | 'shortcuts' | 'about' | null
 
 /** Everything around a page of a project: menus, project list, tabs, undo, side panel and the line at the bottom. */
-export function ProjectFrame({ project, sheet, graph, figure, onSheet, file = [], edit = [], view = [], menus, side, panelName, panel, status, action, history, children }: ProjectFrameProps) {
+export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet, file = [], edit = [], view = [], menus, side, panelName, panel, status, action, history, children }: ProjectFrameProps) {
   const { chooseFiles, show, attempt, undo, redo, waiting, saveFailed, exportFigure } = useApp()
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const { showLeft, showRight, leftCovers, setLeft, toggleLeft, toggleRight } = useSidePanels()
@@ -101,7 +103,7 @@ export function ProjectFrame({ project, sheet, graph, figure, onSheet, file = []
               <button className="tool" title="Import data" aria-label="Import data into this project" onClick={importData.run}><Icon name="plus" /></button>
               <button className="tool" title="Hide project list" aria-label="Hide project list" onClick={toggleLeft}><Icon name="leftPanel" /></button>
             </div>
-            <ProjectTree project={project} sheet={sheet} graph={graph} figure={figure} onSheet={onSheet} onPick={afterPick} />
+            <ProjectTree project={project} sheet={sheet} graph={graph} figure={figure} analysis={analysis} onSheet={onSheet} onPick={afterPick} />
             {side(afterPick)}
           </nav>
         )}
@@ -146,15 +148,17 @@ export function ProjectFrame({ project, sheet, graph, figure, onSheet, file = []
   )
 }
 
-/** The pages of a project. Analysis, Manuscript and Library follow when they work. */
+/** The pages of a project. Manuscript and Library follow when they work. */
 function PageTabs({ project }: { project: Project }) {
   const { screen, show, openSheet, makeGraph } = useApp()
   const onSheet = screen === 'worksheet'
+  const onAnalysis = screen === 'analysis'
   const openGraphs = () => (project.graphs.length ? show('graph') : makeGraph({ table: openSheet ?? project.tables[0].id }))
   return (
     <div className="page-tabs">
       <button aria-current={onSheet ? 'page' : undefined} onClick={() => show('worksheet')}><Icon name="table" />Worksheet</button>
-      <button aria-current={onSheet ? undefined : 'page'} onClick={() => onSheet && openGraphs()}><Icon name="graph" />Graph</button>
+      <button aria-current={onSheet || onAnalysis ? undefined : 'page'} onClick={() => (onSheet || onAnalysis) && openGraphs()}><Icon name="graph" />Graph</button>
+      <button aria-current={onAnalysis ? 'page' : undefined} onClick={() => show('analysis')}><Icon name="analysis" />Analysis</button>
     </div>
   )
 }

@@ -4,6 +4,7 @@ from collections import OrderedDict
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
+from .analysis_records import AnalysisSettings
 from .curve_colors import looks
 from .figure_records import LAYOUTS, FigureRecord, FigureSettings, Panel, panel_settings
 from .graph_drawing import draw
@@ -86,10 +87,11 @@ def panel_letter(letters: str, place: int) -> str:
 class FigureDrawer:
     def __init__(self) -> None:
         self._kept: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        self._fits: dict[str, AnalysisSettings] = {}
 
     def draw(self, workspace: Workspace, item_id: str, width: float, cancelled: Cancelled) -> DrawnFigure:
         """A page, or a single graph as a page of its own. A width of 0 takes the one it was made with."""
-        item, graphs, sheets = workspace.to_draw(item_id)
+        item, graphs, sheets, self._fits = workspace.to_draw(item_id)
         if isinstance(item, GraphRecord):
             return self._graph(item, sheets[item.settings.table], width, cancelled)
         return self._page(item, graphs, sheets, width or item.settings.width, cancelled)
@@ -136,8 +138,9 @@ class FigureDrawer:
 
     def _drawing(self, sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -> dict[str, Any]:
         needed = _calculated_part(settings)
-        key = json.dumps([sheet.version, asdict(needed)])
-        found = self._kept.pop(key, None) or draw(sheet, needed, cancelled)
+        fits = {fit: self._fits[fit] for fit in needed.fits}
+        key = json.dumps([sheet.version, asdict(needed), [asdict(fit) for fit in fits.values()]])
+        found = self._kept.pop(key, None) or draw(sheet, needed, cancelled, fits)
         self._kept[key] = found
         while len(self._kept) > MOST_KEPT:
             self._kept.popitem(last=False)
@@ -149,6 +152,7 @@ def _calculated_part(settings: GraphSettings) -> GraphSettings:
     return GraphSettings(
         settings.kind, settings.table, settings.x, settings.ys, settings.right, settings.group, settings.same_x, settings.offset, settings.bins, settings.bands,
         ErrorSettings(settings.errors.show), settings.x_axis, settings.y_axis, settings.right_axis, page=Page(settings.page.width, settings.page.height),
+        excluded=settings.excluded, fits=settings.fits,
         styles={key: Style("#111111", "circle", show=style.show, name=style.name) for key, style in settings.styles.items()},
     )
 

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AnalysisScreen } from './analysis/AnalysisScreen.tsx'
 import { ImportScreen } from './import/ImportScreen.tsx'
 import { ExportScreen } from './export/ExportScreen.tsx'
 import { GraphScreen } from './graph/GraphScreen.tsx'
 import { NewGraphScreen } from './graph/NewGraphScreen.tsx'
 import { PageScreen } from './page/PageScreen.tsx'
 import { AppContext, type AppState, type NewGraph, type ScreenName } from './shared/app.ts'
-import { askApp, askEngine, EngineProblem, type ChosenFile, type Project } from './shared/engine.ts'
+import { askApp, askEngine, EngineProblem, type AnalysisSettings, type ChosenFile, type Project } from './shared/engine.ts'
 import type { Selection } from './shared/sheet/sheet.ts'
+import { analysisInfo } from './shared/analysisKinds.ts'
+import { freeName } from './shared/freeName.ts'
 import { newFigure } from './shared/newFigure.ts'
 import { StartScreen } from './start/StartScreen.tsx'
 import { WorksheetScreen } from './worksheet/WorksheetScreen.tsx'
@@ -25,6 +28,7 @@ export default function App() {
   const [selections, setSelections] = useState<Record<string, Selection>>({})
   const [openGraph, setOpenGraph] = useState<string | null>(null)
   const [openFigure, setOpenFigure] = useState<string | null>(null)
+  const [openAnalysis, setOpenAnalysis] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
   const [newGraph, setNewGraph] = useState<NewGraph | null>(null)
   const [waiting, setWaiting] = useState(0)
@@ -79,6 +83,10 @@ export default function App() {
     setOpenFigure(id)
     show('page')
   }, [])
+  const showAnalysis = useCallback((id: string) => {
+    setOpenAnalysis(id)
+    show('analysis')
+  }, [])
   const exportFigure = useCallback((id: string) => {
     setExporting(id)
     show('export')
@@ -87,6 +95,14 @@ export default function App() {
     const made = project && (await change('add_figure', newFigure(project)))
     if (made) showFigure(made.figure)
   }, [project, change, showFigure])
+  const makeAnalysis = useCallback(
+    async (settings: AnalysisSettings) => {
+      const name = freeName(analysisInfo(settings.kind).name, project?.analyses ?? [])
+      const made = await change('add_analysis', { name, analysis: settings })
+      if (made) showAnalysis(made.analysis)
+    },
+    [project, change, showAnalysis],
+  )
   /** If the step belongs to another page, a message says so, because nothing changes on this one. */
   const goBack = useCallback(
     async (way: 'undo' | 'redo') => {
@@ -96,6 +112,7 @@ export default function App() {
       const word = way === 'undo' ? 'Undone' : 'Done again'
       const graph = answer.project.graphs.find((item) => item.id === answer.graph)
       const figure = answer.project.figures.find((item) => item.id === answer.figure)
+      const analysis = answer.project.analyses.find((item) => item.id === answer.analysis)
       const table = answer.project.tables.find((item) => item.id === answer.table)
       if (graph) {
         setOpenGraph(graph.id)
@@ -104,6 +121,10 @@ export default function App() {
       if (figure) {
         setOpenFigure(figure.id)
         if (screen !== 'page') say(`${word} on the page “${figure.name}”.`, { text: 'Show', run: () => show('page') })
+      }
+      if (analysis) {
+        setOpenAnalysis(analysis.id)
+        if (screen !== 'analysis') say(`${word} in the report “${analysis.name}”.`, { text: 'Show', run: () => show('analysis') })
       }
       if (table) {
         setOpenSheet(table.id)
@@ -151,19 +172,20 @@ export default function App() {
 
   const state = useMemo<AppState>(
     () => ({
-      project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, showGraph, openFigure, showFigure, makeFigure, exporting, exportFigure, newGraph, makeGraph,
+      project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph,
       saveFailed, files, setFiles, chooseFiles, say, attempt, change, waiting, undo, redo,
     }),
-    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, exporting, exportFigure, newGraph, makeGraph, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
+    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
   )
   return (
     <AppContext value={state}>
       {screen === 'start' && <StartScreen />}
       {screen === 'import' && <ImportScreen />}
-      {screen === 'worksheet' && project && <WorksheetScreen key={project.id} project={project} />}
+      {(screen === 'worksheet' || (screen === 'analysis' && !project?.tables.length)) && project && <WorksheetScreen key={project.id} project={project} />}
       {(screen === 'graph' || (screen === 'page' && !project?.figures.length)) && project && <GraphScreen key={project.id} project={project} />}
       {screen === 'new graph' && project && newGraph && <NewGraphScreen key={JSON.stringify(newGraph)} project={project} start={newGraph} />}
       {screen === 'page' && project && project.figures.length > 0 && <PageScreen key={project.id} project={project} />}
+      {screen === 'analysis' && project && project.tables.length > 0 && <AnalysisScreen key={project.id} project={project} />}
       {screen === 'export' && project && <ExportScreen key={project.id} project={project} />}
       <div className="toast" role="status">
         {message && (

@@ -3,6 +3,8 @@ import re
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any
 
+from .analysis_records import AnalysisRecord, read_analysis
+from .checked_values import MOST_DECIMALS
 from .figure_records import FigureRecord, read_figure
 from .formulas import read_formula
 from .graph_records import GraphRecord, read_graph
@@ -15,7 +17,8 @@ BAD_IN_NAMES = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 RESERVED = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", re.IGNORECASE)
 MAX_TEXT = 100_000
 MAX_ADDED_ROWS = 5_000_000  # Rows that were typed or pasted below the imported ones
-MOST_DECIMALS = 10
+MOST_EXCLUDED = 10_000  # Values of one table
+LONGEST_REASON = 200
 
 
 def safe_name(name: str) -> str:
@@ -44,6 +47,15 @@ class ColumnRecord:
 
 
 @dataclass(frozen=True)
+class Exclusion:
+    """A value that no calculation uses. It stays in the table."""
+
+    column: str
+    row: int  # The row ID
+    reason: str
+
+
+@dataclass(frozen=True)
 class TableRecord:
     id: str
     name: str
@@ -57,6 +69,7 @@ class TableRecord:
     left_out: dict[str, int] = field(default_factory=dict)
     imported_with: dict[str, Any] = field(default_factory=dict)
     edits: str = ""  # The ID of a file in data/edits with the changed cells
+    exclusions: tuple[Exclusion, ...] = ()
 
     @property
     def rows(self) -> int:
@@ -84,6 +97,7 @@ class ProjectState:
     sources: tuple[SourceRecord, ...] = ()
     graphs: tuple[GraphRecord, ...] = ()
     figures: tuple[FigureRecord, ...] = ()
+    analyses: tuple[AnalysisRecord, ...] = ()
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -103,7 +117,11 @@ class ProjectState:
         by_id = {graph.id: graph for graph in graphs}
         figures = tuple(_figure(item, by_id) for item in _list(data, "figures")) if "figures" in data else ()  # Format 2 had no figures.
         _check(len({item.id for item in figures}) == len(figures), "two pages have the same ID")
-        return ProjectState(tables, sources, graphs, figures)
+        analyses = tuple(_analysis(item) for item in _list(data, "analyses")) if "analyses" in data else ()  # Format 3 had no analyses.
+        _check(len({item.id for item in analyses}) == len(analyses), "two analyses have the same ID")
+        _check({analysis.settings.table for analysis in analyses} <= {item.id for item in tables}, "an analysis has no table")
+        _check({fit for graph in graphs for fit in graph.settings.fits} <= {item.id for item in analyses}, "a graph has a line without an analysis")
+        return ProjectState(tables, sources, graphs, figures, analyses)
 
 
 def _check(good: bool, what: str) -> None:
@@ -153,10 +171,20 @@ def _source(value: Any) -> SourceRecord:
 
 
 def _graph(value: Any) -> GraphRecord:
+    data = _object(value, "a graph")
+    if isinstance(data.get("settings"), dict):
+        data = data | {"settings": {"excluded": True, "fits": []} | data["settings"]}  # Format 3 had neither.
     try:
-        return read_graph(value)
+        return read_graph(data)
     except Problem as problem:
         raise Problem(DAMAGED + "a graph cannot be read.") from problem
+
+
+def _analysis(value: Any) -> AnalysisRecord:
+    try:
+        return read_analysis(value)
+    except Problem as problem:
+        raise Problem(DAMAGED + "an analysis cannot be read.") from problem
 
 
 def _figure(value: Any, graphs: dict[str, GraphRecord]) -> FigureRecord:
@@ -167,7 +195,7 @@ def _figure(value: Any, graphs: dict[str, GraphRecord]) -> FigureRecord:
 
 
 def _table(value: Any) -> TableRecord:
-    data = _object(value, "a table")
+    data = {"exclusions": []} | _object(value, "a table")  # Format 3 had no exclusions.
     _known(TableRecord, data)
     columns = []
     for item in _list(data, "columns"):
@@ -183,8 +211,20 @@ def _table(value: Any) -> TableRecord:
     return TableRecord(
         text(data, "id", ID), text(data, "name"), text(data, "source", ID), tuple(columns), part_rows,
         whole(data, "rejected"), data["next_row_id"], whole(data, "empty_rows"), _counts(data, "changed"), _counts(data, "left_out"),
-        _object(data["imported_with"], "the import settings"), edits,
+        _object(data["imported_with"], "the import settings"), edits, _exclusions(data, columns),
     )
+
+
+def _exclusions(data: dict[str, Any], columns: list[ColumnRecord]) -> tuple[Exclusion, ...]:
+    numbers, found = {column.id for column in columns if column.kind == "number"}, []
+    for item in _list(data, "exclusions"):
+        one = _object(item, "an excluded value")
+        _known(Exclusion, one)
+        _check(one["column"] in numbers and 1 <= whole(one, "row") < data["next_row_id"], "an excluded value is not in the table")
+        _check(0 < len(text(one, "reason")) <= LONGEST_REASON, "the reason of an excluded value cannot be read")
+        found.append(Exclusion(one["column"], one["row"], one["reason"]))
+    _check(len({(one.column, one.row) for one in found}) == len(found) <= MOST_EXCLUDED, "its excluded values cannot be right")
+    return tuple(found)
 
 
 def _column(data: dict[str, Any], left: list[ColumnRecord]) -> ColumnRecord:
