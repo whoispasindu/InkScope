@@ -129,3 +129,9 @@ test('saveSheet replaces strange letters in the suggested name', async () => {
   await exports.saveSheet({ table, name: 'a'.repeat(100) }, capture)
   assert.deepEqual(seen, ['.._weird_name__.csv', 'Sheet.csv', `${'a'.repeat(80)}.csv`])
 })
+
+test('without an open project there is no folder for figures', () => {
+  const { projects, exports } = makeExports()
+  projects.current = null
+  assert.throws(() => exports.folder(0), /Open a project first/)
+})

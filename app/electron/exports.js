@@ -41,6 +41,9 @@ export class Exports {
 
   /** The folder with this number, or the one for figures in the project */
   folder(id) {
-    return this.#folders.path(id) || path.join(this.#projects.current.folder, 'figures')
+    const chosen = this.#folders.path(id)
+    if (chosen) return chosen
+    if (!this.#projects.current) throw new Error('Open a project first.')
+    return path.join(this.#projects.current.folder, 'figures')
   }
 }
