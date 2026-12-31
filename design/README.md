@@ -129,6 +129,21 @@ The first version was too plain. The second has the detail of the original graph
 | **Export** | The figure can be seen in real size, in gray, and as a person who does not see green well sees it |
 | **Export** | An old file is never replaced without asking. "Keep both" is the main choice. If the folder is missing, nothing is saved and the app says so. |
 
+## Small decisions made while building Phase 5
+
+These add to the approved Page and Export screens.
+
+| Screen | Decision |
+| --- | --- |
+| **Page** | The paper stays white in dark mode, because it shows the printed page |
+| **Page** | Panel settings use the same Plot and Axes tabs as a graph. A button undoes all changes of one panel. |
+| **Page** | A smaller layout keeps the graphs that do not fit. They come back with a larger layout. |
+| **Page, Graph** | The two edges of a shaded band with the same name share one line in the legend |
+| **Page, Graph** | A legend that the user moved shows its names in full |
+| **Export** | The preview is the final Matplotlib figure, not a drawing of the screen |
+| **Export** | It warns if a font or a letter is missing on this computer, and if text reaches over the edge |
+| **Worksheet** | "Save this sheet as CSV" is in the File menu. It says how many rows were saved, and how many a filter hides. |
+
 ## Other original screens: what to keep, change or remove
 
 These screens are designed at the start of their own phase. This list is the starting point, made by using every screen of the original on 31 December 2026. The numbers in it come from the original's own sample data.
@@ -287,4 +302,4 @@ The newcomer test showed that a dark mode is needed. Every screen now has one.
 
 ## Not in this design yet
 
-Nothing is really saved by the Export page, and its preview is drawn by the design, not by Matplotlib. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.
+In the design, nothing is really saved by the Export page, and its preview is not drawn by Matplotlib. The real app does both. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.
