@@ -8,9 +8,9 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Graph | Same artifact, the frame called Graph | Approved, 31 December 2026 |
 | Start | Same artifact, the frame called Start | Approved, 31 December 2026 |
 | Import | Same artifact, the frame called Import | Approved, 31 December 2026 |
-| New graph | Same artifact, the frame called New graph | Waiting for approval |
-| Page with several graphs | Same artifact, the frame called Page | Waiting for approval |
-| Export | Same artifact, the frame called Export | Waiting for approval |
+| New graph | Same artifact, the frame called New graph | Approved, 31 December 2026 |
+| Page with several graphs | Same artifact, the frame called Page | Approved, 31 December 2026 |
+| Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
 
 The link is private to the owner until they share it.
 
@@ -96,6 +96,89 @@ The first version was too plain. The second has the detail of the original graph
 | **Export** | A new width gives the data more or less space. Text keeps its size in points. |
 | **Export** | The figure can be seen in real size, in gray, and as a person who does not see green well sees it |
 | **Export** | An old file is never replaced without asking. "Keep both" is the main choice. If the folder is missing, nothing is saved and the app says so. |
+
+## Other original screens: what to keep, change or remove
+
+These screens are designed at the start of their own phase. This list is the starting point, made by using every screen of the original on 31 December 2026. The numbers in it come from the original's own sample data.
+
+### Analysis (Phases 6 to 8)
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Reports with sections that fold, yellow table headings, and a graph beside the numbers |
+| **Keep** | Report outline on the left, Analysis Settings on the right, and a tab for each report at the bottom |
+| **Keep** | The source range at the top of each report. A click opens the data. |
+| **Keep** | Results that update by themselves, decimals that change only the display, and "Export results" |
+| **Change** | Every report keeps its own data, rows and settings. In the original, changing the rows in one report changed all four. |
+| **Change** | Make as many reports as you like, and name them. The original has exactly four. |
+| **Change** | "Peak stress" becomes "Highest value". Finding real peaks comes in Phase 7. |
+| **Change** | Colors follow the approved style, with a gray sidebar |
+| **Add** | Exclude a point with a reason, show it differently, and undo it |
+| **Add** | Start from a selected part of a graph, and run a saved analysis on another dataset |
+| **Remove** | The SD beside the highest value. It is always 4.5% of the value, so it is not a measurement. |
+| **Remove** | "Approved data" and "1 pending edit". Approval is only for the paper. |
+
+### Review changes and history (Phase 9)
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Old and new values side by side, the graph before and after, and Discard, Inspect and Approve |
+| **Keep** | Going back makes a new version, so nothing is lost |
+| **Change** | Review only what changes in the paper. Edits in the Worksheet apply at once. |
+| **Change** | Review many changes together. The original allows one at a time. |
+| **Change** | List every sentence, table, caption and figure that changes, with its file and line |
+| **Change** | Numbers reach the paper through `generated/results.tex`. The original searches for the old sentence and replaces it. When we reworded that sentence, the table changed to 204 but the sentence kept 189, with no warning. |
+| **Change** | The "Review changes" button appears only when a paper is linked |
+| **Change** | "Measurement history" becomes "Versions", with date, time and what changed |
+
+### Manuscript (Phase 10)
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Files and outline on the left, LaTeX in the middle, PDF on the right, with a divider that moves |
+| **Keep** | Bold, italic, section, equation, figure and Cite buttons, and find in the text |
+| **Keep** | Recompile, automatic compile, page numbers, zoom, and "Editor only" or "Preview only" |
+| **Keep** | After an error, the last good PDF stays |
+| **Change** | A real PDF made by LaTeX. The original draws an imitation that understands only its own sample. |
+| **Change** | After an error, mark the PDF as old and jump to the line. The original only shows a short message. |
+| **Change** | Figures go into the paper as PDF, not PNG, so they stay sharp |
+| **Change** | Recompile uses our main blue, and the area behind the PDF is light gray like the Graph page |
+| **Add** | Insert a linked number at the cursor, and show where each number is used |
+| **Add** | Notice when a file was changed outside the app, for example in Overleaf |
+| **Remove for now** | Visual Editor. It is in the "Later" list, because it can damage LaTeX it does not understand. |
+| **Remove for now** | The two arrows that jump between text and PDF. They are in the "Later" list too. |
+
+### Library (Phase 11)
+
+| Decision | What |
+| --- | --- |
+| **Keep** | Collections, colored tags, "Cited in paper", "Uncited", "Unfiled" and Trash, with counts |
+| **Keep** | The table with sorting, search and a choice of columns |
+| **Keep** | Item details on the right: information, abstract, private notes, tags and collections |
+| **Keep** | A cited item cannot go to the Trash. Every citation key is different. |
+| **Change** | Cite at the cursor, as often as needed, and list every place. In the original, a citation is only on or off, always lands before the first figure, and a second click removes it. |
+| **Change** | A key already used in a paper cannot change. The original allows it. |
+| **Change** | Collections can be renamed and deleted. The original can only add them. |
+| **Change** | Folders are gray, as in the Project Explorer |
+| **Add** | Import BibTeX from Zotero, Mendeley and others. The original can only add items by hand. |
+| **Remove** | "Related". It only shows other items from the same collection. |
+| **Remove for now** | PDF attachments and DOI lookup. They are in the "Later" list. |
+
+### Small windows, menus and the window itself
+
+| Original | Decision |
+| --- | --- |
+| Search project | **Keep**, with Ctrl+K, in Phase 3. Its names must match the tabs: it says "Data", "Analyze", "Figures" and "Write". |
+| Workspace guide | **Change** to a Help menu with the short guide and Windows shortcuts, in Phase 3 |
+| Menus | **Change.** Each page shows only the menus it needs. The original shows ten everywhere. |
+| Tools and Window menus | **Remove.** The tabs and buttons already do this. |
+| Create figure | **Replaced** by the New graph page |
+| Export | **Replaced** by the Export page. Exporting the data moves to the Worksheet, and LaTeX to the Manuscript. |
+| Series colors | **Replaced** by the colors in the settings panel |
+| Project details | **Replaced** by the project menu and the Start page |
+| Reset demo | **Remove.** Example projects on the Start page do this job. |
+| Mac window buttons, wallpaper and "Reopen project" | **Remove.** The app uses the normal window of each system. |
+| Only values from 0 to 10,000 kPa | **Remove.** Real data can have any number and unit. |
 
 ## Shared style
 

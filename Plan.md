@@ -210,7 +210,7 @@ Finish one phase before starting the next. A phase is done only when its **Done 
 
 Clickable designs made as Claude artifacts, based on the prototype. No app code. Links and decisions are in [design/README.md](design/README.md).
 
-- [ ] List what to keep, change or remove on each existing screen. The Worksheet list is done.
+- [x] List what to keep, change or remove on each existing screen.
 - [x] Set the shared style: fonts, colors, spacing, buttons, tables and focus outline.
 - [x] Design the **Worksheet** first.
 - [x] Approve the look of the Worksheet and the shared style.
@@ -219,7 +219,8 @@ Clickable designs made as Claude artifacts, based on the prototype. No app code.
 - [x] Design the start screen, CSV and Excel import, and large-file progress, with their empty and error states.
 - [x] Approve the start and import screens (31 December 2026).
 - [x] Design choosing a graph type, the multi-panel page and export, with their empty and error states.
-- [ ] Approve these three screens.
+- [x] Approve these three screens (31 December 2026).
+- [ ] Ask someone new to go from importing a file to exporting a figure without help.
 - [x] Check at 1440, 1024, 900 and 680 px wide, and at 125%, 150% and 200% scaling.
 
 Later screens are designed at the start of their own phase.
@@ -247,6 +248,7 @@ Later screens are designed at the start of their own phase.
 - [ ] Sort, filter and column formulas. Refuse circular formulas.
 - [ ] Statistics for the selected cells. Never average columns with different units.
 - [ ] Smooth scrolling through millions of rows.
+- [ ] Search the project with Ctrl+K, and a Help menu with a short guide and the shortcuts.
 
 **Done when:** you can do your normal data preparation without opening Excel. Selecting B1–B3 of the tensile example shows a mean of 32.
 
@@ -477,4 +479,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phase 0 is finished. The window test passed on Windows, Mac and Linux. In Phase 1, the Worksheet design and shared style are approved. The Graph screen is approved too. The start and import screens are approved. The last three screens, for choosing a graph type, a page with several graphs and export, now have the detail of the original design and are waiting for approval.
+Phase 0 is finished. The window test passed on Windows, Mac and Linux. In Phase 1, every screen for Phases 3 to 5 is approved, and there is a list of what to keep, change or remove from the other original screens. One thing is left: someone new must go from importing a file to exporting a figure without help. After that, Phase 2 starts.
