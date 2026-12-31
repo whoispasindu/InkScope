@@ -1,15 +1,15 @@
 import { kindInfo } from '../shared/graphKinds.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { chooseKind } from './chooseKind.ts'
-import { useGraph } from './editor.ts'
-import { hasLine } from './curves.ts'
+import { useGraph } from '../shared/graph/editor.ts'
+import { hasLine } from '../shared/figure/curves.ts'
 
 /** The types of graph below the page, with one click each. */
 export function PlotButtons() {
   const { kinds, settings, change, name } = useGraph()
   const lines = hasLine(settings.kind)
   return (
-    <div className="graph-plots">
+    <div className="stage-buttons">
       {kinds.map((choice) => {
         const { name: kind, icon, color } = kindInfo(choice.kind)
         const text = choice.graph ? kind : `${kind}. ${choice.why}`

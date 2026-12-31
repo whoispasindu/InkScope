@@ -1,8 +1,9 @@
 import { useApp } from '../../shared/app.ts'
-import { Icon, type IconName } from '../../shared/Icon.tsx'
-import { useGraph, type Pane } from '../editor.ts'
+import type { IconName } from '../../shared/Icon.tsx'
+import { ToolButton } from '../../shared/stage/ToolButton.tsx'
+import { useGraph, type Pane } from '../../shared/graph/editor.ts'
 import type { Stage, Tool } from './useStage.ts'
-import { isXY } from '../curves.ts'
+import { isXY } from '../../shared/figure/curves.ts'
 
 /** The buttons on the left of the page. */
 export function GraphTools({ stage, onPane }: { stage: Stage; onPane: (pane: Pane) => void }) {
@@ -12,7 +13,7 @@ export function GraphTools({ stage, onPane }: { stage: Stage; onPane: (pane: Pan
 
   const tool = (name: Tool, text: string, icon: IconName) => <ToolButton text={text} icon={icon} on={stage.tool === name} run={() => stage.choose(name)} />
   return (
-    <div className="graph-tools" role="toolbar" aria-label="Graph tools" aria-orientation="vertical">
+    <div className="stage-tools" role="toolbar" aria-label="Graph tools" aria-orientation="vertical">
       {tool('pointer', 'Select', 'pointer')}
       {tool('pan', 'Move the page', 'hand')}
       {tool('reader', 'Read values', 'reader')}
@@ -34,13 +35,5 @@ export function GraphTools({ stage, onPane }: { stage: Stage; onPane: (pane: Pan
       <ToolButton text="Axes" icon="axes" run={() => onPane('axes')} />
       <ToolButton text="Error bars" icon="errorBars" run={() => onPane('errors')} />
     </div>
-  )
-}
-
-function ToolButton({ text, icon, on, run }: { text: string; icon: IconName; on?: boolean; run: () => void }) {
-  return (
-    <button className="tool" title={text} aria-label={text} aria-pressed={on} onClick={run}>
-      <Icon name={icon} />
-    </button>
   )
 }

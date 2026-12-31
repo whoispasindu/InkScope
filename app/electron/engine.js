@@ -5,8 +5,10 @@ import { createInterface } from 'node:readline'
  * Starts the Python worker and talks to it over a private pipe: one JSON object per line.
  * A long job also sends lines with `progress` before its answer. A line with `event` answers nothing: it is news.
  */
-export function startEngine(file, { onEvent } = {}) {
-  const child = spawn(file, [], { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true })
+export function startEngine(file, { onEvent, fontsFolder } = {}) {
+  // Matplotlib keeps its list of fonts there, so the first final figure of each start is fast.
+  const env = fontsFolder ? { ...process.env, MPLCONFIGDIR: fontsFolder } : process.env
+  const child = spawn(file, [], { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true, env })
   const waiting = new Map()
   let nextId = 1
   let stopped = null

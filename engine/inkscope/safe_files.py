@@ -1,6 +1,8 @@
 """Writing files so that a crash or power cut never leaves half a file in use."""
 import json
+import math
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -39,6 +41,24 @@ def replace(source: Path, target: Path) -> None:
     sync_folder(target.parent)
 
 
+def place_new(source: Path, target: Path) -> None:
+    """Gives `source` the name `target`, but never replaces a file. Raises FileExistsError if there is one."""
+    if os.name == "nt":
+        os.rename(source, target)  # Refuses an existing name on Windows
+        return
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        raise
+    except OSError:  # Some USB drives cannot give one file two names.
+        with open(target, "xb") as file, open(source, "rb") as made:
+            shutil.copyfileobj(made, file)
+            file.flush()
+            os.fsync(file.fileno())
+    os.unlink(source)
+    sync_folder(target.parent)
+
+
 def write_json(path: Path, value: object) -> None:
     """Writes the whole file under another name first, then switches to it."""
     text = json.dumps(value, ensure_ascii=False, indent=1, allow_nan=False)
@@ -51,6 +71,20 @@ def write_json(path: Path, value: object) -> None:
     replace(draft, path)
 
 
+def plain_json(data: bytes) -> object:
+    """Refuses infinite numbers and halves of letters. They could be read, but never be saved again."""
+    def finite(word: str) -> float:
+        value = float(word)
+        if not math.isfinite(value):
+            raise ValueError(word)
+        return value
+
+    value = json.loads(data, parse_float=finite, parse_constant=finite)
+    if b"\\ud" in data.lower():
+        json.dumps(value, ensure_ascii=False).encode("utf-8")
+    return value
+
+
 def read_json(path: Path) -> object:
     """Reads a JSON file that may come from a stranger."""
     try:
@@ -58,6 +92,6 @@ def read_json(path: Path) -> object:
             data = file.read(MAX_JSON_BYTES + 1)
         if len(data) > MAX_JSON_BYTES:
             raise Problem(f"“{path.name}” is too large to be a project file.")
-        return json.loads(data)
+        return plain_json(data)
     except (ValueError, RecursionError) as error:
         raise Problem(f"“{path.name}” is damaged and cannot be read.") from error

@@ -20,11 +20,12 @@ from .safe_files import read_json, sync_folder, write_json
 from .safe_files import replace as rename
 from .table_store import StoredColumn, StoredTable, check_table
 
-FORMAT = 2  # 2 added graphs
+FORMAT = 3  # 2 added graphs, 3 added figures
 KEPT_VERSIONS = 30  # Automatic versions. Versions with a name are always kept.
 KEPT_NEWEST = 10  # After these, only the last version of each day is kept.
 MANIFEST, LOCK = "project.json", "project.lock"
-FOLDERS = ("data", "data/tables", "data/edits", "data/originals", "data/incoming", "graphs", "analysis", "history", "paper")
+FIGURES = "figures"  # Exported files
+FOLDERS = ("data", "data/tables", "data/edits", "data/originals", "data/incoming", "graphs", "analysis", "history", "paper", FIGURES)
 VERSION_FILE = re.compile(r"(\d{6,9})\.json")
 
 
@@ -117,6 +118,14 @@ class Project:
     @property
     def originals(self) -> Path:
         return self.folder / "data" / "originals"
+
+    def figures_folder(self) -> Path:
+        """Where exported figures go if the user chooses no other folder."""
+        folder = self.folder / FIGURES
+        if _is_link(folder):
+            raise Problem("This project is not safe to use: its folder for figures is a link to another place.")
+        folder.mkdir(exist_ok=True)
+        return folder
 
     def new_staging(self) -> Path:
         """A place for unfinished work. Everything in it is removed when the project is opened again."""

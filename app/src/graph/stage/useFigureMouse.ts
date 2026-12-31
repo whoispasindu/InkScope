@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useApp } from '../../shared/app.ts'
 import type { AxisSettings, DrawnAxis, Drawing, GraphSettings } from '../../shared/engine.ts'
-import { useGraph } from '../editor.ts'
-import type { FigureLayout } from '../figure/figureLayout.ts'
-import { nearestPoint, partAt, type PointMm } from '../figure/hitTest.ts'
-import { clamp, round2 } from '../figure/units.ts'
-import type { Hit, PointChoice } from '../usePoint.ts'
+import { useGraph } from '../../shared/graph/editor.ts'
+import type { FigureLayout } from '../../shared/figure/figureLayout.ts'
+import { nearestPoint, partAt, type PointMm } from '../../shared/figure/hitTest.ts'
+import { clamp, round2 } from '../../shared/figure/units.ts'
+import type { Hit, PointChoice } from '../../shared/graph/usePoint.ts'
 import type { Stage } from './useStage.ts'
 
 /** How near the mouse must be to a point, in millimetres */
@@ -183,7 +183,7 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
       editor.change(changes)
     } else if (now.kind === 'note') stage.setOpenNote(now.note)
     else if (now.kind === 'legend') {
-      editor.pickCurve(layout.shown[clamp(now.row, 0, layout.shown.length - 1)].key)
+      editor.pickCurve(layout.legend!.curves[clamp(now.row, 0, layout.legend!.curves.length - 1)].key)
       editor.showPane('plot')
     }
   }

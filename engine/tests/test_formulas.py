@@ -43,7 +43,7 @@ def test_values(text, values):
     ("", "not finished"), ("A +", "not finished"), ("(A", "closing bracket"), ("A B", "not expected"), ("A)", "not expected"),
     ("sqrt A", "Add ("), ("sqrt", "Add ("), ("D", "no column D to the left"), ("C + 1", "does not hold numbers"), ("B2 * 2", "whole columns, such as B"),
     ("__import__('os')", "not a column"), ("A.sum()", "not expected"), ("c1", "one cell"), ("A" * 1001, "at most"), ("(" * 60 + "A" + ")" * 60, "too many brackets"),
-    ("-" * 900 + "A", "too many brackets"), ("2" + "^2" * 400, "too many brackets"), ("A; B", "not expected"), ("系", "not"),
+    ("-" * 900 + "A", "too many brackets"), ("2" + "^2" * 400, "too many brackets"), ("A; B", "not expected"), ("系", "not"), (".", "not"), ("A * .", "not"),
 ])
 def test_everything_else_is_refused(text, says):
     with pytest.raises(Problem, match=r"(?s).*" + says.replace("(", r"\(")):

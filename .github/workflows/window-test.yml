@@ -65,3 +65,14 @@ jobs:
           cd "$RUNNER_TEMP" && "$file" --appimage-extract > /dev/null
           for exe in squashfs-root/inkscope squashfs-root/InkScope; do if [ -f "$exe" ]; then break; fi; done
           xvfb-run -a uv run --no-project python "$GITHUB_WORKSPACE/spikes/check_app.py" "$PWD/$exe"
+      # Only a tested installer is kept. Anyone who can see this repository can download it from the page of this run.
+      - name: Keep the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: InkScope-${{ runner.os }}
+          path: |
+            app/release/InkScope Setup*.exe
+            app/release/*.dmg
+            app/release/*.AppImage
+          if-no-files-found: error
+          retention-days: 30

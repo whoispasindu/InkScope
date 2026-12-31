@@ -1,4 +1,5 @@
 /** The only way from a screen to the app and the engine. See `electron/preload.cjs` for the same list on the other side. */
+import type { FigureMarks } from './figure/pageLayout.ts'
 
 export type Kind = 'number' | 'text' | 'date'
 export type Role = 'X' | 'Y' | 'Y error' | 'Label'
@@ -179,6 +180,121 @@ export type GraphChanges = {
   [K in keyof Omit<Graph, 'id' | 'styles' | 'errors' | 'x_axis' | 'y_axis' | 'right_axis' | 'page'>]?: Graph[K]
 } & { [K in 'errors' | 'x_axis' | 'y_axis' | 'right_axis' | 'page']?: Partial<Graph[K]> } & { styles?: Record<string, Partial<CurveStyle>> }
 
+export interface PageStyle {
+  font: GraphSettings['page']['font']
+  /** In points */
+  size: number
+  letters: 'a' | 'A' | '(a)' | 'none'
+  colors: 'own' | 'safe' | 'bw'
+}
+
+export type NamedStyle = PageStyle & { name: string }
+
+/** What a panel can change on its page. The graph itself stays as it is. */
+export type PanelChanges = Omit<GraphChanges, 'name' | 'table' | 'x' | 'ys' | 'right' | 'group' | 'same_x' | 'offset' | 'bands' | 'page' | 'notes'>
+
+/** A page with several graphs, as it stands in a paper. Sizes in millimetres. */
+export interface FigureSettings extends PageStyle {
+  layout: 'two' | 'stack' | 'top' | 'three' | 'four' | 'six'
+  width: number
+  panel_height: number
+  gap: number
+  /** Lines up the axes of all panels. */
+  align: boolean
+  /** Panels one above the other with the same X axis show its numbers only once. */
+  share_x: boolean
+  /** Null lets InkScope write it. */
+  caption: string | null
+  /** Always six. The ones that do not fit the layout wait for a larger one. An empty panel has no graph. */
+  panels: { graph: string; changes: PanelChanges }[]
+}
+
+export interface SavedFigure extends FigureSettings {
+  id: string
+  name: string
+}
+
+export type FigureChanges = Partial<FigureSettings & { name: string }>
+
+/** One panel of a page as it is drawn: its place in millimetres, and its graph in the size and the style of the page */
+export interface DrawnPanel {
+  x: number
+  y: number
+  width: number
+  height: number
+  column: number
+  row: number
+  span: number
+  letter: string
+  /** Empty for an empty panel */
+  graph: string
+  name: string
+  settings: GraphSettings | null
+  drawing: Drawing | null
+  /** Why there is no drawing */
+  problem: string
+  /** True if it looks different from its graph */
+  changed: boolean
+  /** The panel below has the same X axis and shows its numbers. */
+  x_hidden: boolean
+  x_above: boolean
+}
+
+/** A page, or a single graph as a page with one panel and no letter */
+export interface DrawnFigure {
+  id: string
+  name: string
+  width: number
+  height: number
+  font: PageStyle['font']
+  size: number
+  align: boolean
+  can_share_x: boolean
+  panels: DrawnPanel[]
+}
+
+export interface FinalFigure {
+  /** A PNG picture as Base64 */
+  picture: string
+  /** In pixels */
+  width: number
+  height: number
+  /** The font that Matplotlib found on this computer */
+  font: string
+  /** Texts that reach over the edge of the page */
+  cut: string[]
+  /** Letters that no font on this computer has */
+  missing: string[]
+}
+
+export type FileKind = 'pdf' | 'svg' | 'png' | 'tiff' | 'csv'
+
+/** The number of a folder that the user chose. 0 is the folder for figures in the project. */
+export type FolderNumber = number
+
+export interface FigureExport {
+  folder: FolderNumber
+  dpi: number
+  transparent: boolean
+  svg_text: boolean
+  /** What to do with files that have the same name. `ask` saves nothing if there are some. */
+  old: 'ask' | 'keep' | 'replace'
+  figures: { figure: string; width: number; name: string; marks: FigureMarks; kinds: FileKind[] }[]
+}
+
+/** With `old files`, `names` are the ones that are in the folder already, and nothing was saved. */
+export interface SavedFiles {
+  state: 'saved' | 'old files' | 'no folder'
+  names: string[]
+}
+
+export interface ExportProgress {
+  done: number
+  of: number
+  /** The file that is made now */
+  name: string
+}
+
 /** One curve, one group of a column graph, or the bars of a histogram, ready to draw */
 export interface DrawnCurve {
   key: string
@@ -248,6 +364,7 @@ export interface Project {
   tables: Table[]
   sources: Source[]
   graphs: Graph[]
+  figures: SavedFigure[]
   can_undo: boolean
   can_redo: boolean
   saved: boolean
@@ -314,6 +431,11 @@ export type ChangedGraph = Changed & {
   graph: string
 }
 
+export type ChangedFigure = Changed & {
+  /** The ID of the page that changed, or empty */
+  figure: string
+}
+
 export type EngineEvent = { event: 'saved' } | { event: 'not_saved'; message: string } | { event: 'stopped' }
 
 export type Block = { table: string; start: number; count: number; columns: string[] }
@@ -351,8 +473,18 @@ export interface Requests {
   add_graph: [{ name: string; graph: GraphSettings }, ChangedGraph]
   change_graph: [{ graph: string; changes: GraphChanges }, ChangedGraph]
   remove_graph: [{ graph: string }, ChangedGraph]
-  undo: [object, ChangedGraph & { table: string }]
-  redo: [object, ChangedGraph & { table: string }]
+  /** What to change in the style of each curve to get one of the sets of colors */
+  color_curves: [{ graph: GraphSettings; colors: 'safe' | 'bw' }, Record<string, Partial<CurveStyle>>]
+  add_figure: [{ name: string; changes: Partial<FigureSettings> }, ChangedFigure]
+  change_figure: [{ figure: string; changes: FigureChanges }, ChangedFigure]
+  /** Null forgets all changes of the panel, so it looks like its graph again. */
+  change_panel: [{ figure: string; place: number; changes: PanelChanges | null }, ChangedFigure]
+  remove_figure: [{ figure: string }, ChangedFigure]
+  /** `figure` is the ID of a page or of a graph. A width of 0 takes the one it was made with. */
+  draw_figure: [{ figure: string; width: number }, DrawnFigure]
+  final_figure: [{ figure: string; width: number; marks: FigureMarks; dpi: number; transparent: boolean }, FinalFigure]
+  undo: [object, ChangedGraph & ChangedFigure & { table: string }]
+  redo: [object, ChangedGraph & ChangedFigure & { table: string }]
 }
 
 type Answer<T> = { result: T } | { error: string; cancelled: boolean }
@@ -380,11 +512,23 @@ interface Bridge {
   bringBackProjects(): Asks<void>
   closeProject(): Asks<void>
   showProjectFolder(): Asks<void>
+  /** Shows the window for choosing a folder for figures. */
+  chooseExportFolder(): Asks<{ id: FolderNumber; folder: string } | null>
+  /** Which of these files are in the folder. `found` is false if the folder is gone. */
+  lookForFiles(values: { folder: FolderNumber; names: string[] }): Asks<{ found: boolean; there: string[] }>
+  saveFigures(values: FigureExport, job: number): Asks<SavedFiles>
+  /** Shows the window for a file name, then saves the rows as they are shown. Null if the user cancels. */
+  saveSheet(values: { table: string; name: string }, job: number): Asks<{ file: string; rows: number; hidden: number } | null>
+  showExportFolder(folder: FolderNumber): Asks<void>
+  savedStyles(): Asks<NamedStyle[]>
+  /** Both answer with the new list. */
+  saveStyle(style: NamedStyle): Asks<NamedStyle[]>
+  removeStyle(name: string): Asks<NamedStyle[]>
   /** The same as Ctrl+V: the part with the focus gets a paste event. */
   pasteHere(): Asks<void>
   appearance(): Asks<Appearance>
   setAppearance(value: Appearance): Asks<void>
-  onProgress(hear: (job: number, state: ImportProgress) => void): () => void
+  onProgress(hear: (job: number, state: never) => void): () => void
   onEngineEvent(hear: (news: EngineEvent) => void): () => void
 }
 
@@ -408,7 +552,7 @@ function open<T>(answer: Answer<T>): T {
   return answer.result
 }
 
-type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'cancelJob' | 'onProgress' | 'onEngineEvent'>
+type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'onProgress' | 'onEngineEvent'>
 type Result<F> = F extends (...values: never[]) => Asks<infer T> ? T : never
 
 /** Asks the app for something outside the engine: `await askApp('chooseFiles')`. */
@@ -419,21 +563,31 @@ export async function askApp<K extends AppCall>(name: K, ...values: Parameters<B
 
 let nextJob = 1
 
-/** Asks the engine. Abort the signal to stop a long job; the promise then fails with `cancelled`. */
-export async function askEngine<K extends keyof Requests>(
-  operation: K,
-  values: Requests[K][0],
-  { signal, onProgress }: { signal?: AbortSignal; onProgress?: (state: ImportProgress) => void } = {},
-): Promise<Requests[K][1]> {
+interface Follow<P> {
+  signal?: AbortSignal
+  onProgress?: (state: P) => void
+}
+
+/** Runs a job under its own number, so it can be followed and stopped. */
+async function runJob<T, P>(start: (job: number) => Asks<unknown>, { signal, onProgress }: Follow<P>): Promise<T> {
   if (signal?.aborted) throw new EngineProblem('Cancelled', true)
   const job = nextJob++
   const cancel = () => void window.inkscope.cancelJob(job)
   const stopListening = onProgress && window.inkscope.onProgress((other, state) => other === job && onProgress(state))
   signal?.addEventListener('abort', cancel, { once: true })
   try {
-    return open((await window.inkscope.askEngine(operation, values, job)) as Answer<Requests[K][1]>)
+    return open((await start(job)) as Answer<T>)
   } finally {
     signal?.removeEventListener('abort', cancel)
     stopListening?.()
   }
 }
+
+/** Asks the engine. Abort the signal to stop a long job; the promise then fails with `cancelled`. */
+export const askEngine = <K extends keyof Requests>(operation: K, values: Requests[K][0], follow: Follow<ImportProgress> = {}) =>
+  runJob<Requests[K][1], ImportProgress>((job) => window.inkscope.askEngine(operation, values, job), follow)
+
+export const saveFigures = (values: FigureExport, follow: Follow<ExportProgress>) => runJob<SavedFiles, ExportProgress>((job) => window.inkscope.saveFigures(values, job), follow)
+
+export const saveSheet = (values: { table: string; name: string }, follow: Follow<{ done: number }> = {}) =>
+  runJob<Result<Bridge['saveSheet']>, { done: number }>((job) => window.inkscope.saveSheet(values, job), follow)

@@ -185,6 +185,29 @@ def test_chemistry_files(tmp_path, path):
     assert frame.drop(ROW_ID).rows() == expected
 
 
+COMBINED = {
+    "H": (["observed-H", "residual-H", "wavelet-reconstruction-H", "template-reconstruction-H", "waveform-H"], [0, 1, 3, 4, 5, 6, 8, 9, 10, 11]),
+    "L": (
+        ["observed-L", "residual-L", "observed-shifted-inverted-H", "wavelet-reconstruction-L", "template-reconstruction-L", "waveform-L"],
+        [0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13],
+    ),
+}
+
+
+@pytest.mark.parametrize("site", COMBINED)
+def test_the_combined_wave_files_hold_the_published_numbers(tmp_path, site):
+    """`gw150914-*.csv` has the published columns side by side. A time column that would come twice is left out."""
+    folder = FIXTURES / "real/physics"
+    names, kept = COMBINED[site]
+    published = [column for name in names for column in np.loadtxt(folder / f"fig1-{name}.txt").T]
+    tables, frames = _import_and_read(tmp_path, folder / f"gw150914-{site.lower()}1.csv")
+    assert tables[0].rejected == 0
+    columns = frames[0].drop(ROW_ID).get_columns()
+    assert len(columns) == len(kept)
+    for column, place in zip(columns, kept, strict=True):
+        np.testing.assert_allclose(column.drop_nulls().to_numpy(), published[place], rtol=1e-8)
+
+
 def test_physics_files_are_present():
     assert len(PHYSICS_FILES) > 0
 

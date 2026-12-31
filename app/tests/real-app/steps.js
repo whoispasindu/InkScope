@@ -22,6 +22,16 @@ export const chooseMenu = async (page, menu, item) => {
   await page.click('[role=menuitem]', item)
 }
 
+/** Chooses in a field of the settings on the right, by the label of the field */
+export const choose = async (page, label, value) => {
+  await page.until(label, (name) => Boolean(document.querySelector(`.panel select[aria-label="${name}"]`)), label)
+  await page.run((name, wanted) => {
+    const field = document.querySelector(`.panel select[aria-label="${name}"]`)
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(field, [...field.options].find((item) => item.text === wanted).value)
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+  }, label, value)
+}
+
 /** The open screen must fit in every window size, in light and in dark. */
 export async function everySize(page) {
   for (const mode of ['light', 'dark']) {

@@ -1,16 +1,26 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { checkPageStyle } from './engineRequests.js'
 
 const MOST_RECENT = 30
+const MOST_STYLES = 50
 export const APPEARANCES = ['light', 'dark', 'system']
 
 const isRecent = (item) => ['id', 'name', 'folder', 'opened'].every((key) => typeof item?.[key] === 'string') && Number.isInteger(item.tables)
 
-/** What the app remembers between two starts: light or dark, and the recent projects. Never any research data. */
+const isPageStyle = (item) => {
+  try {
+    return Boolean(checkPageStyle(item))
+  } catch {
+    return false
+  }
+}
+
+/** What the app remembers between two starts: light or dark, the recent projects and the user's own page styles. Never any research data. */
 export class AppSettings {
   #file
-  #data = { appearance: 'system', recent: [] }
+  #data = { appearance: 'system', recent: [], styles: [] }
 
   constructor(folder) {
     this.#file = path.join(folder, 'settings.json')
@@ -18,6 +28,7 @@ export class AppSettings {
       const saved = JSON.parse(readFileSync(this.#file, 'utf8'))
       if (APPEARANCES.includes(saved.appearance)) this.#data.appearance = saved.appearance
       if (Array.isArray(saved.recent)) this.#data.recent = saved.recent.filter(isRecent).slice(0, MOST_RECENT)
+      if (Array.isArray(saved.styles)) this.#data.styles = saved.styles.filter(isPageStyle).slice(0, MOST_STYLES)
     } catch {
       // The first start, or a damaged file. The app then starts with the normal settings.
     }
@@ -47,6 +58,28 @@ export class AppSettings {
   set recent(list) {
     this.#data.recent = list.slice(0, MOST_RECENT)
     this.#save()
+  }
+
+  get styles() {
+    return this.#data.styles
+  }
+
+  /** Returns the new list. */
+  saveStyle(value) {
+    const style = checkPageStyle(value)
+    const name = style.name.trim()
+    if (!name) throw new Error('Type a name.')
+    if (this.#data.styles.some((item) => item.name === name)) throw new Error('You already have a style with this name.')
+    if (this.#data.styles.length >= MOST_STYLES) throw new Error(`You can keep at most ${MOST_STYLES} styles. Delete one first.`)
+    this.#data.styles = [...this.#data.styles, { ...style, name }]
+    this.#save()
+    return this.#data.styles
+  }
+
+  removeStyle(name) {
+    this.#data.styles = this.#data.styles.filter((item) => item.name !== name)
+    this.#save()
+    return this.#data.styles
   }
 
   #save() {

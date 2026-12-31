@@ -105,3 +105,10 @@ input::placeholder { color: var(--text-faint); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes from-left { from { opacity: 0; transform: translateX(-10px); } }
 @keyframes from-right { from { opacity: 0; transform: translateX(10px); } }
+
+/* What to check on a page, below it */
+.check-bar { flex: none; max-height: 132px; overflow: auto; display: flex; flex-direction: column; gap: 5px; padding: 7px 14px; border-top: 1px solid var(--line); background: var(--good); color: var(--text-good); font-size: 13px; }
+.check-bar.open { background: var(--warn); color: var(--text-warn); }
+.check-bar > div { display: flex; align-items: center; gap: 8px; }
+.check-bar > div + div { padding-left: 24px; }
+.check-bar .box { flex: none; height: 26px; color: var(--text); }

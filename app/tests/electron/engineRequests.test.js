@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkCopy, checkRequest, ENGINE_REQUESTS } from '../../electron/engineRequests.js'
+import { checkCopy, checkFigureFiles, checkFigureNames, checkPageStyle, checkRequest, checkSheetExport, ENGINE_REQUESTS } from '../../electron/engineRequests.js'
 
 const table = '0123456789ab'
 const file = '01234567-89ab-4def-8123-456789abcdef'
@@ -90,4 +90,145 @@ test('strange graph settings are refused', () => {
     { kind: 'pie' }, { ys: ['../x'] }, { styles: { c2: { color: 'url(x)' } } }, { styles: { evil: style } }, { styles: { c2: { ...style, path: 1 } } }, { page: { width: Infinity } },
     { x_axis: { low: NaN } }, { x_axis: { low: '1' } }, { bands: [['c2']] }, { legend_at: [0, 2] }, { notes: [{ x: 0, y: 0, text: 5 }] }, { folder: 'C:/' }, { styles: [] }, null,
   ]) refuses('change_graph', { graph: table, changes: wrong })
+})
+
+const figure = 'fedcba987654'
+const panel = { graph: '112233445566', changes: { kind: 'scatter', styles: { c2: { color: '#112233' } } } }
+const emptyPanel = { graph: '', changes: {} }
+const panels = [panel, emptyPanel, emptyPanel, emptyPanel, emptyPanel, emptyPanel]
+const figureChanges = {
+  font: 'Arial', size: 9, letters: '(a)', colors: 'safe', layout: 'two', width: 170, panel_height: 55, gap: 8,
+  align: true, share_x: false, caption: 'Figure 1.', panels,
+}
+const box = { left: 10, top: 12, width: 50, height: 35 }
+const lines = { color: '#000000', width: 0.5, ends: [[10, 12, 60, 12]] }
+const markText = { x: 12, y: 14, text: 'Time (s)', size: 9, color: '#111111', bold: false, align: 'middle', turn: 'none' }
+const legend = { box: { left: 40, top: 15, width: 18, height: 10 }, keys: [{ curve: 'c2', left: 41, right: 46, y: 18 }], texts: [markText] }
+const marks = {
+  panels: [{ place: 0, plot: box, bar_width: 3, grid: lines, frame: lines, legend, texts: [markText] }],
+  texts: [markText],
+}
+
+test('good page, export and style requests pass and keep their values', () => {
+  assert.deepEqual(check('add_figure', { name: 'Fig 1', changes: figureChanges }), { name: 'Fig 1', changes: figureChanges })
+  const renamed = { figure, changes: { ...figureChanges, name: 'Renamed' } }
+  assert.deepEqual(check('change_figure', renamed), renamed)
+  const panelEdit = { figure, place: 2, changes: { legend: false, y_axis: { low: 0 } } }
+  assert.deepEqual(check('change_panel', panelEdit), panelEdit)
+  assert.deepEqual(check('change_panel', { figure, place: 5, changes: null }), { figure, place: 5, changes: null })
+  assert.deepEqual(check('remove_figure', { figure }), { figure })
+  assert.deepEqual(check('draw_figure', { figure, width: 0 }), { figure, width: 0 })
+  assert.deepEqual(check('draw_figure', { figure, width: 170 }), { figure, width: 170 })
+  const finalRequest = { figure, width: 170, marks, dpi: 300, transparent: false }
+  assert.deepEqual(check('final_figure', finalRequest), finalRequest)
+
+  assert.deepEqual(checkFigureNames({ folder: 0, names: ['Fig 1.png'] }), { folder: 0, names: ['Fig 1.png'] })
+  const exportRequest = {
+    folder: 1, dpi: 600, transparent: true, svg_text: false, old: 'ask',
+    figures: [{ figure, width: 170, name: 'Fig 1', marks, kinds: ['pdf', 'png'] }],
+  }
+  assert.deepEqual(checkFigureFiles(exportRequest), exportRequest)
+  assert.deepEqual(checkSheetExport({ table, name: 'Tensile' }), { table, name: 'Tensile' })
+  const pageStyle = { name: 'Nature', font: 'Arial', size: 8, letters: '(a)', colors: 'safe' }
+  assert.deepEqual(checkPageStyle(pageStyle), pageStyle)
+})
+
+test('bad page requests are refused', () => {
+  refuses('add_figure', { name: 'Fig', changes: {}, extra: 1 })
+  refuses('add_figure', { name: 5, changes: {} })
+  refuses('add_figure', { name: 'a'.repeat(1001), changes: {} })
+
+  for (const wrong of [
+    { secret: true }, { align: 'yes' }, { font: 'Helvetica' }, { letters: 'b' }, { colors: 'rgb' }, { layout: 'grid' },
+    { width: NaN }, { width: Infinity }, { panel_height: -Infinity }, { gap: NaN }, { name: 'a'.repeat(1001) },
+    { caption: 'a'.repeat(10_001) }, { panels: [...panels, emptyPanel] }, { panels: panels.slice(0, 5) },
+    { panels: [{ graph: '../bad', changes: {} }, ...panels.slice(1)] },
+  ]) refuses('change_figure', { figure, changes: wrong })
+
+  refuses('change_panel', { figure, place: -1, changes: null })
+  refuses('change_panel', { figure, place: 6, changes: {} })
+  refuses('change_panel', { figure, place: 1.5, changes: null })
+  refuses('change_panel', { figure, place: '0', changes: {} })
+  refuses('change_panel', { figure, place: 0, changes: [] })
+  refuses('change_panel', { figure, place: 0, changes: { table } })
+  refuses('change_panel', { figure, place: 0, changes: { page: { width: 10 } } })
+
+  for (const wrongId of ['../secret', '', '0123456789AB', `${figure}\n`, null, 12]) {
+    refuses('change_figure', { figure: wrongId, changes: {} })
+    refuses('change_panel', { figure: wrongId, place: 0, changes: null })
+    refuses('remove_figure', { figure: wrongId })
+    refuses('draw_figure', { figure: wrongId, width: 170 })
+    refuses('final_figure', { figure: wrongId, width: 170, marks, dpi: 300, transparent: false })
+  }
+
+  refuses('remove_figure', { figure, force: true })
+  for (const width of [-0.1, 300.1, NaN, Infinity, '170']) {
+    refuses('draw_figure', { figure, width })
+    refuses('final_figure', { figure, width, marks, dpi: 300, transparent: false })
+  }
+  for (const dpi of [49, 601, 150.5, NaN, '300']) {
+    refuses('final_figure', { figure, width: 170, marks, dpi, transparent: false })
+  }
+  refuses('final_figure', { figure, width: 170, marks, dpi: 300, transparent: 'no' })
+  refuses('final_figure', { figure, width: 170, marks, dpi: 300, transparent: false, path: 'C:/secret' })
+})
+
+test('bad marks in final_figure are refused', () => {
+  const basePanel = marks.panels[0]
+  const badMarks = [
+    null,
+    { panels: [] },
+    { ...marks, extra: 1 },
+    { ...marks, panels: Array(7).fill(basePanel) },
+    { ...marks, panels: [{ ...basePanel, place: -1 }] },
+    { ...marks, panels: [{ ...basePanel, place: 6 }] },
+    { ...marks, panels: [{ ...basePanel, plot: { left: 0, top: 0, width: 10 } }] },
+    { ...marks, panels: [{ ...basePanel, plot: { ...box, left: NaN } }] },
+    { ...marks, panels: [{ ...basePanel, plot: { ...box, width: Infinity } }] },
+    { ...marks, panels: [{ ...basePanel, bar_width: -Infinity }] },
+    { ...marks, panels: [{ ...basePanel, grid: { ...lines, width: NaN } }] },
+    { ...marks, panels: [{ ...basePanel, grid: { ...lines, ends: [[1, 2, 3]] } }] },
+    { ...marks, panels: [{ ...basePanel, grid: { ...lines, ends: [[0, 0, Infinity, 1]] } }] },
+    { ...marks, panels: [{ ...basePanel, legend: { ...legend, keys: [{ curve: 'evil', left: 0, right: 1, y: 2 }] } }] },
+    { ...marks, panels: [{ ...basePanel, texts: Array(5001).fill(markText) }] },
+    { ...marks, texts: Array(5001).fill(markText) },
+    { ...marks, texts: [{ ...markText, text: 'a'.repeat(1001) }] },
+    { ...marks, texts: [{ ...markText, x: NaN }] },
+    { ...marks, texts: [{ ...markText, size: Infinity }] },
+    { ...marks, texts: [{ ...markText, align: 'center' }] },
+    { ...marks, texts: [{ ...markText, turn: 'left' }] },
+  ]
+  for (const wrong of badMarks) refuses('final_figure', { figure, width: 170, marks: wrong, dpi: 300, transparent: false })
+})
+
+test('bad export and style checks are refused', () => {
+  assert.throws(() => checkFigureNames({ folder: -1, names: [] }), /not allowed/)
+  assert.throws(() => checkFigureNames({ folder: 0, names: ['a'.repeat(301)] }), /not allowed/)
+  assert.throws(() => checkFigureNames({ folder: 0, names: [], path: 'C:/' }), /not allowed/)
+
+  const baseFigure = { figure, width: 170, name: 'Fig 1', marks, kinds: ['png'] }
+  const baseFiles = { folder: 0, dpi: 300, transparent: false, svg_text: true, old: 'keep', figures: [baseFigure] }
+  for (const bad of [
+    { folder: -1 }, { dpi: 49 }, { dpi: 1201 }, { dpi: 150.5 }, { old: 'overwrite' }, { figures: [] }, { path: 'C:/' },
+    { figures: [{ ...baseFigure, width: -1 }] }, { figures: [{ ...baseFigure, width: 301 }] },
+    { figures: [{ ...baseFigure, name: 'a'.repeat(201) }] }, { figures: [{ ...baseFigure, kinds: [] }] }, { figures: [{ ...baseFigure, kinds: ['jpg'] }] },
+  ]) assert.throws(() => checkFigureFiles({ ...baseFiles, ...bad }), /not allowed/)
+
+  assert.throws(() => checkSheetExport({ table: 'bad', name: 'Sheet' }), /not allowed/)
+  assert.throws(() => checkSheetExport({ table, name: 'a'.repeat(1001) }), /not allowed/)
+  assert.throws(() => checkSheetExport({ table, name: 'Sheet', path: 'C:/' }), /not allowed/)
+
+  const baseStyle = { name: 'Paper', font: 'Arial', size: 9, letters: 'a', colors: 'own' }
+  for (const bad of [{ name: 'a'.repeat(61) }, { font: 'Courier' }, { size: 3.9 }, { size: 36.1 }, { size: NaN }, { letters: '1' }, { colors: 'cmyk' }, { extra: 1 }]) {
+    assert.throws(() => checkPageStyle({ ...baseStyle, ...bad }), /not allowed/)
+  }
+})
+
+test('a file name never leads to another folder', () => {
+  for (const name of ['a/b', 'a\\b', '../secret', 'bad\x00name', 'bad\nname']) {
+    assert.throws(() => checkFigureNames({ folder: 0, names: [name] }), /not allowed/)
+    assert.throws(() => checkFigureFiles({
+      folder: 0, dpi: 300, transparent: false, svg_text: true, old: 'ask', figures: [{ figure, width: 170, name, marks, kinds: ['png'] }],
+    }), /not allowed/)
+  }
 })

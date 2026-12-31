@@ -17,6 +17,7 @@ import { newColumnItems, sortItems } from './sheetMenus.ts'
 import { SheetStatus } from './SheetStatus.tsx'
 import { SheetTabs } from './SheetTabs.tsx'
 import { SheetToolbar, type OpenForm } from './SheetToolbar.tsx'
+import { useSaveSheet } from './useSaveSheet.ts'
 import './worksheet.css'
 
 /** The page where data is prepared. */
@@ -43,6 +44,7 @@ function OpenSheets({ project }: { project: Project }) {
   const { say } = useApp()
   const sheet = useSheetState(project)
   const actions = useCellActions(sheet)
+  const save = useSaveSheet(sheet.table)
   const [store] = useState(() => new CellStore(say))
   const [labels, setLabels] = useState(true)
   const [form, setForm] = useState<OpenForm>(null)
@@ -57,6 +59,7 @@ function OpenSheets({ project }: { project: Project }) {
         project={project}
         sheet={sheet.table.id}
         onSheet={(id) => sheet.openTable(id)}
+        file={[{ text: 'Save this sheet as CSV', run: () => void save() }]}
         edit={[
           { text: 'Cut', keys: keys('Ctrl+X'), run: () => void actions.cut() },
           { text: 'Copy', keys: keys('Ctrl+C'), run: () => void actions.copy() },

@@ -186,7 +186,7 @@ step('everything is saved and comes back', async (page) => {
   await page.see('Gels', '.sheet-toolbar')
 })
 
-for (const [name, sheet] of [['Rubber', 'NR60'], ['spectra', 'Raman'], ['Penguin', 'penguins'], ['gravitational', 'fig1']]) {
+for (const [name, sheet] of [['Rubber', 'NR60'], ['spectra', 'Raman'], ['Penguin', 'penguins'], ['gravitational', 'gw150914-h1']]) {
   step(`open the example ${name}`, async (page) => {
     await page.press('Ctrl+o')
     await page.click('button', name)
@@ -215,11 +215,11 @@ step('import several files into the open project, also Excel', async (page) => {
   await page.see('6 tables imported', '.dialog')
   await page.picture('import-many-done')
   await page.click('.dialog button.main', 'Open worksheet')
-  await page.until('all sheets', () => document.querySelectorAll('.sheet-tab').length === 10)
+  await page.until('all sheets', () => document.querySelectorAll('.sheet-tab').length === 8)
   await page.press('Ctrl+z')
-  await page.until('undo takes the import back', () => document.querySelectorAll('.sheet-tab').length === 4)
+  await page.until('undo takes the import back', () => document.querySelectorAll('.sheet-tab').length === 2)
   await page.press('Ctrl+y')
-  await page.until('redo brings it back', () => document.querySelectorAll('.sheet-tab').length === 10)
+  await page.until('redo brings it back', () => document.querySelectorAll('.sheet-tab').length === 8)
 })
 
 step('add an empty column, type in it and remove it', async (page) => {

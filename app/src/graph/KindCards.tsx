@@ -3,9 +3,9 @@ import { askEngine, type GraphSettings, type Table } from '../shared/engine.ts'
 import { kindInfo } from '../shared/graphKinds.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { chooseKind } from './chooseKind.ts'
-import { calculatedPart, useGraph } from './editor.ts'
-import { CurvesOnly } from './figure/CurvesOnly.tsx'
-import { useAnswer } from './useAnswer.ts'
+import { calculatedPart, useGraph } from '../shared/graph/editor.ts'
+import { CurvesOnly } from '../shared/figure/CurvesOnly.tsx'
+import { useAnswer } from '../shared/useAnswer.ts'
 
 /** Six small pictures of a very large table would take too long. Then the cards show an icon. */
 const MOST_CELLS = 2_000_000

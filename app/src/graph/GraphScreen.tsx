@@ -1,7 +1,7 @@
 import { useApp } from '../shared/app.ts'
 import type { Graph, GraphChanges, GraphSettings, Project } from '../shared/engine.ts'
 import { useOpenSheet } from '../shared/sheet/useOpenSheet.ts'
-import { freeName } from './freeName.ts'
+import { freeName } from '../shared/freeName.ts'
 import { GraphFrame } from './GraphFrame.tsx'
 import { NewGraphScreen } from './NewGraphScreen.tsx'
 import { PlotButtons } from './PlotButtons.tsx'
@@ -16,7 +16,7 @@ export function GraphScreen({ project }: { project: Project }) {
 }
 
 function SavedGraph({ project, graph }: { project: Project; graph: Graph }) {
-  const { change, makeGraph, say, setOpenGraph } = useApp()
+  const { change, makeGraph, say, showGraph } = useApp()
   const openSheet = useOpenSheet()
   const { id, name, ...settings } = graph
   const table = project.tables.find((item) => item.id === graph.table)!
@@ -27,8 +27,8 @@ function SavedGraph({ project, graph }: { project: Project; graph: Graph }) {
     if (await change('remove_graph', { graph: id })) say(`“${name}” is deleted. Undo brings it back.`)
   }
   const copy = async () => {
-    const made = await change('add_graph', { name: freeName(`${name} copy`, project), graph: settings as GraphSettings })
-    if (made) setOpenGraph(made.graph)
+    const made = await change('add_graph', { name: freeName(`${name} copy`, project.graphs), graph: settings as GraphSettings })
+    if (made) showGraph(made.graph)
   }
   return (
     <GraphFrame

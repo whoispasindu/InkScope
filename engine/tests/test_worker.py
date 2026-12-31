@@ -161,6 +161,19 @@ def test_changes_are_saved_without_asking(app, tmp_path):
     assert other.process.wait(10) == 0
 
 
+def test_half_a_letter_does_not_stop_the_saving(app, tmp_path):
+    (tmp_path / "a.csv").write_text("name\nx\n", "utf-8")
+    app.result("create_project", parent=str(tmp_path), name="Half")
+    table = app.result("import_files", files=[{"path": str(tmp_path / "a.csv")}])["added"][0]
+    app.next_id += 1
+    line = json.dumps({"id": app.next_id, "op": "set_cell", "table": table, "row": 0, "column": "c1", "text": "a\ud800b"})
+    app.process.stdin.write((line + "\n").encode())
+    app.process.stdin.flush()
+    assert "error" not in app.read()
+    assert app.read() == {"event": "saved"}
+    assert app.result("read_rows", table=table, start=0, count=1, columns=["c1"])["cells"] == {"c1": ["a?b"]}
+
+
 def test_changes_are_saved_when_the_app_is_gone_before_the_answer(app, tmp_path):
     path = tmp_path / "a.csv"
     path.write_text("a,b\n1,30\n2,32\n3,34\n")

@@ -1,0 +1,55 @@
+/* The Page screen: white paper with panels, layout pictures, style controls, caption and Object Manager. */
+
+/* The paper and the empty panels on it stay light in dark mode, because that is how a page is printed. */
+.page-paper { background: #fff; color-scheme: light; }
+.page-paper.dragging, .page-paper.dragging .page-panel { cursor: grabbing; }
+.page-paper.pan .page-panel { cursor: grab; }
+
+/* Panel frame drawn with ::after so outlines sit cleanly over Figure without shifting its coordinates. */
+.page-panel { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 3px; }
+.page-panel::after { content: ''; position: absolute; inset: 0; border-radius: 3px; border: 1.5px solid transparent; pointer-events: none; z-index: 1; }
+.page-panel:hover::after { border-color: var(--chosen-head); }
+.page-panel.chosen::after { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
+.page-panel.drop::after { border-color: var(--main); box-shadow: 0 0 0 2px var(--main); }
+.page-panel.empty { background: #f6f7f9; color: #5b6472; cursor: pointer; }
+.page-panel.empty::after { border: 1.5px dashed #b4bac5; }
+.page-panel.empty.chosen::after { border-style: solid; border-color: var(--main); }
+.page-panel.empty.drop { background: #e8f0fe; }
+.page-panel.empty.drop::after { border-style: solid; border-color: var(--main); }
+.page-panel-add { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 13px; pointer-events: none; }
+.page-panel-msg { padding: 10px 12px; text-align: center; font-size: 12.5px; line-height: 1.45; color: #8a4b00; }
+.page-letters { position: absolute; inset: 0; pointer-events: none; display: block; letter-spacing: 0; z-index: 2; }
+
+/* Graph chooser popup over an empty panel */
+.page-add-menu { width: 220px; max-height: 230px; box-sizing: border-box; overflow: auto; }
+.page-add-menu button { justify-content: flex-start; gap: 9px; }
+.page-add-menu button .cut { flex: 1; text-align: left; }
+
+/* Layout pictures in the right panel and in the bar below the page */
+.page-layouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 2px; }
+.page-lay { height: auto; padding: 7px 4px 6px; flex-direction: column; gap: 4px; font-size: 12px; white-space: normal; line-height: 1.25; text-align: center; background: var(--surface); border: 1px solid var(--line-control); box-shadow: 0 1px 2px var(--shadow); }
+.page-lay:hover { background: var(--surface-hover); }
+.page-lay[aria-pressed='true'] { background: var(--chosen-tab); border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); }
+.page-lay-tool { width: 34px; }
+.page-lay-svg { fill: var(--chosen-tab); stroke: var(--icon-blue); }
+
+/* Right panel controls */
+.page-switch-row { grid-template-columns: 1fr auto; }
+.page-style-pick { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.page-style-pick > .anchor, .page-menu-wrap, .page-menu-wrap > .anchor { flex: 1; min-width: 0; }
+.page-menu-btn { width: 100%; min-width: 0; height: 30px; padding: 0 6px 0 9px; justify-content: space-between; }
+.page-menu-btn > .cut { flex: 1; text-align: left; }
+.page-menu-wrap .menu button, .page-style-pick .menu button { justify-content: flex-start; gap: 9px; }
+.page-menu-wrap .menu button .cut, .page-style-pick .menu button .cut { flex: 1; text-align: left; }
+.page-save-box { display: flex; flex-direction: column; gap: 7px; }
+.page-save-field { display: flex; flex-direction: column; gap: 5px; color: var(--text-quiet); }
+.page-save-actions { display: flex; gap: 7px; }
+
+/* Figure caption */
+.page-caption { width: 100%; box-sizing: border-box; resize: vertical; padding: 7px 9px; border: 1px solid var(--line-control); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; line-height: 1.45; }
+.page-caption-actions { display: flex; gap: 7px; margin-top: 8px; }
+
+/* Object Manager panel folds */
+.page-obj-panel { padding-left: 8px; padding-right: 30px; gap: 8px; }
+.page-obj-tag { flex: none; min-width: 15px; font-weight: 650; }
+.page-obj-parts { padding-left: 13px; }

@@ -36,9 +36,9 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 0. Get ready | Know that the risky tools work | S | Done |
 | 1. UI design | Click through the worksheet and graph screens before they are coded | M | Done |
 | 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Done |
-| 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Done, waiting for review |
-| 4. Graphs | Make and style the common scientific graphs | L | Not started |
-| 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Not started |
+| 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Done |
+| 4. Graphs | Make and style the common scientific graphs | L | Done |
+| 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Done, waiting for review |
 | **Release 0.1** | **Public preview: worksheet and graphs** | | |
 | 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Not started |
 | 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Not started |
@@ -277,13 +277,13 @@ Later screens are designed at the start of their own phase.
 
 ### Phase 5. Paper-ready figures
 
-- [ ] Combine several graphs on one page, aligned, with panel letters.
-- [ ] Save a style as a theme and reuse it. Include color-blind-safe colors.
-- [ ] Set the width in millimetres, and check fonts and cut-off text.
-- [ ] Show the final Matplotlib figure, then export PDF, SVG, PNG and TIFF.
-- [ ] Save a sheet as a CSV file, as in the old Export window.
-- [ ] Build installers for all three systems, with a short guide and example projects.
-- [ ] Check that opening a damaged or hostile project is safe.
+- [x] Combine several graphs on one page, aligned, with panel letters.
+- [x] Save a style as a theme and reuse it. Include color-blind-safe colors.
+- [x] Set the width in millimetres, and check fonts and cut-off text.
+- [x] Show the final Matplotlib figure, then export PDF, SVG, PNG and TIFF.
+- [x] Save a sheet as a CSV file, as in the old Export window.
+- [x] Build installers for all three systems, with a short guide and example projects.
+- [x] Check that opening a damaged or hostile project is safe.
 
 **Done when:** an 85 mm figure at 600 dpi is exactly 2,008 px wide, and the upper six panels of the gravitational-wave figure are remade well enough to put in a paper.
 
@@ -490,4 +490,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 3 are merged. Phase 4, the graphs, is finished on the branch `phase-4-graphs` and waits for the owner's review. After the merge, Phase 5 makes paper-ready figures on a new branch.
+Phases 0 to 4 are merged. Phase 5, paper-ready figures, is finished on the branch `phase-5-figures` and waits for the owner's review. After the merge comes Release 0.1: the name, the licence, signed installers, and a test with at least five researchers. These need decisions from the owner before Phase 6 starts.

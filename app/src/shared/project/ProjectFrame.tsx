@@ -13,11 +13,13 @@ import './project.css'
 
 interface ProjectFrameProps {
   project: Project
-  /** The IDs of the open sheet and the open graph, for the project list */
+  /** The IDs of the open sheet, graph and page, for the project list */
   sheet?: string
   graph?: string
+  figure?: string
   onSheet: (id: string) => void
   /** Menu items of this page. They come after the ones that every page has. */
+  file?: MenuItem[]
   edit?: MenuItem[]
   view?: MenuItem[]
   menus: Menu[]
@@ -36,8 +38,8 @@ interface ProjectFrameProps {
 type OpenDialog = 'search' | 'guide' | 'shortcuts' | null
 
 /** Everything around a page of a project: menus, project list, tabs, undo, side panel and the line at the bottom. */
-export function ProjectFrame({ project, sheet, graph, onSheet, edit = [], view = [], menus, side, panelName, panel, status, action, history, children }: ProjectFrameProps) {
-  const { chooseFiles, show, attempt, undo, redo, waiting, saveFailed } = useApp()
+export function ProjectFrame({ project, sheet, graph, figure, onSheet, file = [], edit = [], view = [], menus, side, panelName, panel, status, action, history, children }: ProjectFrameProps) {
+  const { chooseFiles, show, attempt, undo, redo, waiting, saveFailed, exportFigure } = useApp()
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const { showLeft, showRight, leftCovers, setLeft, toggleLeft, toggleRight } = useSidePanels()
 
@@ -46,9 +48,11 @@ export function ProjectFrame({ project, sheet, graph, onSheet, edit = [], view =
   const showFolder = { text: 'Show the project folder', run: () => void attempt(() => askApp('showProjectFolder')) }
   const back = { text: 'Undo', keys: keys('Ctrl+Z'), off: !(history ? history.canUndo : project.can_undo), run: history?.undo ?? (() => void undo()) }
   const again = { text: 'Redo', keys: keys('Ctrl+Y'), off: !(history ? history.canRedo : project.can_redo), run: history?.redo ?? (() => void redo()) }
+  const toExport = graph ?? figure
+  const exportIt = toExport ? [{ text: 'Export', keys: keys('Ctrl+E'), run: () => exportFigure(toExport) }] : []
   const search = { text: 'Search this project', keys: keys('Ctrl+K'), run: () => setDialog('search') }
   const allMenus: Menu[] = [
-    { name: 'File', items: [importData, otherProject, showFolder] },
+    { name: 'File', items: [importData, ...exportIt, ...file, otherProject, showFolder] },
     { name: 'Edit', items: [back, again, ...edit, search] },
     {
       name: 'View',
@@ -74,7 +78,7 @@ export function ProjectFrame({ project, sheet, graph, onSheet, edit = [], view =
       const typing = (event.target as HTMLElement).matches('input:not([data-saved]), textarea')
       const letter = event.key.toLowerCase()
       const isRedo = letter === 'y' || (letter === 'z' && event.shiftKey)
-      const item: MenuItem | undefined = isRedo ? again : { k: search, i: importData, o: otherProject, z: back }[letter]
+      const item: MenuItem | undefined = isRedo ? again : { k: search, i: importData, o: otherProject, e: exportIt[0], z: back }[letter]
       if (!item || (typing && (item === back || item === again))) return // While typing, undo belongs to the field.
       event.preventDefault()
       if (!item.off) item.run()
@@ -95,7 +99,7 @@ export function ProjectFrame({ project, sheet, graph, onSheet, edit = [], view =
               <button className="tool" title="Import data" aria-label="Import data into this project" onClick={importData.run}><Icon name="plus" /></button>
               <button className="tool" title="Hide project list" aria-label="Hide project list" onClick={toggleLeft}><Icon name="leftPanel" /></button>
             </div>
-            <ProjectTree project={project} sheet={sheet} graph={graph} onSheet={onSheet} onPick={afterPick} />
+            <ProjectTree project={project} sheet={sheet} graph={graph} figure={figure} onSheet={onSheet} onPick={afterPick} />
             {side(afterPick)}
           </nav>
         )}
@@ -112,6 +116,7 @@ export function ProjectFrame({ project, sheet, graph, onSheet, edit = [], view =
             <button className="tool" title={`Redo (${again.keys})`} aria-label="Redo" disabled={again.off} onClick={again.run}><Icon name="redo" /></button>
             <span className="project-line" />
             {action ?? <button className="box big" onClick={importData.run}><Icon name="import" />Import data</button>}
+            {exportIt.map((item) => <button key="export" className="main big" title={`Export (${item.keys})`} onClick={item.run}><Icon name="export" />Export</button>)}
             <button className="tool" title={`Show or hide ${panelName}`} aria-label={`Show or hide ${panelName}`} aria-pressed={showRight} onClick={toggleRight}><Icon name="rightPanel" /></button>
           </div>
           <div className="body">

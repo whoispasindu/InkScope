@@ -1,0 +1,2 @@
+.point-tip { position: absolute; z-index: 3; pointer-events: none; padding: 7px 11px; border-radius: 8px; background: var(--toast); color: #fff; font-size: 12.5px; line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.point-tip strong { font-weight: 600; }

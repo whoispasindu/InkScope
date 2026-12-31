@@ -1,14 +1,14 @@
 import { MenuButton, Segments, type MenuItem } from '../../shared/controls.tsx'
 import { Icon } from '../../shared/Icon.tsx'
-import { CurveKey } from '../CurveKey.tsx'
-import { useGraph, type Pane } from '../editor.ts'
-import { AxesPane } from './AxesPane.tsx'
+import { CurveKey } from '../../shared/graph/CurveKey.tsx'
+import { useGraph, type Pane } from '../../shared/graph/editor.ts'
+import { AxesPane } from '../../shared/graph/panel/AxesPane.tsx'
 import { DataPane } from './DataPane.tsx'
-import { ErrorPane } from './ErrorPane.tsx'
+import { ErrorPane } from '../../shared/graph/panel/ErrorPane.tsx'
 import { PagePane } from './PagePane.tsx'
-import './panel.css'
-import { PlotPane } from './PlotPane.tsx'
-import { curveName, curveStyle } from '../curves.ts'
+import '../../shared/graph/panel/panel.css'
+import { PlotPane } from '../../shared/graph/panel/PlotPane.tsx'
+import { curveName, curveStyle } from '../../shared/figure/curves.ts'
 
 const PANES: readonly (readonly [Pane, string])[] = [
   ['data', 'Data'],

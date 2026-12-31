@@ -19,9 +19,9 @@ interface SearchResult {
   run: () => void
 }
 
-/** Quick project-wide search for sheets, graphs, columns and commands, opened with Ctrl+K. */
+/** Quick project-wide search for sheets, graphs, pages, columns and commands, opened with Ctrl+K. */
 export function SearchDialog({ project, commands, onClose }: { project: Project; commands: MenuItem[]; onClose: () => void }) {
-  const { show, setOpenGraph } = useApp()
+  const { showGraph, showFigure } = useApp()
   const openTable = useOpenSheet()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -45,11 +45,10 @@ export function SearchDialog({ project, commands, onClose }: { project: Project;
     }
     for (const graph of project.graphs) {
       const { icon, color, name } = kindInfo(graph.kind)
-      const open = () => {
-        setOpenGraph(graph.id)
-        show('graph')
-      }
-      offer(graph.name, name, () => ({ id: graph.id, icon, iconColor: color, title: graph.name, meta: name, run: open }))
+      offer(graph.name, name, () => ({ id: graph.id, icon, iconColor: color, title: graph.name, meta: name, run: () => showGraph(graph.id) }))
+    }
+    for (const figure of project.figures) {
+      offer(figure.name, 'page', () => ({ id: figure.id, icon: 'layout', iconColor: 'var(--icon-purple)', title: figure.name, meta: 'Page', run: () => showFigure(figure.id) }))
     }
     if (lower) {
       for (const sheet of project.tables) {
@@ -70,7 +69,7 @@ export function SearchDialog({ project, commands, onClose }: { project: Project;
     }
     const found = [...starts, ...others]
     return { items: found.slice(0, MAX_RESULTS), extra: Math.max(0, found.length - MAX_RESULTS) }
-  }, [commands, openTable, project, setOpenGraph, show, trimmed])
+  }, [commands, openTable, project, showGraph, showFigure, trimmed])
   const choose = (item: SearchResult) => {
     onClose()
     item.run()
@@ -106,7 +105,7 @@ export function SearchDialog({ project, commands, onClose }: { project: Project;
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={activeOptionId}
-          placeholder="Search sheets, graphs, columns and commands"
+          placeholder="Search sheets, graphs, pages, columns and commands"
           spellCheck={false}
           value={query}
           onChange={(event) => {

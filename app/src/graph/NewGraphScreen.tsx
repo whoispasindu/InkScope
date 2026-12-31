@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useApp, type NewGraph } from '../shared/app.ts'
 import { askEngine, type GraphChanges, type GraphSettings, type Project, type Table } from '../shared/engine.ts'
 import { kindInfo } from '../shared/graphKinds.ts'
-import { freeName } from './freeName.ts'
+import { freeName } from '../shared/freeName.ts'
 import { GraphFrame } from './GraphFrame.tsx'
 import { KindCards } from './KindCards.tsx'
-import { useAnswer } from './useAnswer.ts'
+import { useAnswer } from '../shared/useAnswer.ts'
 import { useDraft } from './useDraft.ts'
 import { useGraphEditor } from './useGraphEditor.ts'
-import { isXY } from './curves.ts'
+import { isXY } from '../shared/figure/curves.ts'
 
 /** The page where the type and the columns of a new graph are chosen. The engine suggests both. */
 export function NewGraphScreen({ project, start }: { project: Project; start: NewGraph }) {
@@ -40,10 +40,10 @@ function Waiting({ problem }: { problem: string }) {
 }
 
 function Draft({ project, table, first }: { project: Project; table: Table; first: GraphSettings }) {
-  const { change, makeGraph, setOpenGraph, show } = useApp()
+  const { change, makeGraph, showGraph, show } = useApp()
   const draft = useDraft({ settings: first, name: '' })
   const [adding, setAdding] = useState(false)
-  const name = draft.name || freeName(`${kindInfo(draft.settings.kind).name} from ${table.name}`, project)
+  const name = draft.name || freeName(`${kindInfo(draft.settings.kind).name} from ${table.name}`, project.graphs)
   const editor = useGraphEditor({ name, table, settings: draft.settings, change: (changes: GraphChanges) => draft.change(changes), firstPane: 'data' })
 
   const create = async () => {
@@ -51,8 +51,7 @@ function Draft({ project, table, first }: { project: Project; table: Table; firs
     const made = await change('add_graph', { name, graph: draft.settings })
     setAdding(false)
     if (!made) return
-    setOpenGraph(made.graph)
-    show('graph')
+    showGraph(made.graph)
   }
   return (
     <GraphFrame

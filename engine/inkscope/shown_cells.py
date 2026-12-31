@@ -46,11 +46,15 @@ def copy_text(sheet: Worksheet, rows: Rows, columns: Sequence[str]) -> dict[str,
     """The cells as Excel and other programs expect them: tabs between cells, with all digits of a number."""
     if len(rows) * len(columns) > MOST_COPIED:
         raise Problem(f"You can copy at most {MOST_COPIED:,} cells at once.")
+    out = io.StringIO()
+    csv.writer(out, delimiter="\t", lineterminator="\n").writerows(cell_texts(sheet, rows, columns).rows())
+    return {"text": out.getvalue(), "rows": len(rows), "columns": len(columns)}
+
+
+def cell_texts(sheet: Worksheet, rows: Rows, columns: Sequence[str]) -> pl.DataFrame:
+    """All digits of a number, and dates without a time that is only zeros. A missing value is null."""
     frame = sheet.read(rows, columns).drop(ROW_ID)
     numbers = [name for name in columns if sheet.columns[name].kind == "number"]
     text = pl.DataFrame(json_columns(frame.with_columns(pl.col(numbers).cast(pl.String).str.strip_suffix(".0"))), schema=dict.fromkeys(columns, pl.String))
     dates = [name for name in columns if sheet.columns[name].kind == "date"]
-    text = text.with_columns(pl.col(dates).str.strip_suffix(".000000").str.strip_suffix("T00:00:00").str.replace("T", " ", literal=True))
-    out = io.StringIO()
-    csv.writer(out, delimiter="\t", lineterminator="\n").writerows(text.rows())
-    return {"text": out.getvalue(), "rows": len(rows), "columns": len(columns)}
+    return text.with_columns(pl.col(dates).str.strip_suffix(".000000").str.strip_suffix("T00:00:00").str.replace("T", " ", literal=True))

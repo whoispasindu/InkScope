@@ -35,6 +35,7 @@ export async function startApp() {
 /** The next “choose a file” window answers with these paths. */
 export function answerDialog(...filePaths) {
   dialog.showOpenDialog = async () => ({ canceled: filePaths.length === 0, filePaths })
+  dialog.showSaveDialog = async () => ({ canceled: filePaths.length === 0, filePath: filePaths[0] })
 }
 
 /** Takes what the app copies, so a test never changes the clipboard of the user. */
@@ -72,8 +73,13 @@ class Page {
   }
 
   /** Waits until the page function returns something true, and returns it. */
-  async until(what, work, ...values) {
-    const end = Date.now() + 6_000
+  until(what, work, ...values) {
+    return this.untilWithin(6, what, work, ...values)
+  }
+
+  /** The same with another limit in seconds, for work that can really take long */
+  async untilWithin(seconds, what, work, ...values) {
+    const end = Date.now() + seconds * 1000
     for (;;) {
       const found = await this.run(work, ...values)
       if (found) return found

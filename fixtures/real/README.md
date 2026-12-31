@@ -1,6 +1,6 @@
 # Real test data
 
-Downloaded on 31 December 2026 and kept exactly as published, apart from the two renamed files noted below. We use these to check importing, graphs and analysis in each of our four fields.
+Downloaded on 31 December 2026 and kept exactly as published, apart from the two renamed files and the two combined files noted below. We use these to check importing, graphs and analysis in each of our four fields.
 
 | Folder | What it is | Licence | Source |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ Downloaded on 31 December 2026 and kept exactly as published, apart from the two
 
 - The chemistry `Readme.txt` says CC0, but its Zenodo page says CC BY 4.0. We follow the stricter one.
 - The physics data licence is the one stated for the [GWOSC website](https://gwosc.org/acknowledgement/). The download page of these files does not repeat it, so confirm it before shipping them with the app.
+- Combined by us: `physics/gw150914-h1.csv` and `gw150914-l1.csv` hold the published columns of one detector side by side, with column names and nine digits. No value is calculated. A test compares them with the published files. The example project opens these two.
 - Renamed: `rubber.xlsx` had a very long name, and `original-figure.pdf` was `Fig1_Split_v17.pdf`.
 
 ## What each one tests

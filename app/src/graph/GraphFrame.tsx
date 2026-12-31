@@ -4,21 +4,22 @@ import type { MenuItem } from '../shared/controls.tsx'
 import type { Project } from '../shared/engine.ts'
 import { kindInfo } from '../shared/graphKinds.ts'
 import { Icon } from '../shared/Icon.tsx'
+import { ItemTabs } from '../shared/project/ItemTabs.tsx'
 import { ProjectFrame } from '../shared/project/ProjectFrame.tsx'
+import { ZoomStatus } from '../shared/stage/ZoomStatus.tsx'
 import { CellStore } from '../shared/sheet/cellStore.ts'
 import { useSheetState } from '../shared/sheet/useSheetState.ts'
 import { many } from '../shared/text.ts'
-import { DataBelow } from './DataBelow.tsx'
-import { GraphContext, type GraphEditor, type Pane } from './editor.ts'
+import { DataBelow } from '../shared/sheet/DataBelow.tsx'
+import { GraphContext, type GraphEditor, type Pane } from '../shared/graph/editor.ts'
 import './graph.css'
-import { GraphTabs } from './GraphTabs.tsx'
-import { ObjectManager } from './ObjectManager.tsx'
+import { ObjectManager } from '../shared/graph/ObjectManager.tsx'
 import { PlotDetails } from './panel/PlotDetails.tsx'
 import { GraphStage } from './stage/GraphStage.tsx'
 import { useStage } from './stage/useStage.ts'
 import { chooseKind } from './chooseKind.ts'
-import { usePoint } from './usePoint.ts'
-import { curveStyle, isXY } from './curves.ts'
+import { usePoint } from '../shared/graph/usePoint.ts'
+import { curveStyle, isXY } from '../shared/figure/curves.ts'
 
 interface GraphFrameProps {
   project: Project
@@ -44,7 +45,7 @@ export function GraphFrame({ project, editor, open, onRename, onNew, onSheet, it
   const sheet = useSheetState(project, editor.table.id)
   const [store] = useState(() => new CellStore(say))
   const stage = useStage(editor)
-  const point = usePoint(editor, sheet, store)
+  const point = usePoint(editor, sheet, store, open ?? '')
   const { settings, kinds, drawing, change } = editor
   const shownCurves = drawing?.curves.filter((curve) => curveStyle(settings, curve).show).length ?? 0
   const pane = (name: Pane) => () => editor.showPane(name)
@@ -87,17 +88,13 @@ export function GraphFrame({ project, editor, open, onRename, onNew, onSheet, it
             <span className="cut">{editor.name} · {isXY(settings.kind) ? many(shownCurves, 'curve') : kindInfo(settings.kind).name}</span>
             <span className="project-space" />
             <span>{settings.page.width} × {settings.page.height} mm</span>
-            <span className="graph-zoom">
-              <button className="tool" title="Zoom out" aria-label="Zoom out" onClick={() => stage.zoomBy(0.8)}><Icon name="minus" size={13} /></button>
-              <span title="100% is the real size on paper">{stage.percent}%</span>
-              <button className="tool" title="Zoom in" aria-label="Zoom in" onClick={() => stage.zoomBy(1.25)}><Icon name="plus" size={13} /></button>
-            </span>
+            <ZoomStatus zoom={stage} />
           </>
         }
       >
-        <GraphTabs project={project} open={open} name={editor.name} onRename={onRename} onNew={onNew}>
+        <ItemTabs project={project} open={open} what="graph" name={editor.name} onRename={onRename} onNew={onNew}>
           <button className="tool" title="Show or hide the data" aria-label="Show or hide the data" aria-pressed={stage.dataOpen} onClick={() => stage.setDataOpen(!stage.dataOpen)}><Icon name="data" /></button>
-        </GraphTabs>
+        </ItemTabs>
         {top}
         <GraphStage stage={stage} point={point} onShowData={() => stage.setDataOpen(true)} />
         {stage.dataOpen && <DataBelow sheet={{ ...sheet, select: point.pickCells }} store={store} onClose={() => stage.setDataOpen(false)} />}

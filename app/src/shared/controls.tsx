@@ -82,9 +82,9 @@ export function Segments<T extends string>({ value, options, label, onChange }: 
   )
 }
 
-export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+export function Switch({ on, label, off, onChange }: { on: boolean; label: string; off?: boolean; onChange: (on: boolean) => void }) {
   return (
-    <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+    <button className="switch" role="switch" aria-checked={on} aria-label={label} disabled={off} onClick={() => onChange(!on)}>
       <span />
     </button>
   )

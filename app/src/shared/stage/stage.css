@@ -1,0 +1,26 @@
+/* The desk with a page on it: tools, rulers, buttons below and the zoom. The page stays white in dark mode, because that is how it is printed. */
+.stage { flex: 1; min-height: 120px; display: flex; position: relative; }
+.stage-tools { width: 40px; box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0; overflow: auto; scrollbar-width: none; background: var(--bar); border-right: 1px solid var(--line); }
+.stage-tools .tool { height: 29px; }
+.stage-tools > span { flex: none; height: 5px; }
+.desk { flex: 1; min-width: 0; position: relative; overflow: hidden; background: var(--desk); }
+.ruler { position: absolute; left: 0; top: 0; box-sizing: border-box; background: var(--bar); font-size: 9px; fill: var(--text-quiet); }
+.ruler path { stroke: var(--text-faint); fill: none; }
+.ruler[height='18'] { border-bottom: 1px solid var(--line-strong); }
+.ruler[width='18'] { border-right: 1px solid var(--line-strong); }
+.ruler-corner { width: 18px; height: 18px; line-height: 17px; text-align: center; color: var(--text-quiet); border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+.desk-scroll { position: absolute; inset: 18px 0 0 18px; overflow: auto; }
+.desk-scroll:focus-visible { outline-offset: -3px; }
+.desk-page { position: absolute; box-shadow: 0 2px 6px #2d3f5930, 0 0 1px #27375270; user-select: none; touch-action: none; }
+.desk-page.busy { opacity: .72; }
+.desk-page.pointer { cursor: default; }
+.desk-page.pan { cursor: grab; }
+.desk-page.reader, .desk-page.region { cursor: crosshair; }
+.desk-page.text { cursor: text; }
+.desk-need { position: absolute; inset: 0; display: flex; }
+.desk-need p { margin: auto; padding: 14px 18px; max-width: 330px; text-align: center; line-height: 1.5; background: var(--surface); border-radius: 10px; }
+.stage-buttons { flex: none; min-height: 38px; box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 3px 12px; background: linear-gradient(var(--surface), var(--bar-end)); border-top: 1px solid var(--line-strong); }
+.stage-buttons > .cut { color: var(--text-quiet); font-size: 13px; }
+.zoom-status { display: flex; align-items: center; }
+.zoom-status .tool { width: 24px; height: 20px; }
+.zoom-status > span { min-width: 38px; text-align: center; }

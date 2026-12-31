@@ -3,7 +3,7 @@ import { Dialog } from '../controls.tsx'
 import { keys } from '../text.ts'
 import './project.css'
 
-/** Six short steps explaining how to work with data in the Worksheet screen. */
+/** Short steps from the first file to a figure in a paper. */
 export function ShortGuide({ onClose }: { onClose: () => void }) {
   const steps = [
     {
@@ -29,6 +29,18 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
           Click Formula to calculate a new column from columns to its left, for example <code>B * 2</code> or <code>sqrt(B^2 + C^2)</code>. It updates by itself when the numbers change.
         </>
       ),
+    },
+    {
+      title: 'Make a graph',
+      body: 'Open the Graph tab and choose a type. InkScope suggests the columns. Click a part of the graph to change it on the right. A graph uses the columns of one sheet, so put curves from two files in one sheet first.',
+    },
+    {
+      title: 'Put graphs on a page',
+      body: 'Click New page, choose a layout and add a graph to each panel. Drag a panel to swap it with another. Letters, equal axes and one text size are added for you. The bar below tells you what a reader would notice.',
+    },
+    {
+      title: 'Export for your paper',
+      body: `Press ${keys('Ctrl+E')}. Choose the width that your journal asks for and the file types: PDF, SVG, PNG or TIFF. The picture shows the final figure, exactly as it is saved. To save a sheet, use File, Save this sheet as CSV.`,
     },
     {
       title: 'Saved on this computer',
@@ -79,6 +91,7 @@ export function ShortcutList({ onClose }: { onClose: () => void }) {
     ['Undo, redo', `${keys('Ctrl+Z')}, ${keys('Ctrl+Y')}`],
     ['Search this project', keys('Ctrl+K')],
     ['Import data', keys('Ctrl+I')],
+    ['Export a graph or a page', keys('Ctrl+E')],
     ['Open another project', keys('Ctrl+O')],
     ['Rename a sheet', 'F2 on its tab'],
   ]

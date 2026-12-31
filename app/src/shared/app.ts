@@ -2,7 +2,7 @@ import { createContext, useContext, type Dispatch, type SetStateAction } from 'r
 import type { Changed, ChosenFile, GraphKind, Project, Requests } from './engine.ts'
 import type { Selection } from './sheet/sheet.ts'
 
-export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph'
+export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph' | 'page' | 'export'
 
 /** Where the page for a new graph starts. What is left out is suggested by the engine. */
 export interface NewGraph {
@@ -29,7 +29,15 @@ export interface AppState {
   setSelections: Dispatch<SetStateAction<Record<string, Selection>>>
   /** The ID of the graph that was open last */
   openGraph: string | null
-  setOpenGraph: (id: string | null) => void
+  showGraph: (id: string) => void
+  /** The ID of the page with several graphs that was open last */
+  openFigure: string | null
+  showFigure: (id: string) => void
+  /** Makes a new page with the graphs of the project and shows it. */
+  makeFigure: () => Promise<void>
+  /** The ID of the graph or the page that the export screen starts with */
+  exporting: string | null
+  exportFigure: (id: string) => void
   newGraph: NewGraph | null
   /** Shows the page where the type and the columns of a graph are chosen. */
   makeGraph: (start: NewGraph) => void

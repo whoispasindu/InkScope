@@ -1,16 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { describePoint } from '../describePoint.ts'
-import { useGraph } from '../editor.ts'
-import { Figure } from '../figure/Figure.tsx'
-import { layoutFigure } from '../figure/figureLayout.ts'
-import { pointPlace } from '../figure/hitTest.ts'
-import type { PointChoice } from '../usePoint.ts'
+import { useMemo, useState, type KeyboardEvent } from 'react'
+import { describePoint } from '../../shared/graph/describePoint.ts'
+import { useGraph } from '../../shared/graph/editor.ts'
+import { PointTip } from '../../shared/graph/PointTip.tsx'
+import { Figure } from '../../shared/figure/Figure.tsx'
+import { layoutFigure } from '../../shared/figure/figureLayout.ts'
+import { pointPlace } from '../../shared/figure/hitTest.ts'
+import { Desk, type DeskPlace } from '../../shared/stage/Desk.tsx'
+import type { PointChoice } from '../../shared/graph/usePoint.ts'
 import { GraphTools } from './GraphTools.tsx'
 import { NoteField } from './NoteField.tsx'
 import { PointReader } from './PointReader.tsx'
-import { Rulers } from './Rulers.tsx'
 import { useFigureMouse, type Moved } from './useFigureMouse.ts'
-import { MARGIN, type Stage } from './useStage.ts'
+import type { Stage } from './useStage.ts'
 
 interface GraphStageProps {
   stage: Stage
@@ -21,73 +22,19 @@ interface GraphStageProps {
 /** The desk with the page on it, its rulers and its tools. */
 export function GraphStage({ stage, point, onShowData }: GraphStageProps) {
   const { shown, problem, settings, showPane } = useGraph()
-  const box = useRef<HTMLDivElement>(null)
-  const [scroll, setScroll] = useState({ left: 0, top: 0 })
-  const { zoom, room, setRoom, zoomBy } = stage
-  const { page } = settings
-  const width = page.width * zoom
-  const height = page.height * zoom
-  const desk = { width: Math.max(room.width, width + MARGIN), height: Math.max(room.height, height + MARGIN) }
-  const left = Math.round((desk.width - width) / 2)
-  const top = Math.round((desk.height - height) / 2)
-
-  useLayoutEffect(() => {
-    const element = box.current!
-    const measure = () => setRoom(element.clientWidth, element.clientHeight)
-    const watch = new ResizeObserver(measure)
-    watch.observe(element)
-    measure()
-    return () => watch.disconnect()
-  }, [setRoom])
-
-  // The middle of the view stays in the middle when the zoom changes.
-  const before = useRef({ zoom, left, top })
-  useLayoutEffect(() => {
-    const old = before.current
-    const element = box.current!
-    before.current = { zoom, left, top }
-    if (old.zoom === zoom) return
-    const middle = (start: number, size: number, from: number, to: number) => ((start + size / 2 - from) / old.zoom) * zoom + to - size / 2
-    element.scrollTo(middle(element.scrollLeft, element.clientWidth, old.left, left), middle(element.scrollTop, element.clientHeight, old.top, top))
-  }, [zoom, left, top])
-
-  const wheel = useRef(zoomBy)
-  useEffect(() => {
-    wheel.current = zoomBy
-  })
-  useEffect(() => {
-    const element = box.current!
-    const turn = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return
-      event.preventDefault()
-      wheel.current(Math.exp(-event.deltaY * 0.0015))
-    }
-    element.addEventListener('wheel', turn, { passive: false })
-    return () => element.removeEventListener('wheel', turn)
-  }, [])
-
   return (
-    <div className="graph-stage">
+    <div className="stage">
       <GraphTools stage={stage} onPane={showPane} />
-      <div className="graph-desk">
-        <Rulers zoom={zoom} page={page} left={left - scroll.left} top={top - scroll.top} room={room} />
-        <div ref={box} className="graph-scroll" onScroll={(event) => setScroll({ left: event.currentTarget.scrollLeft, top: event.currentTarget.scrollTop })} tabIndex={-1}>
-          <div style={{ position: 'relative', width: desk.width, height: desk.height }}>
-            {shown && !problem && <Page stage={stage} point={point} place={{ left, top }} desk={desk} view={{ ...room, ...scroll, box }} onShowData={onShowData} />}
-          </div>
-        </div>
-        {problem && <div className="graph-need"><p role="alert">{problem}</p></div>}
-      </div>
+      <Desk zoom={stage} page={settings.page} over={problem && <div className="desk-need"><p role="alert">{problem}</p></div>}>
+        {(desk) => shown && !problem && <Page stage={stage} point={point} {...desk} onShowData={onShowData} />}
+      </Desk>
     </div>
   )
 }
 
-interface PageProps {
+interface PageProps extends DeskPlace {
   stage: Stage
   point: PointChoice
-  place: { left: number; top: number }
-  desk: { width: number; height: number }
-  view: { left: number; top: number; width: number; height: number; box: { current: HTMLDivElement | null } }
   onShowData: () => void
 }
 
@@ -147,7 +94,7 @@ function Page({ stage, point, place, desk, view, onShowData }: PageProps) {
   return (
     <>
       <div
-        className={`graph-page ${stage.tool}${busy ? ' busy' : ''}`}
+        className={`desk-page ${stage.tool}${busy ? ' busy' : ''}`}
         style={{ ...place, width: layout.page.width * zoom, height: layout.page.height * zoom }}
         tabIndex={0}
         role="application"
@@ -158,12 +105,7 @@ function Page({ stage, point, place, desk, view, onShowData }: PageProps) {
         <Figure settings={settings} drawing={drawing} layout={layout} zoom={zoom} selectedKey={layout.shown.length > 1 ? curve?.key : null} mark={inside ? mark : null} cross={stage.tool === 'reader'} />
         {mouse.region && <div className="graph-region" style={{ left: mouse.region.left * zoom, top: mouse.region.top * zoom, width: mouse.region.width * zoom, height: mouse.region.height * zoom }} />}
       </div>
-      {showsTip && text && mark && (
-        <div className="graph-tip" style={{ left: Math.min(place.left + mark.x * zoom + 14, desk.width - 200), top: Math.max(view.top + 4, place.top + mark.y * zoom - 86) }}>
-          <strong>{text.name}</strong>
-          {text.rows.filter(([title]) => title !== 'From').map(([title, value]) => <div key={title}>{title}: {value}</div>)}
-        </div>
-      )}
+      {showsTip && text && mark && <PointTip text={text} x={place.left + mark.x * zoom} y={place.top + mark.y * zoom} desk={desk} view={view} />}
       {point.hit && !mouse.tip && text && mark && (
         <div className="graph-reader-place" style={{ width: view.width, height: view.height }}>
           <PointReader text={text} place={{ [onLeft ? 'right' : 'left']: 14, [onTop ? 'bottom' : 'top']: 12 }} onClose={point.forget} onShowData={onShowData} />

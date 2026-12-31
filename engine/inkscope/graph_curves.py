@@ -1,5 +1,6 @@
 """The curves of line, scatter and stacked graphs: which columns they use, their points, errors and ranges."""
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -284,27 +285,41 @@ def _count_left_out(sheet: Worksheet, settings: GraphSettings, active: list[Curv
     return sum(frame.item() for frame in sheet.run(lambda part: part.select(pl.any_horizontal(missing).sum()), needed, cancelled=cancelled))
 
 
+def all_points(sheet: Worksheet, settings: GraphSettings, plan: XyPlan, cancelled: Cancelled) -> list[Points]:
+    """Every point of each curve, also outside the axes and also of a very long curve"""
+    found: list[list[Points]] = [[] for _ in plan.specs]
+    for place, points in _read_points(sheet, settings, plan, list(range(len(plan.specs))), cancelled):
+        found[place].append(points)
+    return [join(parts) for parts in found]
+
+
+def _read_points(sheet: Worksheet, settings: GraphSettings, plan: XyPlan, places: list[int], cancelled: Cancelled) -> Iterator[tuple[int, Points]]:
+    """The points of some curves, in parts"""
+    if plan.means is not None:
+        for place in places:
+            points = plan.means[place]
+            yield place, Points(points.x, points.y + plan.stats[place].lifted, None, points.error, points.n)
+        return
+    specs = [plan.specs[place] for place in places]
+    if not specs or not sheet.rows:
+        return
+    for part in sheet.run(lambda frame: frame, _needed(settings, specs, plan.grouped, plan.show_err), cancelled=cancelled):
+        for place, spec in zip(places, specs, strict=True):
+            points = _points(sheet, settings, plan, spec, part, plan.stats[place].lifted)
+            if len(points):
+                yield place, points
+
+
 def finish_xy(sheet: Worksheet, settings: GraphSettings, plan: XyPlan, x_axis: dict[str, Any], y_axis: dict[str, Any], right_axis: dict[str, Any] | None, cancelled: Cancelled) -> list[dict[str, Any]]:
     """The points to draw. Long curves are made shorter, after everything outside the axes is gone."""
     line = settings.kind != "scatter"
     limit = LONG_LINE if line else MANY_SYMBOLS
     y_axes = [right_axis if spec.right and right_axis else y_axis for spec in plan.specs]
 
-    def read(places: list[int]):
+    def read(places: list[int]) -> Iterator[tuple[int, Points]]:
         """The points near the axes, in parts"""
-        if plan.means is not None:
-            for place in places:
-                points = plan.means[place]
-                yield place, near_the_axes(Points(points.x, points.y + plan.stats[place].lifted, None, points.error, points.n), x_axis, y_axes[place], line)
-            return
-        specs = [plan.specs[place] for place in places]
-        if not specs or not sheet.rows:
-            return
-        for part in sheet.run(lambda frame: frame, _needed(settings, specs, plan.grouped, plan.show_err), cancelled=cancelled):
-            for place, spec in zip(places, specs, strict=True):
-                points = _points(sheet, settings, plan, spec, part, plan.stats[place].lifted)
-                if len(points):
-                    yield place, near_the_axes(points, x_axis, y_axes[place], line)
+        for place, points in _read_points(sheet, settings, plan, places, cancelled):
+            yield place, near_the_axes(points, x_axis, y_axes[place], line)
 
     long = [place for place, stats in enumerate(plan.stats) if stats.visible > limit]
     counts = dict.fromkeys(long, 0)
