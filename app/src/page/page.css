@@ -21,7 +21,7 @@
 .page-letters { position: absolute; inset: 0; pointer-events: none; display: block; letter-spacing: 0; z-index: 2; }
 
 /* Graph chooser popup over an empty panel */
-.page-add-menu { width: 220px; }
+.page-add-menu { width: 220px; max-height: 230px; box-sizing: border-box; overflow: auto; }
 .page-add-menu button { justify-content: flex-start; gap: 9px; }
 .page-add-menu button .cut { flex: 1; text-align: left; }
 

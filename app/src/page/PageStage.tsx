@@ -19,6 +19,8 @@ import { PageTools } from './PageTools.tsx'
 
 /** How near the mouse must be to a point, in millimetres. */
 const REACH = 2.4
+/** The list of graphs scrolls if it needs more, in pixels. The same number is in page.css. */
+const ADD_MENU_HEIGHT = 230
 /** Minimum drag distance in pixels before swapping two panels. */
 const SWAP_DRAG_PX = 5
 
@@ -296,7 +298,7 @@ function PageCanvas({ drawn, layout, desk, point }: PageCanvasProps) {
         <AddGraphMenu
           place={addingAt}
           left={Math.max(6, Math.min(desk.place.left + (addingPanel.x + addingPanel.width / 2) * zoom - 110, desk.desk.width - 232))}
-          top={Math.max(6, Math.min(desk.place.top + (addingPanel.y + addingPanel.height / 2) * zoom + 18, desk.desk.height - 170))}
+          top={Math.max(desk.view.top + 6, Math.min(desk.place.top + (addingPanel.y + addingPanel.height / 2) * zoom + 18, desk.view.top + desk.view.height - ADD_MENU_HEIGHT - 6))}
           onClose={() => setAddingAt(null)}
         />
       )}

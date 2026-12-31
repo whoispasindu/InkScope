@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { answerDialog } from './driver.js'
-import { cellIs, chooseMenu, everySize, fixtures, runSteps, step } from './steps.js'
+import { cellIs, choose, chooseMenu, everySize, fixtures, runSteps, step } from './steps.js'
 
 const drawn = (page) => page.until('a finished graph', () => Boolean(document.querySelector('.desk-page:not(.busy) canvas')))
 const onGraph = (page, text) => page.until(`“${text}” on the graph`, (wanted) => [...document.querySelectorAll('.desk-page text')].some((item) => item.textContent.includes(wanted)), text)
@@ -40,13 +40,6 @@ async function importFile(page, file, button = 'Import 1 table') {
   await page.click('.dialog button.main', 'Open worksheet')
 }
 
-/** A field of Plot Details by its label */
-const choose = (page, label, value) =>
-  page.run((name, wanted) => {
-    const field = document.querySelector(`.panel select[aria-label="${name}"]`)
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(field, [...field.options].find((item) => item.text === wanted).value)
-    field.dispatchEvent(new Event('change', { bubbles: true }))
-  }, label, value)
 const fill = async (page, label, text) => {
   await page.until(label, (name) => Boolean(document.querySelector(`.panel [aria-label="${name}"]`)), label)
   await page.fillIn(`.panel [aria-label="${label}"]`, text)
@@ -276,7 +269,9 @@ for (const [name, sheet, kind] of examples) {
     await page.press('Ctrl+o')
     await page.click('button', name)
     await page.see(sheet, '.sheet-tabs')
-    await page.click('.page-tabs button', 'Graph')
+    // Only the gravitational wave already has graphs.
+    if (name === 'gravitational') await page.click('.sidebar button', 'New graph')
+    else await page.click('.page-tabs button', 'Graph')
     await drawn(page)
     await page.see(kind, '.graph-kinds [aria-pressed=true]')
     await page.until('the small pictures', () => document.querySelectorAll('.graph-kinds canvas').length >= 3)

@@ -35,6 +35,7 @@ export async function startApp() {
 /** The next “choose a file” window answers with these paths. */
 export function answerDialog(...filePaths) {
   dialog.showOpenDialog = async () => ({ canceled: filePaths.length === 0, filePaths })
+  dialog.showSaveDialog = async () => ({ canceled: filePaths.length === 0, filePath: filePaths[0] })
 }
 
 /** Takes what the app copies, so a test never changes the clipboard of the user. */

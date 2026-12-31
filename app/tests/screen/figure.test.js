@@ -9,6 +9,7 @@ import { plainText, richText } from '../../src/shared/figure/richText.ts'
 import { symbolPath } from '../../src/shared/figure/symbols.ts'
 import { traceArea, traceCurve } from '../../src/shared/figure/traceCurve.ts'
 import { PT, round2 } from '../../src/shared/figure/units.ts'
+import { makeAxis, makeCurve, makeDrawing, makeSettings, makeStyle } from './makeGraph.js'
 
 /** Writes down what is drawn, as an SVG path. */
 function writingPen() {
@@ -21,107 +22,6 @@ function curvePath(points, connect) {
   const pen = writingPen()
   traceCurve(pen, points.map(([x]) => x), points.map(([, y]) => y), connect)
   return pen.path
-}
-
-function makeStyle(overrides = {}) {
-  return {
-    color: '#087aff',
-    shape: 'circle',
-    size: 4,
-    width: 1.5,
-    dash: 'solid',
-    hollow: false,
-    show: true,
-    name: '',
-    ...overrides,
-  }
-}
-
-function makeAxis(overrides = {}) {
-  return {
-    title: 'Axis',
-    auto_title: 'Axis',
-    kind: 'number',
-    low: 0,
-    high: 100,
-    log: false,
-    auto: { low: 0, high: 100, step: 20 },
-    ticks: [
-      { at: 0, text: '0' },
-      { at: 20, text: '20' },
-      { at: 40, text: '40' },
-      { at: 60, text: '60' },
-      { at: 80, text: '80' },
-      { at: 100, text: '100' },
-    ],
-    small_ticks: [10, 30, 50, 70, 90],
-    not_shown: 0,
-    ...overrides,
-  }
-}
-
-function makeCurve(overrides = {}) {
-  return {
-    key: 'c2',
-    name: 'Curve 1',
-    column: 'c2',
-    x_column: 'c1',
-    right: false,
-    style: makeStyle(),
-    points: 3,
-    ordered: true,
-    lifted: 0,
-    x: [0, 50, 100],
-    y: [10, 60, 90],
-    row_id: [1, 2, 3],
-    error: null,
-    n: null,
-    ...overrides,
-  }
-}
-
-function makeSettings(overrides = {}) {
-  return {
-    kind: 'both',
-    table: '000000000001',
-    x: 'c1',
-    ys: ['c2'],
-    right: [],
-    group: '',
-    same_x: 'each',
-    offset: 60,
-    bins: 0,
-    bands: [],
-    errors: { show: 'none', band: false, cap: 1.5, width: 0.75 },
-    x_axis: { title: null, low: null, high: null, step: null, log: false },
-    y_axis: { title: null, low: null, high: null, step: null, log: false },
-    right_axis: { title: null, low: null, high: null, step: null, log: false },
-    connect: 'straight',
-    grid: false,
-    legend: true,
-    legend_at: null,
-    frame: true,
-    small_ticks: true,
-    ticks: 'inside',
-    page: { width: 120, height: 84, font: 'Arial', size: 9 },
-    notes: [],
-    styles: {},
-    ...overrides,
-  }
-}
-
-function makeDrawing(overrides = {}) {
-  return {
-    curves: [makeCurve()],
-    bars: null,
-    x_axis: makeAxis({ title: 'Strain (%)' }),
-    y_axis: makeAxis({ title: 'Stress (MPa)' }),
-    right_axis: null,
-    left_out: 0,
-    mixed_units: [],
-    errors_from: 'nothing',
-    ...overrides,
-  }
 }
 
 test('symbols and straight or step curve paths match the design shapes', () => {

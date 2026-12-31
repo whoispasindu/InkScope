@@ -14,7 +14,7 @@ const EXAMPLES: readonly Example[] = [
   { id: 'rubber', name: 'Rubber tensile tests', field: 'Materials', text: 'Stress and strain of five rubbers. Excel, five sheets.', by: 'Hatami and others, CC0' },
   { id: 'spectra', name: 'Copper chloride spectra', field: 'Chemistry', text: 'Raman, infrared, absorption and X-ray data.', by: 'Rodriguez and others, CC BY 4.0' },
   { id: 'penguins', name: 'Penguin measurements', field: 'Biology', text: 'Body size of 344 penguins from three species.', by: 'Horst and others, CC0' },
-  { id: 'wave', name: 'First gravitational wave', field: 'Physics', text: 'The signal GW150914, measured and calculated.', by: 'LIGO and Virgo, CC BY 4.0' },
+  { id: 'wave', name: 'First gravitational wave', field: 'Physics', text: 'The signal GW150914, with a finished page of six graphs.', by: 'LIGO and Virgo, CC BY 4.0' },
 ]
 
 function strokeWidthFor(id: ExampleId): number {

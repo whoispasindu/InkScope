@@ -47,7 +47,7 @@
 .export-files-head strong { font-weight: 600; white-space: nowrap; }
 .export-files-meta { flex: 1; min-width: 0; color: var(--text-quiet); font-size: 12.5px; }
 .export-files-scroll { flex: 1; min-height: 0; overflow: auto; }
-.export-files-table { width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.export-files-table { width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .export-files-table thead { position: sticky; top: 0; z-index: 2; }
 .export-files-table th, .export-files-table td { box-sizing: border-box; height: 28px; padding: 0 9px; border-right: 1px solid var(--grid-line); border-bottom: 1px solid var(--grid-line-row); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .export-files-table thead th { height: 26px; background: var(--column-head); color: var(--text-column); font-weight: 600; font-size: 13px; }
