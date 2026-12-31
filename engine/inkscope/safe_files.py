@@ -1,0 +1,62 @@
+"""Writing files so that a crash or power cut never leaves half a file in use."""
+import json
+import os
+import time
+from pathlib import Path
+
+from .problems import Problem
+
+MAX_JSON_BYTES = 64 * 1024 * 1024
+
+
+def sync_file(path: Path) -> None:
+    """Waits until the file is really on the disk."""
+    with open(path, "r+b") as file:
+        os.fsync(file.fileno())
+
+
+def sync_folder(path: Path) -> None:
+    """Waits until new names in the folder are on the disk. Windows does this by itself."""
+    if os.name == "nt":
+        return
+    handle = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(handle)
+    finally:
+        os.close(handle)
+
+
+def replace(source: Path, target: Path) -> None:
+    """Gives `source` the name `target` in one step. Virus scanners can hold a file for a moment, so try again."""
+    for wait in (0.05, 0.1, 0.2, 0.4, 0.8, None):
+        try:
+            os.replace(source, target)
+            break
+        except PermissionError:
+            if wait is None:
+                raise
+            time.sleep(wait)
+    sync_folder(target.parent)
+
+
+def write_json(path: Path, value: object) -> None:
+    """Writes the whole file under another name first, then switches to it."""
+    text = json.dumps(value, ensure_ascii=False, indent=1, allow_nan=False)
+    draft = path.with_name(path.name + ".new")
+    with open(draft, "w", encoding="utf-8", newline="\n") as file:
+        file.write(text)
+        file.flush()
+        os.fsync(file.fileno())
+    replace(draft, path)
+
+
+def read_json(path: Path) -> object:
+    """Reads a JSON file that may come from a stranger."""
+    try:
+        with open(path, "rb") as file:
+            data = file.read(MAX_JSON_BYTES + 1)
+        if len(data) > MAX_JSON_BYTES:
+            raise Problem(f"“{path.name}” is too large to be a project file.")
+        return json.loads(data)
+    except (ValueError, RecursionError) as error:
+        raise Problem(f"“{path.name}” is damaged and cannot be read.") from error
