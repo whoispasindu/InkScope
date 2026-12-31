@@ -12,7 +12,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Page with several graphs | Same artifact, the frame called Page | Approved, 31 December 2026 |
 | Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
 | Analysis | Same artifact, the frame called Analysis. The Graph frame has a new tool that selects a part of a curve. | Approved, 31 December 2026 |
-| Fitting and peaks | Same artifact, the frame called Fitting and peaks. The Graph frame has two more choices for a part of a curve: Curve fit and Peaks. | Waits for approval |
+| Fitting and peaks | Same artifact, the frame called Fitting and peaks. The Graph frame has two more choices for a part of a curve: Curve fit and Peaks. | Approved, 1 January 2027 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 

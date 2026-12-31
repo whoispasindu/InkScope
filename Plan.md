@@ -497,4 +497,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 6 are merged and Release 0.1 is public. Phase 7 has started on the branch `phase-7-fitting-and-peaks`. Its design waits for the owner's approval, and building starts after that. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.
+Phases 0 to 6 are merged and Release 0.1 is public. Phase 7 has started on the branch `phase-7-fitting-and-peaks`. Its design is approved. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.
