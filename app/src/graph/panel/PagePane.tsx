@@ -1,46 +1,21 @@
 import { useState } from 'react'
+import { useApp } from '../../shared/app.ts'
 import { Fold, Select } from '../../shared/controls.tsx'
-import type { CurveStyle, GraphSettings } from '../../shared/engine.ts'
-import { useGraph } from '../editor.ts'
-import { INK, round2 } from '../figure/units.ts'
-import { NumberField } from './NumberField.tsx'
-import { SAFE_COLORS, withCurrentOption } from './units.ts'
-import { isXY } from '../curves.ts'
+import { askEngine } from '../../shared/engine.ts'
+import { useGraph } from '../../shared/graph/editor.ts'
+import { round2 } from '../../shared/figure/units.ts'
+import { NumberField } from '../../shared/graph/panel/NumberField.tsx'
+import { withCurrentOption } from '../../shared/graph/panel/units.ts'
+import { FONTS, PAPER_WIDTHS, TEXT_SIZES } from '../../shared/paper.ts'
 
 type WidthPreset = '85' | '120' | '180' | 'own'
 
-const WIDTH_PRESETS: readonly (readonly [WidthPreset, string])[] = [
-  ['85', 'One column, 85 mm'],
-  ['120', 'Middle, 120 mm'],
-  ['180', 'Two columns, 180 mm'],
-  ['own', 'Other'],
-]
-
+const WIDTH_PRESETS: readonly (readonly [WidthPreset, string])[] = [...PAPER_WIDTHS, ['own', 'Other']]
 const PRESET_HEIGHT: Record<Exclude<WidthPreset, 'own'>, number> = { '85': 65, '120': 84, '180': 110 }
-
-const FONT_OPTIONS: readonly (readonly [GraphSettings['page']['font'], string])[] = [
-  ['Arial', 'Arial'],
-  ['Times New Roman', 'Times New Roman'],
-]
-
-const TEXT_SIZES: readonly (readonly [string, string])[] = [
-  ['5', '5 pt'],
-  ['6', '6 pt'],
-  ['7', '7 pt'],
-  ['8', '8 pt'],
-  ['9', '9 pt'],
-  ['10', '10 pt'],
-  ['12', '12 pt'],
-  ['14', '14 pt'],
-  ['18', '18 pt'],
-]
-
-const BW_GRAYS: readonly string[] = ['#111111', '#4b4b4b', '#7a7a7a', '#a3a3a3', '#c8c8c8']
-const BW_DASHES: readonly CurveStyle['dash'][] = ['solid', 'dashed', 'dotted', 'solid', 'dashed']
-const BW_SHAPES: readonly CurveStyle['shape'][] = ['circle', 'square', 'triangle', 'diamond', 'down']
 
 /** Page tab of Plot Details: size on paper, font and text size, and color/B&W presets. */
 export function PagePane() {
+  const { attempt } = useApp()
   const { settings, drawing, change, changeLooks } = useGraph()
   const [sizeError, setSizeError] = useState('')
   const sizeKey = `${settings.page.width}\0${settings.page.height}`
@@ -61,34 +36,9 @@ export function PagePane() {
     change({ page: { width: Number(value), height: PRESET_HEIGHT[value] } })
   }
 
-  const useColor = () => {
-    if (!drawing || drawing.curves.length === 0) return
-    const looks: Record<string, Partial<CurveStyle>> = {}
-    for (let index = 0; index < drawing.curves.length; index++) {
-      const curve = drawing.curves[index]
-      looks[curve.key] = {
-        color: SAFE_COLORS[index % SAFE_COLORS.length],
-        dash: 'solid',
-        hollow: false,
-      }
-    }
-    changeLooks(looks)
-  }
-
-  const useBW = () => {
-    if (!drawing || drawing.curves.length === 0) return
-    const xy = isXY(settings.kind)
-    const looks: Record<string, Partial<CurveStyle>> = {}
-    for (let index = 0; index < drawing.curves.length; index++) {
-      const curve = drawing.curves[index]
-      looks[curve.key] = {
-        color: xy ? INK : BW_GRAYS[index % BW_GRAYS.length],
-        dash: BW_DASHES[index % BW_DASHES.length],
-        hollow: index % 2 === 1,
-        shape: BW_SHAPES[index % BW_SHAPES.length],
-      }
-    }
-    changeLooks(looks)
+  const chooseColors = async (colors: 'safe' | 'bw') => {
+    const looks = await attempt(() => askEngine('color_curves', { graph: settings, colors }))
+    if (looks) changeLooks(looks)
   }
 
   const noCurves = !drawing || drawing.curves.length === 0
@@ -140,7 +90,7 @@ export function PagePane() {
         <div className="rows">
           <label className="row">
             Font
-            <Select value={settings.page.font} options={FONT_OPTIONS} label="Font" onChange={(font) => change({ page: { font } })} />
+            <Select value={settings.page.font} options={FONTS} label="Font" onChange={(font) => change({ page: { font } })} />
           </label>
           <label className="row">
             Size
@@ -156,10 +106,10 @@ export function PagePane() {
 
       <Fold title="Colors">
         <div className="rows">
-          <button type="button" className="box plot-full-btn" disabled={noCurves} onClick={useColor}>
+          <button type="button" className="box plot-full-btn" disabled={noCurves} onClick={() => void chooseColors('safe')}>
             Color, safe for color blindness
           </button>
-          <button type="button" className="box plot-full-btn" disabled={noCurves} onClick={useBW}>
+          <button type="button" className="box plot-full-btn" disabled={noCurves} onClick={() => void chooseColors('bw')}>
             Black and white
           </button>
         </div>

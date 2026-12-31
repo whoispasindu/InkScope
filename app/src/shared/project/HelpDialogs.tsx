@@ -79,6 +79,7 @@ export function ShortcutList({ onClose }: { onClose: () => void }) {
     ['Undo, redo', `${keys('Ctrl+Z')}, ${keys('Ctrl+Y')}`],
     ['Search this project', keys('Ctrl+K')],
     ['Import data', keys('Ctrl+I')],
+    ['Export a graph or a page', keys('Ctrl+E')],
     ['Open another project', keys('Ctrl+O')],
     ['Rename a sheet', 'F2 on its tab'],
   ]

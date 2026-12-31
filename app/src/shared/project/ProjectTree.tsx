@@ -10,21 +10,19 @@ interface ProjectTreeProps {
   /** The IDs of the open sheet and the open graph */
   sheet?: string
   graph?: string
+  /** The ID of the open page */
+  figure?: string
   onSheet: (id: string) => void
   /** Closes the list if it covers the page. */
   onPick: () => void
 }
 
-/** The sheets and graphs of the project, in folders. */
-export function ProjectTree({ project, sheet, graph, onSheet, onPick }: ProjectTreeProps) {
-  const { show, setOpenGraph, makeGraph } = useApp()
+/** The sheets, graphs and pages of the project, in folders. */
+export function ProjectTree({ project, sheet, graph, figure, onSheet, onPick }: ProjectTreeProps) {
+  const { showGraph, showFigure, makeGraph, makeFigure } = useApp()
   const pick = (act: () => void) => () => {
     act()
     onPick()
-  }
-  const openGraph = (id: string) => {
-    setOpenGraph(id)
-    show('graph')
   }
   return (
     <div className="project-tree">
@@ -36,10 +34,18 @@ export function ProjectTree({ project, sheet, graph, onSheet, onPick }: ProjectT
       <Folder name="Graphs" icon="folder" color="var(--icon-folder)">
         {project.graphs.map((item) => {
           const { icon, color } = kindInfo(item.kind)
-          return <Leaf key={item.id} text={item.name} icon={icon} color={color} chosen={item.id === graph} onPick={pick(() => openGraph(item.id))} />
+          return <Leaf key={item.id} text={item.name} icon={icon} color={color} chosen={item.id === graph} onPick={pick(() => showGraph(item.id))} />
         })}
         <Leaf text="New graph" icon="plus" color="var(--text-sidebar)" chosen={false} onPick={pick(() => makeGraph({ table: sheet ?? project.tables[0].id }))} />
       </Folder>
+      {project.graphs.length > 0 && (
+        <Folder name="Pages" icon="folder" color="var(--icon-folder)">
+          {project.figures.map((item) => (
+            <Leaf key={item.id} text={item.name} icon="layout" color="var(--icon-purple)" chosen={item.id === figure} onPick={pick(() => showFigure(item.id))} />
+          ))}
+          <Leaf text="New page" icon="plus" color="var(--text-sidebar)" chosen={false} onPick={pick(() => void makeFigure())} />
+        </Folder>
+      )}
     </div>
   )
 }

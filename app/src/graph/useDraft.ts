@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { GraphChanges, GraphSettings } from '../shared/engine.ts'
-import { mergeChanges } from './editor.ts'
+import { mergeChanges } from '../shared/graph/editor.ts'
 
 const MOST_STEPS = 100
 

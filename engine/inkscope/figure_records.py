@@ -101,13 +101,16 @@ def with_panel_changes(settings: FigureSettings, place: int, changes: dict[str, 
 def fits(panel: Panel, graph: GraphRecord) -> bool:
     """False if the graph changed so much that the changes of this panel make no sense any more."""
     try:
-        with_changes(graph.settings, panel.changes)
+        panel_settings(panel, graph)
         return True
     except Problem:
         return False
 
 
 def panel_settings(panel: Panel, graph: GraphRecord) -> GraphSettings:
+    """The graph as it looks in this panel. Refuses every value that a graph would refuse too."""
+    if "kind" in panel.changes and (panel.changes["kind"] not in XY_KINDS or graph.settings.kind not in XY_KINDS):
+        refuse()  # Columns and bars need other data.
     return with_changes(graph.settings, panel.changes)
 
 
@@ -123,7 +126,6 @@ def _panel(value: Any, graphs: dict[str, GraphRecord]) -> Panel:
     graph = graphs.get(word(data["graph"], ID))
     if graph is None:
         raise Problem("This graph is not in the project any more.")
-    if "kind" in changes and (changes["kind"] not in XY_KINDS or graph.settings.kind not in XY_KINDS):
-        refuse()  # Columns and bars need other data.
-    with_changes(graph.settings, changes)  # Refuses every value that a graph would refuse too.
-    return Panel(graph.id, changes)
+    panel = Panel(graph.id, changes)
+    panel_settings(panel, graph)
+    return panel

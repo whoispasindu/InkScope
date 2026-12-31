@@ -67,3 +67,28 @@ def sheet_of(tmp_path, monkeypatch, text_file):
     yield make
     for project in projects:
         project.close()
+
+
+@pytest.fixture
+def workspace_of(tmp_path, text_file):
+    """Imports one or more CSV texts into a new project, and returns its workspace."""
+    projects = []
+
+    def make(*sources: str) -> Workspace:
+        project = Project.create(tmp_path, f"Work {len(projects)}")
+        projects.append(project)
+        if sources:
+            files = [{"path": str(text_file(text, f"table {len(projects)} {i}.csv"))} for i, text in enumerate(sources)]
+            import_files(project, files, lambda _: None, go_on)
+        return Workspace(project)
+
+    yield make
+    for project in projects:
+        project.close()
+
+
+def panels_of(*items):
+    """Fills the remaining panel slots of a figure with empty panels."""
+    from inkscope.figure_records import MOST_PANELS, Panel
+
+    return (*items, *(Panel() for _ in range(MOST_PANELS - len(items))))

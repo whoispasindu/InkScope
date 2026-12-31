@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Icon } from '../../shared/Icon.tsx'
-import type { PointText } from '../describePoint.ts'
+import type { PointText } from '../../shared/graph/describePoint.ts'
 
 interface PointReaderProps {
   text: PointText

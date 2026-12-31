@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ImportScreen } from './import/ImportScreen.tsx'
+import { ExportScreen } from './export/ExportScreen.tsx'
 import { GraphScreen } from './graph/GraphScreen.tsx'
 import { NewGraphScreen } from './graph/NewGraphScreen.tsx'
+import { PageScreen } from './page/PageScreen.tsx'
 import { AppContext, type AppState, type NewGraph, type ScreenName } from './shared/app.ts'
 import { askApp, askEngine, EngineProblem, type ChosenFile, type Project } from './shared/engine.ts'
 import type { Selection } from './shared/sheet/sheet.ts'
+import { newFigure } from './shared/newFigure.ts'
 import { StartScreen } from './start/StartScreen.tsx'
 import { WorksheetScreen } from './worksheet/WorksheetScreen.tsx'
 
@@ -21,6 +24,8 @@ export default function App() {
   const [openSheet, setOpenSheet] = useState<string | null>(null)
   const [selections, setSelections] = useState<Record<string, Selection>>({})
   const [openGraph, setOpenGraph] = useState<string | null>(null)
+  const [openFigure, setOpenFigure] = useState<string | null>(null)
+  const [exporting, setExporting] = useState<string | null>(null)
   const [newGraph, setNewGraph] = useState<NewGraph | null>(null)
   const [waiting, setWaiting] = useState(0)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -66,6 +71,22 @@ export default function App() {
     setNewGraph(start)
     show('new graph')
   }, [])
+  const showGraph = useCallback((id: string) => {
+    setOpenGraph(id)
+    show('graph')
+  }, [])
+  const showFigure = useCallback((id: string) => {
+    setOpenFigure(id)
+    show('page')
+  }, [])
+  const exportFigure = useCallback((id: string) => {
+    setExporting(id)
+    show('export')
+  }, [])
+  const makeFigure = useCallback(async () => {
+    const made = project && (await change('add_figure', newFigure(project)))
+    if (made) showFigure(made.figure)
+  }, [project, change, showFigure])
   /** If the step belongs to another page, a message says so, because nothing changes on this one. */
   const goBack = useCallback(
     async (way: 'undo' | 'redo') => {
@@ -74,10 +95,15 @@ export default function App() {
       setMessage(null) // “Undo brings it back” is no longer true.
       const word = way === 'undo' ? 'Undone' : 'Done again'
       const graph = answer.project.graphs.find((item) => item.id === answer.graph)
+      const figure = answer.project.figures.find((item) => item.id === answer.figure)
       const table = answer.project.tables.find((item) => item.id === answer.table)
       if (graph) {
         setOpenGraph(graph.id)
         if (screen !== 'graph') say(`${word} in the graph “${graph.name}”.`, { text: 'Show', run: () => show('graph') })
+      }
+      if (figure) {
+        setOpenFigure(figure.id)
+        if (screen !== 'page') say(`${word} on the page “${figure.name}”.`, { text: 'Show', run: () => show('page') })
       }
       if (table) {
         setOpenSheet(table.id)
@@ -125,18 +151,20 @@ export default function App() {
 
   const state = useMemo<AppState>(
     () => ({
-      project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, setOpenGraph, newGraph, makeGraph,
+      project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, showGraph, openFigure, showFigure, makeFigure, exporting, exportFigure, newGraph, makeGraph,
       saveFailed, files, setFiles, chooseFiles, say, attempt, change, waiting, undo, redo,
     }),
-    [project, screen, openSheet, selections, openGraph, newGraph, makeGraph, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
+    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, exporting, exportFigure, newGraph, makeGraph, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
   )
   return (
     <AppContext value={state}>
       {screen === 'start' && <StartScreen />}
       {screen === 'import' && <ImportScreen />}
       {screen === 'worksheet' && project && <WorksheetScreen key={project.id} project={project} />}
-      {screen === 'graph' && project && <GraphScreen key={project.id} project={project} />}
+      {(screen === 'graph' || (screen === 'page' && !project?.figures.length)) && project && <GraphScreen key={project.id} project={project} />}
       {screen === 'new graph' && project && newGraph && <NewGraphScreen key={JSON.stringify(newGraph)} project={project} start={newGraph} />}
+      {screen === 'page' && project && project.figures.length > 0 && <PageScreen key={project.id} project={project} />}
+      {screen === 'export' && project && <ExportScreen key={project.id} project={project} />}
       <div className="toast" role="status">
         {message && (
           <div>

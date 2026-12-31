@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { caption } from '../../src/graph/panel/caption.ts'
-import { dateText, readDate, readNumber } from '../../src/graph/panel/units.ts'
+import { caption } from '../../src/shared/graph/panel/caption.ts'
+import { dateText, readDate, readNumber } from '../../src/shared/graph/panel/units.ts'
 
 function baseStyle(overrides = {}) {
   return {

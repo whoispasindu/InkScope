@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { askEngine, type CurveStyle, type GraphChanges, type GraphSettings, type Table } from '../shared/engine.ts'
-import { calculatedPart, type GraphEditor, type Pane } from './editor.ts'
-import { useAnswer } from './useAnswer.ts'
+import { calculatedPart, type GraphEditor, type Pane } from '../shared/graph/editor.ts'
+import { useAnswer } from '../shared/useAnswer.ts'
 
 interface Source {
   name: string
@@ -53,5 +53,6 @@ export function useGraphEditor({ name, table, settings, change, firstPane = 'plo
     pickCurve,
     pane,
     showPane,
+    onPage: null,
   }
 }

@@ -54,3 +54,10 @@
 .page-tabs { flex: none; height: 43px; box-sizing: border-box; display: flex; justify-content: center; align-items: center; gap: 2px; padding: 0 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
 .page-tabs button { flex: 1 1 0; min-width: 0; max-width: 158px; justify-content: center; gap: 6px; padding: 0 4px; font-weight: 500; color: var(--text-tab); }
 .page-tabs button[aria-current] { background: var(--chosen-tab); color: var(--link); font-weight: 600; }
+
+/* The open graphs and pages, below the page tabs */
+.item-tabs { flex: none; height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 0 9px 0 7px; background: linear-gradient(var(--surface), var(--bar-end)); border-bottom: 1px solid var(--line); }
+.item-tab-list { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.item-tab-list > button:not(.tool) { height: 28px; max-width: 210px; padding: 0 10px; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-tab); }
+.item-tab-list > button[aria-current='true'] { background: var(--chosen-tab); color: var(--link); font-weight: 600; }
+.item-name { width: 250px; padding: 1px 13px 13px; }

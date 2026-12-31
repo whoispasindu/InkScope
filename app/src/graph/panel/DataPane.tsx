@@ -7,10 +7,10 @@ import { Icon } from '../../shared/Icon.tsx'
 import { columnLabel } from '../../shared/sheet/columns.ts'
 import { joinWords, whole } from '../../shared/text.ts'
 import { chooseKind } from '../chooseKind.ts'
-import { useGraph } from '../editor.ts'
-import { NumberField } from './NumberField.tsx'
-import { withCurrentOption } from './units.ts'
-import { curveStyle, hasLine, isXY } from '../curves.ts'
+import { useGraph } from '../../shared/graph/editor.ts'
+import { NumberField } from '../../shared/graph/panel/NumberField.tsx'
+import { withCurrentOption } from '../../shared/graph/panel/units.ts'
+import { curveStyle, hasLine, isXY } from '../../shared/figure/curves.ts'
 
 const MAX_Y_LISTED = 100
 

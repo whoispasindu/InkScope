@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fitText } from '../../src/graph/figure/fitText.ts'
-import { layoutFigure } from '../../src/graph/figure/figureLayout.ts'
-import { nearestPoint, partAt, pointPlace } from '../../src/graph/figure/hitTest.ts'
-import { textWidth } from '../../src/graph/figure/measure.ts'
-import { paintCurves } from '../../src/graph/figure/paintCurves.ts'
-import { plainText, richText } from '../../src/graph/figure/richText.ts'
-import { symbolPath } from '../../src/graph/figure/symbols.ts'
-import { traceArea, traceCurve } from '../../src/graph/figure/traceCurve.ts'
-import { PT, round2 } from '../../src/graph/figure/units.ts'
+import { fitText } from '../../src/shared/figure/fitText.ts'
+import { layoutFigure } from '../../src/shared/figure/figureLayout.ts'
+import { nearestPoint, partAt, pointPlace } from '../../src/shared/figure/hitTest.ts'
+import { textWidth } from '../../src/shared/figure/measure.ts'
+import { paintCurves } from '../../src/shared/figure/paintCurves.ts'
+import { plainText, richText } from '../../src/shared/figure/richText.ts'
+import { symbolPath } from '../../src/shared/figure/symbols.ts'
+import { traceArea, traceCurve } from '../../src/shared/figure/traceCurve.ts'
+import { PT, round2 } from '../../src/shared/figure/units.ts'
 
 /** Writes down what is drawn, as an SVG path. */
 function writingPen() {
