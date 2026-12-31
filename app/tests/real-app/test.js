@@ -213,6 +213,47 @@ for (const [name, sheet] of [['Rubber', 'NR60'], ['spectra', 'Raman'], ['Penguin
   })
 }
 
+step('import several files into the open project, also Excel', async (page) => {
+  answerDialog(path.join(fixtures, 'real/materials/rubber.xlsx'), path.join(fixtures, 'strength.csv'), path.join(import.meta.dirname, 'driver.js'))
+  await page.press('Ctrl+i')
+  await page.see('rubber.xlsx')
+  await page.see('strength.csv')
+  await page.until('all files are read', () => {
+    const button = [...document.querySelectorAll('button.main')].find((item) => /^Import \d+ table/.test(item.innerText.trim()))
+    return button && !button.disabled
+  })
+  await page.picture('import-many')
+  await page.click('button', 'driver.js')
+  await page.picture('import-wrong-file')
+  await page.click('[aria-label^="Remove driver.js"], [title^="Remove driver.js"]')
+  await page.until('the wrong file is gone', () => !document.body.innerText.includes('driver.js'))
+  await page.click('button.main', 'Import 6 tables')
+  await page.see('6 tables imported', '.dialog')
+  await page.picture('import-many-done')
+  await page.click('.dialog button.main', 'Open worksheet')
+  await page.until('all sheets', () => document.querySelectorAll('.sheet-tab').length === 10)
+  await page.press('Ctrl+z')
+  await page.until('undo takes the import back', () => document.querySelectorAll('.sheet-tab').length === 4)
+  await page.press('Ctrl+y')
+  await page.until('redo brings it back', () => document.querySelectorAll('.sheet-tab').length === 10)
+})
+
+step('add an empty column, type in it and remove it', async (page) => {
+  await page.click('.sheet-tab', 'strength')
+  await page.see('strength', '.sheet-toolbar')
+  const before = await page.run(() => Number(document.querySelector('.sheet-grid').getAttribute('aria-colcount')))
+  await page.click('.sheet-toolbar button', 'Column')
+  await page.click('[role=menuitem]', 'Add a column for dates')
+  await page.until('one more column', (count) => Number(document.querySelector('.sheet-grid').getAttribute('aria-colcount')) === count, before + 1)
+  await page.press('2')
+  await page.type('026-12-31')
+  await page.press('Enter')
+  await cellIs(page, 1, before + 1, '2026-12-31')
+  await page.picture('dates')
+  await page.click('.panel button', 'Remove this column')
+  await page.until('the column is gone', (count) => Number(document.querySelector('.sheet-grid').getAttribute('aria-colcount')) === count, before)
+})
+
 step('every window size in light and dark', async (page) => {
   for (const mode of ['light', 'dark']) {
     await page.run((value) => window.inkscope.setAppearance(value), mode)

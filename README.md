@@ -2,7 +2,7 @@
 
 A free, private research app for Windows, Mac and Linux. Open your data, make a paper-ready graph, and later write the paper, all in one place and all on your own computer.
 
-> **Status: early development.** There is no version to download yet. The first public preview will have the worksheet and the graphs. [Plan.md](Plan.md) shows what is finished and what comes next.
+> **Status: early development.** The worksheet works: import, edit, sort, filter and calculate. Graphs come next. There is no version to download yet. [Plan.md](Plan.md) shows what is finished and what comes next.
 
 ## What it will do
 
@@ -32,21 +32,23 @@ pnpm install
 pnpm start
 ```
 
-The window only shows that the app and its engine can talk to each other. The real screens start in Phase 3.
+Then open one of the four examples, or import your own CSV, text or Excel file.
 
 ## Run the checks
 
 ```bash
-cd app && pnpm lint && pnpm build
+cd app && pnpm lint && pnpm test && pnpm build
 cd engine && uv run pytest
 ```
 
-GitHub runs the engine tests on Windows, Mac and Linux after every push that changes code or test data. Two more checks are run by hand from `engine/`:
+GitHub runs the engine tests on Windows, Mac and Linux after every push that changes code or test data. For a pull request, it also installs the app on all three systems and uses it with the mouse and the keyboard. These checks can be run by hand:
 
 | Command | What it checks |
 | --- | --- |
-| `INKSCOPE_WORKER=dist/inkscope-worker/inkscope-worker uv run pytest tests/test_worker.py` | The packed engine, after `package.sh` (Git Bash) |
-| `uv run python checks/large_import.py 1000000 200` | Time and memory for 1 million rows and 200 columns (Windows, about 4 GB of free disk space) |
+| `pnpm test:app` in `app/` | The real app: every step from importing a file to saving. Add a folder at the end to get a picture of each screen. |
+| `pnpm test:speed <project folder>` in `app/` | How fast the app answers, best with a project of millions of rows |
+| `INKSCOPE_WORKER=dist/inkscope-worker/inkscope-worker uv run pytest tests/test_worker.py` in `engine/` | The packed engine, after `package.sh` (Git Bash) |
+| `uv run python checks/large_import.py 1000000 200` in `engine/` | Time and memory for 1 million rows and 200 columns (Windows, about 4 GB of free disk space) |
 
 ## Where things are
 

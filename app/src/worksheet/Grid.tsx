@@ -45,9 +45,9 @@ export function Grid({ sheet, store, actions, labels }: GridProps) {
   }, [store, table, shownRows, top, bottom, left, right, focus])
 
   useEffect(() => {
-    // The keyboard works at once, but a field or a sheet tab that is in use keeps the focus.
+    // A menu or form that closes leaves the focus nowhere. Then it comes here, so the user can type at once.
     if (document.activeElement === document.body) box.current?.focus({ preventScroll: true })
-  }, [box])
+  })
 
   /** Scrolls only as far as needed. */
   const reveal = (place: Place) => {
