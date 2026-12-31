@@ -124,7 +124,13 @@ def _parquet_row_count(lf: pl.LazyFrame) -> int:
 
 
 def _write_part(frame: pl.DataFrame, path: Path) -> None:
-    frame.write_parquet(path, row_group_size=ROWS_PER_GROUP)
+    # Level 1 writes twice as fast as the default, and the files are only a little larger.
+    frame.write_parquet(
+        path,
+        compression="zstd",
+        compression_level=1,
+        row_group_size=ROWS_PER_GROUP,
+    )
     sync_file(path)
 
 

@@ -1,9 +1,15 @@
 name: Window test
-# Phase 0: installs the packaged app on each system, then checks that it reaches Python and closes cleanly.
+# Installs the packaged app on each system, then checks that it reaches Python and closes cleanly.
+# It is slow, so it runs only when the packaging or the window changes.
 on:
   workflow_dispatch:
   push:
-    paths: [.github/workflows/window-test.yml]
+    paths:
+      - .github/workflows/window-test.yml
+      - app/electron/**
+      - app/electron-builder.yml
+      - engine/package.sh
+      - engine/start_worker.py
 permissions:
   contents: read
 jobs:

@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+import numpy as np
 import polars as pl
 
 from .problems import Cancelled as StoppedByUser
@@ -252,12 +253,17 @@ def _small_enough(block: bytes, width: int, quoted: bool) -> Iterator[bytes]:
     waiting = [block]
     while waiting:
         part = waiting.pop()
-        if (part.count(b"\n") + 1) * (width + 1) > MAX_CELLS and len(part) > 1:
+        if (_line_breaks(part) + 1) * (width + 1) > MAX_CELLS and len(part) > 1:
             middle = _last_row_end(part, quoted, len(part) // 2) or _last_row_end(part, quoted, len(part) - 1)
             if middle:
                 waiting += [part[middle:], part[:middle]]
                 continue
         yield part
+
+
+def _line_breaks(block: bytes) -> int:
+    """Many times faster than `bytes.count` for something this common."""
+    return int(np.count_nonzero(np.frombuffer(block, dtype=np.uint8) == 10))
 
 
 def _single_spaces(block: bytes) -> bytes:
@@ -277,7 +283,7 @@ def _parse(block: bytes, form: TextFormat, first_row: int, width: int, done: flo
                 frame, has_header=False, separator=separator, quote_char=None,
                 schema={column_id(i): pl.String for i in range(width)},
             ).slice(1)
-            rows = clean.count(b"\n") + (not clean.endswith(b"\n"))
+            rows = _line_breaks(clean) + (not clean.endswith(b"\n"))
             if cells.height == rows:
                 numbers = pl.int_range(first_row, first_row + rows, dtype=pl.Int64, eager=True).alias(FILE_ROW)
                 return Piece(cells.insert_column(0, numbers), pl.DataFrame(schema=PROBLEM_CELLS), done)
