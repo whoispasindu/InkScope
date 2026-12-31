@@ -1,0 +1,50 @@
+import { limitText, resultNumber, resultX } from '../shared/analysisText.ts'
+import type { AnalysisResult, AnalysisSettings, Dataset, Table } from '../shared/engine.ts'
+import { whole } from '../shared/text.ts'
+
+/** “Strain from 0 to 100 %”, “Rows 1 to 20” or “All rows” */
+export function rangeText(settings: AnalysisSettings, dataset: Dataset | undefined): string {
+  if (settings.range === 'rows') return `Rows ${whole(settings.start)} to ${whole(settings.end)}`
+  if (settings.range === 'all') return 'All rows'
+  const kind = dataset?.x_kind ?? 'number'
+  const unit = dataset?.units.x ? ` ${dataset.units.x}` : ''
+  return `${dataset?.x_name || 'X'} from ${limitText(settings.start, kind)} to ${limitText(settings.end, kind)}${unit}`
+}
+
+function excludedText({ excluded }: Dataset): string {
+  if (!excluded.length) return ''
+  const reasons = [...new Set(excluded.map((point) => point.reason))].join('; ')
+  return ` ${excluded.length === 1 ? 'One point was' : `${whole(excluded.length)} points were`} excluded: ${reasons}.`
+}
+
+/** The result of one dataset as a sentence for a paper. Empty without a result. */
+export function sentence(result: AnalysisResult, place: number, settings: AnalysisSettings, table: Table): string {
+  const dataset = result.datasets[place]
+  if (!dataset?.numbers) return ''
+  const show = (value: number) => resultNumber(value, settings.decimals)
+  const twin = !settings.group && result.datasets.some((other) => other !== dataset && other.name === dataset.name)
+  const who = `${table.name}, ${dataset.name}${twin ? ` (column ${dataset.letter})` : ''}`
+  const { units, x_kind } = dataset
+  const unit = (text: string) => (text ? ` ${text}` : '')
+  const x = (value: number) => resultX(value, x_kind, settings.decimals) + unit(units.x)
+  const range = settings.range === 'all' ? '' : ` Range used: ${rangeText(settings, dataset)}.`
+  const end = range + excludedText(dataset)
+  switch (result.kind) {
+    case 'statistics': {
+      const { mean, sd, count } = result.datasets[place].numbers!
+      return `${who}: ${show(mean)}${sd === null ? '' : ` ± ${show(sd)}`}${unit(units.y)} (mean${sd === null ? '' : ' ± SD'}, n = ${whole(count)}).${end}`
+    }
+    case 'line': {
+      const { slope, slope_se, intercept, r2, count } = result.datasets[place].numbers!
+      return `${who}: y = ${show(slope)}·x ${intercept < 0 ? '−' : '+'} ${show(Math.abs(intercept))} (slope ${show(slope)} ± ${show(slope_se)}${unit(units.slope)} SE, R² = ${r2 === null ? 'not defined' : r2.toFixed(4)}, n = ${whole(count)}).${end}`
+    }
+    case 'area': {
+      const { area, x_from, x_to, count } = result.datasets[place].numbers!
+      return `${who}: area under the curve ${show(area)}${unit(units.area)}, from ${show(x_from)} to ${x(x_to)} (trapezoidal rule, n = ${whole(count)}).${excludedText(dataset)}`
+    }
+    case 'highest': {
+      const { y, x: at } = result.datasets[place].numbers!
+      return `${who}: highest value ${show(y)}${unit(units.y)} at ${x(at)}.${end}`
+    }
+  }
+}

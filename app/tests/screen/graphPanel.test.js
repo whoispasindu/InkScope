@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { caption } from '../../src/shared/graph/panel/caption.ts'
-import { dateText, readDate, readNumber } from '../../src/shared/graph/panel/units.ts'
+import { dateFieldText, readDate, readNumber } from '../../src/shared/graph/panel/units.ts'
 
 function baseStyle(overrides = {}) {
   return {
@@ -44,6 +44,8 @@ function baseSettings(overrides = {}) {
     page: { width: 120, height: 84, font: 'Arial', size: 9 },
     notes: [],
     styles: {},
+    excluded: true,
+    fits: [],
     ...overrides,
   }
 }
@@ -77,6 +79,7 @@ function baseCurve(overrides = {}) {
     x: [1, 2, 3, 4, 5],
     y: [2, 4, 6, 8, 10],
     row_id: [],
+    excluded: [],
     error: null,
     n: null,
     ...overrides,
@@ -90,6 +93,7 @@ function baseDrawing(overrides = {}) {
     x_axis: baseAxis(),
     y_axis: baseAxis(),
     right_axis: null,
+    fits: [],
     left_out: 0,
     mixed_units: [],
     errors_from: 'nothing',
@@ -122,27 +126,27 @@ test('readNumber reads decimals, commas, exponents and rejects invalid text', ()
   assert.equal(readNumber('-'), 'wrong')
 })
 
-test('readDate and dateText convert UTC dates to microseconds and back', () => {
+test('readDate and dateFieldText convert UTC dates to microseconds and back', () => {
   assert.equal(readDate(''), null)
   assert.equal(readDate('   '), null)
 
   const dayUs = readDate('2026-01-31')
   assert.equal(dayUs, Date.UTC(2026, 0, 31) * 1000)
-  assert.equal(dateText(dayUs), '2026-01-31')
+  assert.equal(dateFieldText(dayUs), '2026-01-31')
 
   const hmUs = readDate('2026-01-31 14:30')
   assert.equal(hmUs, Date.UTC(2026, 0, 31, 14, 30) * 1000)
-  assert.equal(dateText(hmUs), '2026-01-31 14:30')
+  assert.equal(dateFieldText(hmUs), '2026-01-31 14:30')
 
   const hmsUs = readDate('2026-01-31 14:30:05')
   assert.equal(hmsUs, Date.UTC(2026, 0, 31, 14, 30, 5) * 1000)
-  assert.equal(dateText(hmsUs), '2026-01-31 14:30:05')
+  assert.equal(dateFieldText(hmsUs), '2026-01-31 14:30:05')
 
-  assert.equal(dateText(readDate(' 2026-01-31T08:05 ')), '2026-01-31 08:05')
+  assert.equal(dateFieldText(readDate(' 2026-01-31T08:05 ')), '2026-01-31 08:05')
   assert.equal(readDate('1970-01-01'), 0)
-  assert.equal(dateText(0), '1970-01-01')
-  assert.equal(dateText(readDate('1969-12-31')), '1969-12-31')
-  assert.equal(dateText(readDate('2024-02-29')), '2024-02-29')
+  assert.equal(dateFieldText(0), '1970-01-01')
+  assert.equal(dateFieldText(readDate('1969-12-31')), '1969-12-31')
+  assert.equal(dateFieldText(readDate('2024-02-29')), '2024-02-29')
 
   assert.equal(readDate('2026-02-29'), 'wrong')
   assert.equal(readDate('2026-04-31'), 'wrong')

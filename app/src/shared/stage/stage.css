@@ -15,7 +15,7 @@
 .desk-page.busy { opacity: .72; }
 .desk-page.pointer { cursor: default; }
 .desk-page.pan { cursor: grab; }
-.desk-page.reader, .desk-page.region { cursor: crosshair; }
+.desk-page.reader, .desk-page.region, .desk-page.part { cursor: crosshair; }
 .desk-page.text { cursor: text; }
 .desk-need { position: absolute; inset: 0; display: flex; }
 .desk-need p { margin: auto; padding: 14px 18px; max-width: 330px; text-align: center; line-height: 1.5; background: var(--surface); border-radius: 10px; }

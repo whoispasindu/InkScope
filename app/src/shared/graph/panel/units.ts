@@ -1,3 +1,5 @@
+import { dateText } from '../../cells.ts'
+
 /** The eight quick colors of the plot panel. The first six are the color-blind-safe set in `engine/inkscope/graph_records.py`. */
 export const SWATCHES: readonly (readonly [string, string])[] = [
   ['Blue', '#2166d8'],
@@ -21,22 +23,8 @@ export function readNumber(text: string): number | null | 'wrong' {
   return value === 0 ? 0 : value
 }
 
-const pad2 = (value: number) => String(value).padStart(2, '0')
-const pad4 = (value: number) => (value < 0 ? `-${String(-value).padStart(4, '0')}` : String(value).padStart(4, '0'))
-
-/** Formats microseconds since 1970 UTC as "2026-01-31" or "2026-01-31 14:30". */
-export function dateText(microseconds: number): string {
-  if (!Number.isFinite(microseconds)) return ''
-  const date = new Date(Math.round(microseconds / 1000))
-  if (Number.isNaN(date.getTime())) return ''
-  const day = `${pad4(date.getUTCFullYear())}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`
-  const hour = date.getUTCHours()
-  const minute = date.getUTCMinutes()
-  const second = date.getUTCSeconds()
-  if (hour === 0 && minute === 0 && second === 0) return day
-  if (second === 0) return `${day} ${pad2(hour)}:${pad2(minute)}`
-  return `${day} ${pad2(hour)}:${pad2(minute)}:${pad2(second)}`
-}
+/** A date in a text field, in whole seconds, so that `readDate` can read it again */
+export const dateFieldText = (microseconds: number) => dateText(Math.floor(microseconds / 1e6) * 1e6)
 
 /** Reads "2026-01-31" or "2026-01-31 14:30" (UTC) into microseconds since 1970. Empty gives null. */
 export function readDate(text: string): number | null | 'wrong' {

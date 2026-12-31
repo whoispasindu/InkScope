@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import type { Place } from './sheet.ts'
+import { areaOf, type Place } from './sheet.ts'
 import type { CellActions } from './useCellActions.ts'
 import { HEAD_WIDTH, ROW_HEIGHT, type useRowScroll } from './useRowScroll.ts'
 import type { SheetState } from './useSheetState.ts'
@@ -13,6 +13,8 @@ interface GridMouse {
   headHeight: number
   scroll: ReturnType<typeof useRowScroll>
   startEdit: (place: Place) => void
+  /** The right mouse button, after the cell below the mouse is selected */
+  onMenu: (x: number, y: number) => void
 }
 
 /** Selecting cells, rows and columns with the mouse, and dragging the corner of the selection to fill. */
@@ -105,5 +107,16 @@ export function useGridMouse(grid: GridMouse) {
     if (!place.overHead && !place.overRowHead) now.current.startEdit({ row: place.row, column: place.column })
   }
 
-  return { onMouseDown, onDoubleClick, fillRow }
+  const onContextMenu = (event: ReactMouseEvent) => {
+    event.preventDefault()
+    const { sheet, scroll, onMenu } = now.current
+    const place = placeAt(event.clientX, event.clientY)
+    const { top, bottom, left, right } = areaOf(sheet.selection)
+    const inside = (place.overHead || (place.row >= top && place.row <= bottom)) && (place.overRowHead || (place.column >= left && place.column <= right))
+    scroll.box.current?.focus({ preventScroll: true })
+    if (!inside) selectWith(place.overHead ? 'columns' : place.overRowHead ? 'rows' : 'cells', place, false)
+    onMenu(event.clientX, event.clientY)
+  }
+
+  return { onMouseDown, onDoubleClick, onContextMenu, fillRow }
 }

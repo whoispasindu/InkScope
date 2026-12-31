@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 import { editText } from '../shared/cells.ts'
+import { Icon } from '../shared/Icon.tsx'
 import { many, whole } from '../shared/text.ts'
 import type { CellStore } from '../shared/sheet/cellStore.ts'
 import { areaOf } from '../shared/sheet/sheet.ts'
@@ -49,6 +50,7 @@ export function FormulaBar({ sheet, store }: { sheet: SheetState; store: CellSto
           <span aria-hidden="true">×</span>
         </button>
       )}
+      {table.excluded > 0 && <span className="sheet-excluded" title="Gray values with a line through them. No calculation uses them."><Icon name="cross" size={14} />{whole(table.excluded)} excluded</span>}
       {table.edited > 0 && <span className="sheet-edited">{many(table.edited, 'edited cell')}</span>}
     </div>
   )

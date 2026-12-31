@@ -100,6 +100,8 @@ export interface Table {
   /** Cells of the original file that could not be read */
   rejected: number
   edited: number
+  /** Values that no calculation uses */
+  excluded: number
   /** Another number after every change of its values, names or units */
   version: number
   columns: Column[]
@@ -157,6 +159,10 @@ export interface GraphSettings {
   connect: 'straight' | 'smooth' | 'step'
   grid: boolean
   legend: boolean
+  /** Shows excluded points as open gray symbols with a cross. */
+  excluded: boolean
+  /** The IDs of linear fits. The line of each one is drawn over its curve. */
+  fits: string[]
   /** From 0 to 1 inside the axes. Null chooses the emptiest corner. */
   legend_at: [number, number] | null
   frame: boolean
@@ -191,7 +197,7 @@ export interface PageStyle {
 export type NamedStyle = PageStyle & { name: string }
 
 /** What a panel can change on its page. The graph itself stays as it is. */
-export type PanelChanges = Omit<GraphChanges, 'name' | 'table' | 'x' | 'ys' | 'right' | 'group' | 'same_x' | 'offset' | 'bands' | 'page' | 'notes'>
+export type PanelChanges = Omit<GraphChanges, 'name' | 'table' | 'x' | 'ys' | 'right' | 'group' | 'same_x' | 'offset' | 'bands' | 'page' | 'notes' | 'excluded' | 'fits'>
 
 /** A page with several graphs, as it stands in a paper. Sizes in millimetres. */
 export interface FigureSettings extends PageStyle {
@@ -319,6 +325,27 @@ export interface DrawnCurve {
   error: (number | null)[] | null
   /** How many rows each point stands for, or null if each point is one row */
   n: number[] | null
+  /** Points that no calculation uses */
+  excluded: ExcludedPoint[]
+}
+
+export interface ExcludedPoint {
+  /** The row ID */
+  row: number
+  x: number
+  y: number
+  reason: string
+  /** Where a value of this row is excluded. These are the cells to put back. */
+  columns: string[]
+}
+
+/** The line of a saved linear fit over its curve. `curve` is the key of the curve. */
+export interface FittedLine {
+  analysis: string
+  curve: string
+  x: number[]
+  y: number[]
+  numbers: LineNumbers
 }
 
 export interface DrawnAxis {
@@ -349,6 +376,141 @@ export interface Drawing {
   mixed_units: string[]
   /** Where error bars come from: from repeated rows, from error columns, or there is nothing to show */
   errors_from: 'rows' | 'columns' | 'nothing'
+  fits: FittedLine[]
+}
+
+export type AnalysisKind = 'statistics' | 'line' | 'area' | 'highest'
+
+/** All settings of an analysis. `engine/inkscope/analysis_records.py` explains each part. */
+export interface AnalysisSettings {
+  kind: AnalysisKind
+  table: string
+  ys: string[]
+  /** Empty takes the nearest X column on the left of each Y column. */
+  x: string
+  group: string
+  range: 'all' | 'x' | 'rows'
+  /** Of the range: X, or a row number. Dates are microseconds since 1970. */
+  start: number
+  end: number
+  /** 100 % of X counts as 1. */
+  percent: boolean
+  /** What an area does at a missing point */
+  gap: 'stop' | 'join'
+  /** Only for what the user sees. -1 is automatic. */
+  decimals: number
+}
+
+export interface Analysis extends AnalysisSettings {
+  id: string
+  name: string
+}
+
+export type AnalysisChanges = Partial<Omit<Analysis, 'id' | 'table'>>
+
+/** A long curve comes with fewer points, but with every peak. */
+export interface Points {
+  x: number[]
+  y: number[]
+  /** Row IDs */
+  row: number[]
+}
+
+export interface StatisticsNumbers {
+  count: number
+  mean: number
+  sd: number | null
+  variance: number | null
+  se: number | null
+  ci95: number | null
+  min: number
+  q1: number | null
+  median: number | null
+  q3: number | null
+  max: number
+}
+
+export interface LineNumbers {
+  count: number
+  slope: number
+  slope_se: number
+  slope_ci95: number
+  intercept: number
+  intercept_se: number
+  intercept_ci95: number
+  residual_sd: number
+  /** Null if all Y are the same */
+  r2: number | null
+  adjusted_r2: number | null
+  x_low: number
+  x_high: number
+}
+
+export interface AreaNumbers {
+  count: number
+  area: number
+  x_from: number
+  x_to: number
+  /** X falls from row to row. */
+  falls: boolean
+  /** Missing places that the curve goes across */
+  joined: number
+}
+
+export interface HighestNumbers {
+  count: number
+  y: number
+  x: number
+  row: number
+  /** How many points have this value */
+  same: number
+  /** The points beside it. Null at an end of the curve. */
+  before: number | null
+  after: number | null
+}
+
+interface DatasetParts {
+  /** The ID of the Y column, or `=` and the name of a group */
+  key: string
+  name: string
+  letter: string
+  y: string
+  /** Empty if there is no X column */
+  x: string
+  units: { x: string; y: string; slope: string; area: string }
+  x_name: string
+  x_kind: Kind
+  y_name: string
+  /** Why there are no numbers. Empty if there are. */
+  problem: string
+  /** Rows of the range without a value */
+  missing: number
+  excluded: ExcludedPoint[]
+  /** For statistics, X is the number of the row. */
+  points: Points
+  outside: Points
+}
+
+export type StatisticsDataset = DatasetParts & { numbers: StatisticsNumbers | null; more: null }
+export type LineDataset = DatasetParts & { numbers: LineNumbers | null; more: { residuals: Points } | null }
+export type AreaDataset = DatasetParts & {
+  numbers: AreaNumbers | null
+  /** `steps` holds only the first 400. */
+  more: { steps: { row: number; x_from: number; x_to: number; area: number; total: number }[]; total: Points } | null
+}
+export type HighestDataset = DatasetParts & { numbers: HighestNumbers | null; more: null }
+export type Dataset = StatisticsDataset | LineDataset | AreaDataset | HighestDataset
+
+export type AnalysisResult =
+  | { kind: 'statistics'; datasets: StatisticsDataset[] }
+  | { kind: 'line'; datasets: LineDataset[] }
+  | { kind: 'area'; datasets: AreaDataset[] }
+  | { kind: 'highest'; datasets: HighestDataset[] }
+
+/** `row` is a row ID. */
+export interface CellPlace {
+  row: number
+  column: string
 }
 
 export interface Source {
@@ -365,6 +527,7 @@ export interface Project {
   sources: Source[]
   graphs: Graph[]
   figures: SavedFigure[]
+  analyses: Analysis[]
   can_undo: boolean
   can_redo: boolean
   saved: boolean
@@ -395,6 +558,8 @@ export interface RowBlock {
   cells: Record<string, Cell[]>
   /** Edited cells: the position in this block, the column, and the value before the edit */
   edited: { row: number; column: string; before: Cell }[]
+  /** Cells that no calculation uses: the position in this block, the column, and the reason */
+  excluded: { row: number; column: string; reason: string }[]
 }
 
 export interface Statistics {
@@ -435,6 +600,13 @@ export type ChangedFigure = Changed & {
   /** The ID of the page that changed, or empty */
   figure: string
 }
+
+export type ChangedAnalysis = Changed & {
+  /** The ID of the analysis that changed, or empty */
+  analysis: string
+}
+
+type WentBack = ChangedGraph & ChangedFigure & ChangedAnalysis & { table: string }
 
 export type EngineEvent = { event: 'saved' } | { event: 'not_saved'; message: string } | { event: 'stopped' }
 
@@ -483,8 +655,23 @@ export interface Requests {
   /** `figure` is the ID of a page or of a graph. A width of 0 takes the one it was made with. */
   draw_figure: [{ figure: string; width: number }, DrawnFigure]
   final_figure: [{ figure: string; width: number; marks: FigureMarks; dpi: number; transparent: boolean }, FinalFigure]
-  undo: [object, ChangedGraph & ChangedFigure & { table: string }]
-  redo: [object, ChangedGraph & ChangedFigure & { table: string }]
+  /** A new reason replaces the old one. */
+  exclude_values: [{ table: string; cells: CellPlace[]; reason: string }, Changed]
+  put_back_values: [{ table: string; cells: CellPlace[] }, Changed]
+  /** `without` leaves out more cells, only for this answer. */
+  run_analysis: [{ analysis: AnalysisSettings; without?: CellPlace[] }, AnalysisResult]
+  /** The same settings for another sheet. The notes say what is different there. */
+  move_analysis: [{ analysis: AnalysisSettings; table: string }, { analysis: AnalysisSettings; notes: string[] }]
+  add_analysis: [{ name: string; analysis: AnalysisSettings }, ChangedAnalysis]
+  change_analysis: [{ analysis: string; changes: AnalysisChanges }, ChangedAnalysis]
+  remove_analysis: [{ analysis: string }, ChangedAnalysis]
+  /** Excludes all points of one dataset inside the range. */
+  exclude_points: [{ analysis: AnalysisSettings; key: string; reason: string }, ChangedAnalysis]
+  /** The graphs that have a curve of this fit, and the settings for a new one */
+  graphs_for_line: [{ analysis: string }, { graphs: { id: string; name: string; shown: boolean }[]; new: GraphSettings }]
+  sheet_from_results: [{ analysis: string }, { table: string; project: Project }]
+  undo: [object, WentBack]
+  redo: [object, WentBack]
 }
 
 type Answer<T> = { result: T } | { error: string; cancelled: boolean }
@@ -495,6 +682,7 @@ interface Bridge {
   askEngine(operation: string, values: object, job: number): Asks<unknown>
   cancelJob(job: number): Asks<void>
   copyCells(values: Block): Asks<{ rows: number; columns: number }>
+  copyResults(values: { analysis: string }): Asks<{ rows: number; columns: number }>
   chooseFiles(): Asks<ChosenFile[]>
   dropFiles(files: File[]): Asks<ChosenFile[]>
   recentProjects(): Asks<RecentProject[]>
@@ -519,6 +707,8 @@ interface Bridge {
   saveFigures(values: FigureExport, job: number): Asks<SavedFiles>
   /** Shows the window for a file name, then saves the rows as they are shown. Null if the user cancels. */
   saveSheet(values: { table: string; name: string }, job: number): Asks<{ file: string; rows: number; hidden: number } | null>
+  /** The same for the results of an analysis, with one line for each dataset */
+  saveResults(values: { analysis: string; name: string }): Asks<{ file: string; rows: number } | null>
   showExportFolder(folder: FolderNumber): Asks<void>
   savedStyles(): Asks<NamedStyle[]>
   /** Both answer with the new list. */

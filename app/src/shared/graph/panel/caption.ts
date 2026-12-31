@@ -1,6 +1,7 @@
 import type { Drawing, ErrorKind, GraphSettings } from '../../engine.ts'
 import { many, whole } from '../../text.ts'
-import { curveStyle, isXY } from '../../figure/curves.ts'
+import { resultNumber } from '../../analysisText.ts'
+import { curveName, curveStyle, isXY } from '../../figure/curves.ts'
 
 const ERROR_TEXT: Record<Exclude<ErrorKind, 'none'>, string> = {
   sd: 'the standard deviation',
@@ -31,8 +32,24 @@ function sampleText(range: [number, number] | null): string {
   return low === high ? ` (n = ${whole(low)})` : ` (n = ${whole(low)} to ${whole(high)})`
 }
 
-/** A ready-to-paste caption sentence describing the plotted points and error bars. */
-export function caption(settings: GraphSettings, drawing: Drawing): string {
+/** One sentence for each fitted line, and one for points that are not used. */
+function addedText(settings: GraphSettings, drawing: Drawing): string {
+  const shown = drawing.curves.filter((curve) => curveStyle(settings, curve).show)
+  const lines = drawing.fits.flatMap(({ curve: key, numbers }) => {
+    const curve = shown.find((item) => item.key === key)
+    if (!curve) return []
+    const { slope, intercept, r2, count } = numbers
+    const equation = `y = ${resultNumber(slope)}·x ${intercept < 0 ? '−' : '+'} ${resultNumber(Math.abs(intercept))}`
+    return [`The line${shown.length > 1 ? ` of ${curveName(settings, curve)}` : ''} is a linear fit: ${equation}${r2 === null ? '' : `, R² = ${r2.toFixed(4)}`}, n = ${whole(count)}.`]
+  })
+  if (settings.excluded && shown.some((curve) => curve.excluded.length)) lines.push('Crossed open symbols were excluded from every calculation.')
+  return lines.map((line) => ` ${line}`).join('')
+}
+
+/** A ready-to-paste caption that describes the points, the error bars and the fitted lines. */
+export const caption = (settings: GraphSettings, drawing: Drawing) => dataText(settings, drawing) + addedText(settings, drawing)
+
+function dataText(settings: GraphSettings, drawing: Drawing): string {
   if (settings.kind === 'histogram') {
     const total = drawing.bars
       ? drawing.bars.counts.reduce((sum, count) => sum + count, 0)

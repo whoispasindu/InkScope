@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { useApp } from '../../shared/app.ts'
 import { Fold } from '../../shared/controls.tsx'
+import { useCopyText } from '../../shared/useCopyText.ts'
 import { pageCaption } from '../pageCaption.ts'
 import { usePage } from '../pageContext.ts'
 
 /** Figure caption fold: automatic or user-edited caption with copy and reset. */
 export function CaptionFold() {
-  const { say } = useApp()
+  const copyText = useCopyText()
   const { figure, drawn, changeFigure } = usePage()
   const auto = useMemo(() => (drawn ? pageCaption(drawn) : ''), [drawn])
   const saved = figure.caption ?? auto
@@ -24,18 +24,6 @@ export function CaptionFold() {
     if (next !== figure.caption) changeFigure({ caption: next })
   }
 
-  const copyCaption = () => {
-    const text = draft ?? saved
-    if (!navigator.clipboard) {
-      say('Copying is blocked here. Select the text instead.')
-      return
-    }
-    void navigator.clipboard.writeText(text).then(
-      () => say('Copied.'),
-      () => say('Copying is blocked here. Select the text instead.'),
-    )
-  }
-
   return (
     <Fold title="Figure caption">
       <textarea
@@ -51,7 +39,7 @@ export function CaptionFold() {
         }}
       />
       <div className="page-caption-actions">
-        <button type="button" className="box" onClick={copyCaption}>
+        <button type="button" className="box" onClick={() => copyText(draft ?? saved)}>
           Copy
         </button>
         {figure.caption !== null && (

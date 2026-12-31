@@ -75,9 +75,9 @@ export function looksToSend(saved: Record<string, unknown>, drawing: Drawing | n
 
 /** The settings that change the calculation. All others only change the look, so the drawing can stay. */
 export function calculatedPart(settings: GraphSettings): string {
-  const { kind, table, x, ys, right, group, same_x, offset, bins, bands, errors, x_axis, y_axis, right_axis } = settings
+  const { kind, table, x, ys, right, group, same_x, offset, bins, bands, errors, x_axis, y_axis, right_axis, excluded, fits } = settings
   const hidden = Object.keys(settings.styles).filter((key) => !settings.styles[key].show)
-  return JSON.stringify([kind, table, x, ys, right, group, same_x, offset, bins, bands, errors.show, x_axis, y_axis, right_axis, hidden])
+  return JSON.stringify([kind, table, x, ys, right, group, same_x, offset, bins, bands, errors.show, x_axis, y_axis, right_axis, excluded, fits, hidden])
 }
 
 /** Gives the range of an axis back to the engine. */

@@ -5,7 +5,7 @@ import type { AxisSettings, DrawnAxis, GraphKind, GraphSettings } from '../../en
 import { whole } from '../../text.ts'
 import { NO_RANGE, useGraph } from '../editor.ts'
 import { NumberField } from './NumberField.tsx'
-import { dateText, readDate } from './units.ts'
+import { dateFieldText, readDate } from './units.ts'
 
 const SCALE_OPTIONS: readonly (readonly ['linear' | 'log', string])[] = [
   ['linear', 'Linear'],
@@ -150,14 +150,14 @@ function AxisGroup({ head, axis, drawn, kind, isLeftY, onChange }: AxisGroupProp
             <span>From, to</span>
             <span className="plot-pair">
               <TextField
-                value={axis.low === null ? '' : dateText(axis.low)}
-                placeholder={dateText(drawn.auto.low)}
+                value={axis.low === null ? '' : dateFieldText(axis.low)}
+                placeholder={dateFieldText(drawn.auto.low)}
                 label={`${head} from`}
                 onDone={handleDateDone('low')}
               />
               <TextField
-                value={axis.high === null ? '' : dateText(axis.high)}
-                placeholder={dateText(drawn.auto.high)}
+                value={axis.high === null ? '' : dateFieldText(axis.high)}
+                placeholder={dateFieldText(drawn.auto.high)}
                 label={`${head} to`}
                 onDone={handleDateDone('high')}
               />

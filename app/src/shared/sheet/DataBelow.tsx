@@ -7,13 +7,13 @@ import type { SheetState } from './useSheetState.ts'
 import { many } from '../text.ts'
 import './dataBelow.css'
 
-/** The table behind the graph. A cell selects its point, and an edit changes the graph at once. */
+/** The table behind a graph or a report. A cell selects its point, and an edit changes everything at once. */
 export function DataBelow({ sheet, store, onClose }: { sheet: SheetState; store: CellStore; onClose: () => void }) {
   const { table } = sheet
   const actions = useCellActions(sheet)
   const openSheet = useOpenSheet()
   return (
-    <section className="data-below" aria-label="Data behind this graph">
+    <section className="data-below" aria-label="The data">
       <header>
         <Icon name="table" size={16} color="var(--icon-table)" />
         <strong className="cut">{table.name}</strong>

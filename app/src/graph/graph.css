@@ -1,6 +1,13 @@
 /* The Graph page: what is over the page, and the types of graph. */
 
 .graph-region { position: absolute; box-sizing: border-box; border: 1px solid var(--main); background: #0a6fe61f; pointer-events: none; }
+/* The window beside a chosen part of a curve */
+.graph-part { right: auto; width: 236px; box-sizing: border-box; z-index: 5; max-height: none; }
+.graph-part p { padding: 5px 8px 8px; line-height: 1.45; color: var(--text-quiet); font-variant-numeric: tabular-nums; }
+.graph-part strong { display: block; font-weight: 600; color: var(--text); }
+.graph-part hr { height: 1px; margin: 5px 6px; border: 0; background: var(--line); }
+.graph-part-kind { display: flex; align-items: center; gap: 9px; }
+.graph-part button:hover .icon, .graph-part button:focus-visible .icon { color: inherit !important; }
 .graph-note { position: absolute; z-index: 4; display: flex; gap: 6px; padding: 7px; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 8px 30px var(--shadow-pop); }
 .graph-note input { width: 190px; }
 .graph-reader-place { position: sticky; left: 0; top: 0; z-index: 4; pointer-events: none; }

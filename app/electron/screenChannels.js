@@ -1,7 +1,7 @@
 import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { checkCopy, checkRequest } from './engineRequests.js'
+import { checkCopy, checkRequest, checkResultsCopy } from './engineRequests.js'
 
 const DATA_FILES = [
   { name: 'Data files', extensions: ['csv', 'txt', 'tsv', 'dat', 'asc', 'xlsx', 'xlsm'] },
@@ -34,7 +34,7 @@ export function openScreenChannels({ page, engine, files, projects, exports, set
   }
   const chooseSheetFile = async (event, name) => {
     const chosen = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
-      title: 'Save the sheet as a file',
+      title: 'Save as a file',
       defaultPath: name,
       filters: SHEET_FILES,
       properties: ['showOverwriteConfirmation', 'createDirectory'],
@@ -60,15 +60,17 @@ export function openScreenChannels({ page, engine, files, projects, exports, set
   allow('engine:ask', async (event, operation, values, job) => {
     const checked = checkRequest(operation, values, (id) => files.path(id))
     const answer = await runJob(event, job, (follow) => engine.ask(operation, checked, follow))
-    if (operation === 'import_files') projects.changed(answer.project)
+    if (operation === 'import_files' || operation === 'sheet_from_results') projects.changed(answer.project)
     return answer
   })
   allow('engine:cancel', (_event, job) => jobs.get(job)?.abort())
-  allow('engine:copy', async (_event, values) => {
-    const { text, rows, columns } = await engine.ask('copy_cells', checkCopy(values))
+  const copy = async (operation, values) => {
+    const { text, rows, columns } = await engine.ask(operation, values)
     await clipboard.writeText(text)
     return { rows, columns }
-  })
+  }
+  allow('engine:copy', (_event, values) => copy('copy_cells', checkCopy(values)))
+  allow('engine:copy-results', (_event, values) => copy('copy_results', checkResultsCopy(values)))
 
   allow('edit:paste', (event) => event.sender.paste())
 
@@ -108,6 +110,7 @@ export function openScreenChannels({ page, engine, files, projects, exports, set
   allow('exports:look', (_event, values) => exports.look(values))
   allow('exports:save-figures', (event, values, job) => runJob(event, job, (follow) => exports.saveFigures(values, follow)))
   allow('exports:save-sheet', (event, values, job) => runJob(event, job, (follow) => exports.saveSheet(values, (name) => chooseSheetFile(event, name), follow)))
+  allow('exports:save-results', (event, values) => exports.saveResults(values, (name) => chooseSheetFile(event, name)))
   allow('exports:show-folder', (_event, id) => shell.openPath(exports.folder(id)).then(() => null))
 
   allow('styles:list', () => settings.styles)

@@ -10,7 +10,8 @@ export function drawnPart(project: Project, id: string): string {
   const used = page ? page.panels.map((panel) => panel.graph) : [id]
   const graphs = project.graphs.filter((graph) => used.includes(graph.id))
   const versions = project.tables.filter((table) => graphs.some((graph) => graph.table === table.id)).map((table) => [table.id, table.version])
-  return JSON.stringify([id, settings, graphs, versions])
+  const fits = project.analyses.filter((analysis) => graphs.some((graph) => graph.fits.includes(analysis.id)))
+  return JSON.stringify([id, settings, graphs, versions, fits])
 }
 
 /** A page, or a single graph, as the engine draws it, and where everything stands on the paper. A width of 0 keeps its own. */

@@ -1,7 +1,7 @@
-import { useApp } from '../../app.ts'
 import { Fold, Select } from '../../controls.tsx'
 import type { ErrorKind } from '../../engine.ts'
 import { useGraph } from '../editor.ts'
+import { useCopyText } from '../../useCopyText.ts'
 import { caption } from './caption.ts'
 import { withCurrentOption } from './units.ts'
 import { isXY } from '../../figure/curves.ts'
@@ -35,7 +35,7 @@ const LINE_WIDTH_OPTIONS: readonly (readonly [string, string])[] = [
 
 /** Errors tab of Plot Details: error bar type, style and a ready-to-copy caption sentence. */
 export function ErrorPane() {
-  const { say } = useApp()
+  const copyText = useCopyText()
   const { settings, drawing, change } = useGraph()
 
   if (!drawing) return null
@@ -56,17 +56,6 @@ export function ErrorPane() {
   const capOptions = withCurrentOption(CAP_OPTIONS, settings.errors.cap, (value) => `${value} mm`)
   const widthOptions = withCurrentOption(LINE_WIDTH_OPTIONS, settings.errors.width, (value) => `${value} pt`)
   const captionText = caption(settings, drawing)
-
-  const copyCaption = () => {
-    if (!navigator.clipboard) {
-      say('Copying is blocked here. Select the text instead.')
-      return
-    }
-    void navigator.clipboard.writeText(captionText).then(
-      () => say('Copied.'),
-      () => say('Copying is blocked here. Select the text instead.'),
-    )
-  }
 
   return (
     <>
@@ -122,7 +111,7 @@ export function ErrorPane() {
 
       <Fold title="For your caption">
         <p className="plot-caption">{captionText}</p>
-        <button type="button" className="box" onClick={copyCaption}>
+        <button type="button" className="box" onClick={() => copyText(captionText)}>
           Copy
         </button>
       </Fold>

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useApp } from '../app.ts'
+import { analysisInfo } from '../analysisKinds.ts'
 import type { Project } from '../engine.ts'
 import { kindInfo } from '../graphKinds.ts'
 import { Icon, type IconName } from '../Icon.tsx'
@@ -12,14 +13,16 @@ interface ProjectTreeProps {
   graph?: string
   /** The ID of the open page */
   figure?: string
+  /** The ID of the open analysis */
+  analysis?: string
   onSheet: (id: string) => void
   /** Closes the list if it covers the page. */
   onPick: () => void
 }
 
-/** The sheets, graphs and pages of the project, in folders. */
-export function ProjectTree({ project, sheet, graph, figure, onSheet, onPick }: ProjectTreeProps) {
-  const { showGraph, showFigure, makeGraph, makeFigure } = useApp()
+/** The sheets, graphs, pages and reports of the project, in folders. */
+export function ProjectTree({ project, sheet, graph, figure, analysis, onSheet, onPick }: ProjectTreeProps) {
+  const { showGraph, showFigure, showAnalysis, makeGraph, makeFigure } = useApp()
   const pick = (act: () => void) => () => {
     act()
     onPick()
@@ -44,6 +47,13 @@ export function ProjectTree({ project, sheet, graph, figure, onSheet, onPick }: 
             <Leaf key={item.id} text={item.name} icon="layout" color="var(--icon-purple)" chosen={item.id === figure} onPick={pick(() => showFigure(item.id))} />
           ))}
           <Leaf text="New page" icon="plus" color="var(--text-sidebar)" chosen={false} onPick={pick(() => void makeFigure())} />
+        </Folder>
+      )}
+      {project.analyses.length > 0 && (
+        <Folder name="Analysis" icon="folder" color="var(--icon-folder)">
+          {project.analyses.map((item) => (
+            <Leaf key={item.id} text={item.name} icon={analysisInfo(item.kind).icon} color="var(--icon-purple)" chosen={item.id === analysis} onPick={pick(() => showAnalysis(item.id))} />
+          ))}
         </Folder>
       )}
     </div>

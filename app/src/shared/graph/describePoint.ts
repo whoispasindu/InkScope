@@ -1,7 +1,8 @@
-import { formatDate, formatNumber } from '../cells.ts'
+import { dateText, formatNumber } from '../cells.ts'
 import type { DrawnAxis, Drawing, GraphSettings, Table } from '../engine.ts'
 import { many, whole } from '../text.ts'
 import { curveName } from '../figure/curves.ts'
+import { pointValues, type PointHit } from '../figure/hitTest.ts'
 
 export interface PointText {
   /** The name of the curve, the group, or the rows of a bar */
@@ -12,15 +13,16 @@ export interface PointText {
 
 /** One value of an axis with its unit. Dates are microseconds since 1970. */
 function valueText(value: number, axis: DrawnAxis, unit: string): string {
-  if (axis.kind === 'date') return formatDate(new Date(value / 1000).toISOString().replace('Z', ''))
+  if (axis.kind === 'date') return dateText(value)
   return formatNumber(value) + (unit ? ` ${unit}` : '')
 }
 
 const ERROR_NAMES = { none: '', sd: 'SD', se: 'SE', ci95: '95% CI' }
 
 /** What a point, a column or a bar shows, and where it comes from. */
-export function describePoint(settings: GraphSettings, drawing: Drawing, table: Table, curveIndex: number, point: number): PointText | null {
-  const curve = drawing.curves[curveIndex]
+export function describePoint(settings: GraphSettings, drawing: Drawing, table: Table, hit: PointHit): PointText | null {
+  const { point } = hit
+  const curve = drawing.curves[hit.curve]
   if (!curve) return null
   const unitOf = (id: string) => table.columns.find((column) => column.id === id)?.unit ?? ''
   const name = curveName(settings, curve)
@@ -33,13 +35,20 @@ export function describePoint(settings: GraphSettings, drawing: Drawing, table: 
   const rows: [string, string][] = []
   const yAxis = curve.right && drawing.right_axis ? drawing.right_axis : drawing.y_axis
   if (settings.kind === 'column') rows.push(['Mean', valueText(curve.y[point], yAxis, unit)])
-  else rows.push(['X', valueText(curve.x[point], drawing.x_axis, unitOf(curve.x_column))], ['Y', valueText(curve.y[point] - curve.lifted, yAxis, unit)])
-  const error = curve.error?.[point]
+  else {
+    const place = pointValues(curve, hit)
+    if (!place) return null
+    rows.push(['X', valueText(place.x, drawing.x_axis, unitOf(curve.x_column))], ['Y', valueText(place.y - curve.lifted, yAxis, unit)])
+  }
+  const gone = hit.excluded ? curve.excluded[point] : null
+  if (gone) rows.push(['Excluded', gone.reason])
+  const error = gone ? null : curve.error?.[point]
   if (error !== null && error !== undefined) rows.push(['±', `${valueText(error, yAxis, unit)} (${ERROR_NAMES[settings.errors.show]})`])
-  if (curve.n) rows.push(['From', `the mean of ${many(curve.n[point], 'row')}`])
+  if (curve.n && !gone) rows.push(['From', `the mean of ${many(curve.n[point], 'row')}`])
   else {
     const letter = table.columns.find((column) => column.id === curve.column)?.letter
-    rows.push(['From', `${table.name}, cell ${letter}${curve.row_id[point] > 999 ? ` in row ${whole(curve.row_id[point])}` : curve.row_id[point]}`])
+    const row = gone?.row ?? curve.row_id[point]
+    rows.push(['From', `${table.name}, cell ${letter}${row > 999 ? ` in row ${whole(row)}` : row}`])
   }
   return { name, rows }
 }

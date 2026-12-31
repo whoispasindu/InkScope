@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkCopy, checkFigureFiles, checkFigureNames, checkPageStyle, checkRequest, checkSheetExport, ENGINE_REQUESTS } from '../../electron/engineRequests.js'
+import { checkCopy, checkResultsCopy, checkResultsExport, checkFigureFiles, checkFigureNames, checkPageStyle, checkRequest, checkSheetExport, ENGINE_REQUESTS } from '../../electron/engineRequests.js'
 
 const table = '0123456789ab'
 const file = '01234567-89ab-4def-8123-456789abcdef'
@@ -74,7 +74,7 @@ const style = { color: '#087aff', shape: 'circle', size: 4, width: 1.5, dash: 's
 const graph = {
   kind: 'line', table, x: '', ys: ['c2'], right: [], group: '', same_x: 'each', offset: 60, bins: 0, bands: [['c2', '=Gel B']],
   errors: { show: 'none', band: false, cap: 1.5, width: 0.75 }, x_axis: axis, y_axis: axis, right_axis: axis, connect: 'straight', grid: false, legend: true,
-  legend_at: null, frame: true, small_ticks: true, ticks: 'inside', page: { width: 120, height: 84, font: 'Arial', size: 9 }, notes: [], styles: { c2: style, '=Gel B': style },
+  legend_at: null, frame: true, small_ticks: true, ticks: 'inside', page: { width: 120, height: 84, font: 'Arial', size: 9 }, notes: [], styles: { c2: style, '=Gel B': style }, excluded: true, fits: [],
 }
 
 test('a graph needs every setting, and a change can have only one', () => {
@@ -90,6 +90,48 @@ test('strange graph settings are refused', () => {
     { kind: 'pie' }, { ys: ['../x'] }, { styles: { c2: { color: 'url(x)' } } }, { styles: { evil: style } }, { styles: { c2: { ...style, path: 1 } } }, { page: { width: Infinity } },
     { x_axis: { low: NaN } }, { x_axis: { low: '1' } }, { bands: [['c2']] }, { legend_at: [0, 2] }, { notes: [{ x: 0, y: 0, text: 5 }] }, { folder: 'C:/' }, { styles: [] }, null,
   ]) refuses('change_graph', { graph: table, changes: wrong })
+})
+
+const analysis = { kind: 'line', table, ys: ['c2', 'c4'], x: '', group: '', range: 'x', start: 0, end: 50, percent: false, gap: 'stop', decimals: -1 }
+const place = { row: 4, column: 'c2' }
+
+test('good analysis requests pass and keep their values', () => {
+  const good = {
+    run_analysis: { analysis, without: [place] },
+    move_analysis: { analysis, table },
+    add_analysis: { name: 'Stiffness', analysis },
+    change_analysis: { analysis: table, changes: { name: 'Stiffness', decimals: 2 } },
+    remove_analysis: { analysis: table },
+    exclude_values: { table, cells: [place], reason: 'It slipped' },
+    put_back_values: { table, cells: [place] },
+    exclude_points: { analysis, key: '=Gel B', reason: 'It slipped' },
+    graphs_for_line: { analysis: table },
+    sheet_from_results: { analysis: table },
+  }
+  for (const [name, values] of Object.entries(good)) {
+    assert.deepEqual(check(name, values), values)
+    refuses(name, { ...values, path: 'C:/secret' })
+  }
+  assert.deepEqual(check('run_analysis', { analysis }).analysis, analysis)
+  assert.deepEqual(checkResultsCopy({ analysis: table }), { analysis: table })
+  assert.deepEqual(checkResultsExport({ analysis: table, name: 'Fit' }), { analysis: table, name: 'Fit' })
+})
+
+test('strange analysis requests are refused', () => {
+  for (const wrong of [{ kind: 'eval' }, { table: '../x' }, { ys: ['B'] }, { ys: 'c2' }, { x: 'x' }, { range: 'some' }, { start: NaN }, { end: Infinity }, { percent: 1 }, { gap: '' }, { decimals: 1.5 }, { decimals: -2 }, { more: 1 }]) {
+    refuses('run_analysis', { analysis: { ...analysis, ...wrong } })
+    refuses('change_analysis', { analysis: table, changes: wrong })
+  }
+  const { ys: _ys, ...withoutYs } = analysis
+  refuses('add_analysis', { name: 'Fit', analysis: withoutYs })
+  for (const cells of [[], [{ row: -1, column: 'c2' }], [{ row: 1.5, column: 'c2' }], [{ row: 1 }], [{ ...place, value: 1 }], Array(10_001).fill(place)]) {
+    refuses('exclude_values', { table, cells, reason: 'x' })
+    refuses('put_back_values', { table, cells })
+  }
+  refuses('exclude_values', { table, cells: [place], reason: 'a'.repeat(1001) })
+  refuses('exclude_points', { analysis, key: '../x', reason: 'x' })
+  assert.throws(() => checkResultsCopy({ analysis: 'bad' }), /not allowed/)
+  assert.throws(() => checkResultsExport({ analysis: table, name: 'Fit', path: 'C:/' }), /not allowed/)
 })
 
 const figure = 'fedcba987654'

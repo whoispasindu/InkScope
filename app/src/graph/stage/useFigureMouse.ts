@@ -3,9 +3,9 @@ import { useApp } from '../../shared/app.ts'
 import type { AxisSettings, DrawnAxis, Drawing, GraphSettings } from '../../shared/engine.ts'
 import { useGraph } from '../../shared/graph/editor.ts'
 import type { FigureLayout } from '../../shared/figure/figureLayout.ts'
-import { nearestPoint, partAt, type PointMm } from '../../shared/figure/hitTest.ts'
+import { nearestPoint, partAt, type PointHit, type PointMm } from '../../shared/figure/hitTest.ts'
 import { clamp, round2 } from '../../shared/figure/units.ts'
-import type { Hit, PointChoice } from '../../shared/graph/usePoint.ts'
+import type { PointChoice } from '../../shared/graph/usePoint.ts'
 import type { Stage } from './useStage.ts'
 
 /** How near the mouse must be to a point, in millimetres */
@@ -17,7 +17,7 @@ const SMALLEST_MOVE = 3
 
 type Drag =
   | { kind: 'pan'; left: number; top: number }
-  | { kind: 'region'; from: PointMm }
+  | { kind: 'region' | 'part'; from: PointMm }
   | { kind: 'legend'; dx: number; dy: number; row: number }
   | { kind: 'note'; note: number; dx: number; dy: number }
 
@@ -63,7 +63,7 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
   const drag = useRef<{ what: Drag; x: number; y: number; far: boolean } | null>(null)
   const moved = useRef<Moved | null>(null)
   const [region, setRegion] = useState<Region | null>(null)
-  const [tip, setTip] = useState<Hit | null>(null)
+  const [tip, setTip] = useState<PointHit | null>(null)
   const frame = useRef(0)
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
@@ -89,11 +89,15 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
     const view = scrollBox.current
     event.currentTarget.focus({ preventScroll: true }) // An open text field sends its text now.
     stage.setOpenNote(null)
+    stage.setPart(null)
     const at = place(event)
     if (stage.tool === 'pan') return start(event, { kind: 'pan', left: view?.scrollLeft ?? 0, top: view?.scrollTop ?? 0 })
-    if (stage.tool === 'region') {
+    if (stage.tool === 'region' || stage.tool === 'part') {
       if (drawing.x_axis.kind === 'names') return say('This tool needs number axes. A column graph has names on its X axis.')
-      return start(event, { kind: 'region', from: at })
+      if (stage.tool === 'part' && drawing.bars) return say('This tool needs a curve. A histogram has none.')
+      const hit = stage.tool === 'part' && find(at)
+      if (hit) editor.pickCurve(drawing.curves[hit.curve].key)
+      return start(event, { kind: stage.tool, from: at })
     }
     if (stage.tool === 'text') {
       editor.change({ notes: [...settings.notes, { x: round2(at.x), y: round2(at.y), text: 'New text' }] })
@@ -129,6 +133,7 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
       view.scrollTo(now.left + x - clientX, now.top + y - clientY)
     }
     if (now.kind === 'region') setRegion(between(inPlot(now.from), inPlot(at)))
+    if (now.kind === 'part') setRegion({ ...between(inPlot(now.from), inPlot(at)), top: layout.plot.top, height: layout.plot.height })
     if (now.kind === 'legend' && layout.legend) {
       const { plot, legend } = layout
       const part = (value: number, room: number) => (room > 0 ? round2(clamp(value / room, 0, 1)) : 0)
@@ -152,7 +157,7 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
     frame.current = requestAnimationFrame(() => {
       if (drag.current) return move(at, clientX, clientY)
       const next = stage.tool === 'pointer' || stage.tool === 'reader' ? find(at) : null
-      setTip((before) => (before?.curve === next?.curve && before?.point === next?.point ? before : next))
+      setTip((before) => (before?.curve === next?.curve && before?.point === next?.point && before?.excluded === next?.excluded ? before : next))
     })
   }
 
@@ -168,6 +173,13 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
     say('Showing the area you chose.', { text: 'Fit all data', run: stage.fitData })
   }
 
+  /** The chosen part stays, with a window beside it. */
+  const choosePart = ({ left, width }: Region) => {
+    const { low, high } = limits(drawing.x_axis, layout.valueAtX(left), layout.valueAtX(left + width))
+    stage.choose('pointer')
+    if (low! < high!) stage.setPart({ low: low!, high: high! })
+  }
+
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     if (!drag.current) return
     cancelAnimationFrame(frame.current)
@@ -178,6 +190,9 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
     if (now.kind === 'region') {
       const area = between(inPlot(now.from), inPlot(place(event)))
       if (area.width >= SMALLEST_AREA && area.height >= SMALLEST_AREA) showRegion(area)
+    } else if (now.kind === 'part') {
+      const area = between(inPlot(now.from), inPlot(place(event)))
+      if (area.width >= SMALLEST_AREA) choosePart(area)
     } else if (far && moved.current) {
       const { from: _, ...changes } = moved.current
       editor.change(changes)

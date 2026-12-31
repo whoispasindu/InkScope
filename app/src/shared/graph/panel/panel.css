@@ -37,6 +37,9 @@
 .plot-axes-help strong { font-weight: 600; color: var(--text); }
 .plot-caption { margin: 0 0 9px; line-height: 1.5; }
 
+.plot-fit { grid-template-columns: minmax(0, 1fr) auto auto; }
+.plot-fit .box { height: 27px; font-size: 13px; }
+
 /* Object Manager */
 .plot-obj-row { display: flex; position: relative; }
 .plot-obj-curve { padding-left: 13px; padding-right: 32px; gap: 8px; }

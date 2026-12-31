@@ -12,12 +12,16 @@ interface Block {
   rowIds: number[]
   /** Values before an edit, by “row in this block:column” */
   before: Map<string, Cell>
+  /** Why a value is not used, in the same way */
+  excluded: Map<string, string>
 }
 
 export interface ShownCell {
   value: Cell
   edited: boolean
   before: Cell
+  /** Why the value is not used. Empty if it is. */
+  excluded: string
 }
 
 /**
@@ -74,7 +78,7 @@ export class CellStore {
     const at = row % BLOCK_ROWS
     if (!block || !id || !(id in block.cells) || at >= block.rowIds.length) return undefined
     const key = `${at}:${id}`
-    return { value: block.cells[id][at], edited: block.before.has(key), before: block.before.get(key) ?? null }
+    return { value: block.cells[id][at], edited: block.before.has(key), before: block.before.get(key) ?? null, excluded: block.excluded.get(key) ?? '' }
   }
 
   /** The number of the row in the table, which stays the same after sorting. */
@@ -125,6 +129,7 @@ export class CellStore {
       cells: answer.cells,
       rowIds: answer.row_id,
       before: new Map(answer.edited.map((item) => [`${item.row}:${item.column}`, item.before])),
+      excluded: new Map(answer.excluded.map((item) => [`${item.row}:${item.column}`, item.reason])),
     }
   }
 

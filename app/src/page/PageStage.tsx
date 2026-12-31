@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useApp } from '../shared/app.ts'
 import type { DrawnFigure } from '../shared/engine.ts'
-import { nearestPoint, pointPlace, type PointMm } from '../shared/figure/hitTest.ts'
+import { nearestPoint, pointPlace, type PointHit, type PointMm } from '../shared/figure/hitTest.ts'
 import { MarkTexts } from '../shared/figure/MarkTexts.tsx'
 import type { PageLayout } from '../shared/figure/pageLayout.ts'
 import { fontFamily, round2 } from '../shared/figure/units.ts'
 import { describePoint } from '../shared/graph/describePoint.ts'
-import type { Hit, PointChoice } from '../shared/graph/usePoint.ts'
+import type { PointChoice } from '../shared/graph/usePoint.ts'
 import { kindInfo } from '../shared/graphKinds.ts'
 import { PointTip } from '../shared/graph/PointTip.tsx'
 import { Icon } from '../shared/Icon.tsx'
@@ -70,7 +70,7 @@ function PageCanvas({ drawn, layout, desk, point }: PageCanvasProps) {
   const frame = useRef(0)
   const [draggingPanel, setDraggingPanel] = useState(false)
   const [dropTarget, setDropTarget] = useState<number | null>(null)
-  const [hover, setHover] = useState<{ place: number; hit: Hit } | null>(null)
+  const [hover, setHover] = useState<{ place: number; hit: PointHit } | null>(null)
 
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
@@ -85,7 +85,7 @@ function PageCanvas({ drawn, layout, desk, point }: PageCanvasProps) {
   const panelAt = (at: PointMm): number =>
     drawn.panels.findIndex((panel) => at.x >= panel.x && at.x <= panel.x + panel.width && at.y >= panel.y && at.y <= panel.y + panel.height)
 
-  const hitAt = (at: PointMm): { place: number; hit: Hit } | null => {
+  const hitAt = (at: PointMm): { place: number; hit: PointHit } | null => {
     const index = panelAt(at)
     if (index < 0) return null
     const panel = drawn.panels[index]
@@ -228,7 +228,7 @@ function PageCanvas({ drawn, layout, desk, point }: PageCanvasProps) {
   const tipTable = tipPanel?.settings ? project.tables.find((table) => table.id === tipPanel.settings!.table) : null
   const tipText =
     activeTip && tipPanel?.settings && tipPanel.drawing && tipTable
-      ? describePoint(tipPanel.settings, tipPanel.drawing, tipTable, activeTip.hit.curve, activeTip.hit.point)
+      ? describePoint(tipPanel.settings, tipPanel.drawing, tipTable, activeTip.hit)
       : null
 
   const pickedPanel = drawn.panels[place] ?? null
