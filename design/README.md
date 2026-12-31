@@ -11,6 +11,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | New graph | Same artifact, the frame called New graph | Approved, 31 December 2026 |
 | Page with several graphs | Same artifact, the frame called Page | Approved, 31 December 2026 |
 | Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
+| Analysis | Same artifact, the frame called Analysis. The Graph frame has a new tool that selects a part of a curve. | Waiting for approval |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
