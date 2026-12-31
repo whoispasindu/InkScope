@@ -71,7 +71,7 @@ class Worker:
             answer = {"id": request_id, "error": str(problem)}
         except OSError as error:
             answer = {"id": request_id, "error": _system_message(error)}
-        except Exception as error:  # A mistake in our own code. The worker keeps running, so nothing else is lost.
+        except BaseException as error:  # A mistake in our own code. The worker keeps running, so nothing else is lost.
             print(f"{type(error).__name__}: {error}", file=sys.stderr, flush=True)
             answer = {"id": request_id, "error": "Something went wrong in InkScope. Your data is safe. Please try again."}
         with self._guard:

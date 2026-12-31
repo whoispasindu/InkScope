@@ -7,14 +7,12 @@ import polars as pl
 
 from .problems import Problem
 from .source_rows import FILE_ROW, Piece
+from .table_store import REJECTED_TYPES, ROW_ID
 
 if TYPE_CHECKING:
     from .columns import ColumnPlan
 
-ROW_ID = "row_id"
-KINDS = {"number": pl.Float64, "text": pl.String, "date": pl.Datetime("us")}
 DEFAULT_MISSING = ("NA", "NaN")
-REJECTED = {ROW_ID: pl.Int64, "column": pl.String, FILE_ROW: pl.Int64, "text": pl.String, "reason": pl.String}
 
 NOT_A_NUMBER = "Not a number"
 NOT_A_DATE = "Not a date"
@@ -30,7 +28,7 @@ TIMES = ("", " %H:%M", " %H:%M:%S", " %H:%M:%S%.f")
 @dataclass(frozen=True)
 class Converted:
     table: pl.DataFrame  # ROW_ID and the used columns
-    rejected: pl.DataFrame  # REJECTED
+    rejected: pl.DataFrame  # REJECTED_TYPES
     empty_rows: int
     missing: dict[str, int]
     changed: dict[str, int]  # Numbers that lost leading zeros or digits
@@ -125,12 +123,12 @@ def _second_try(table: pl.DataFrame, known: pl.DataFrame, plan: "ColumnPlan", fa
         reasons = [TOO_LARGE if is_number(text, decimal) else NOT_A_NUMBER for text in wrong["text"]]
     else:
         reasons = [NOT_A_DATE] * wrong.height
-    return table, wrong.with_columns(pl.lit(plan.id).alias("column"), pl.Series("reason", reasons, dtype=pl.String)).select(*REJECTED)
+    return table, wrong.with_columns(pl.lit(plan.id).alias("column"), pl.Series("reason", reasons, dtype=pl.String)).select(*REJECTED_TYPES)
 
 
 def _problems(piece: Piece, rows: pl.DataFrame) -> pl.DataFrame:
     """Cells that the file reader could not use, now with their row ID."""
-    return piece.problems.join(rows.select(FILE_ROW, ROW_ID), on=FILE_ROW, how="inner", maintain_order="left").select(*REJECTED).cast(REJECTED)
+    return piece.problems.join(rows.select(FILE_ROW, ROW_ID), on=FILE_ROW, how="inner", maintain_order="left").select(*REJECTED_TYPES).cast(REJECTED_TYPES)
 
 
 def _count(known: pl.DataFrame, plans: list["ColumnPlan"], test) -> dict[str, int]:

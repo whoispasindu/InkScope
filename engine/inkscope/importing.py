@@ -7,14 +7,14 @@ from pathlib import Path
 from typing import Any
 
 from . import excel_file, text_file
-from .cells import KINDS, convert
+from .cells import convert
 from .columns import ROLES, ColumnPlan, Layout, detect_layout, plan_columns
 from .problems import Problem
 from .project import Project, add_to_state, move_into_place
 from .records import ColumnRecord, ProjectState, TableRecord, new_id
 from .source_rows import MAX_COLUMNS, SAMPLE_ROWS, Cancelled, Piece, make_piece
 from .sources import keep_original
-from .table_store import StoredColumn, TableWriter
+from .table_store import POLARS_TYPES, StoredColumn, TableWriter
 
 EXCEL_ENDINGS = (".xlsx", ".xlsm")
 PROGRESS_SECONDS = 0.1
@@ -75,7 +75,7 @@ class Prepared:
     sample: list[list[str]]
 
     def settings(self) -> dict[str, Any]:
-        return self.source.settings() | asdict(self.layout)
+        return self.source.settings() | asdict(self.layout) | {"missing": list(self.layout.missing)}
 
 
 def is_excel(path: Path) -> bool:
@@ -104,7 +104,7 @@ def prepare(path: Path, choices: dict[str, Any]) -> Prepared:
             raise Problem("A chosen column is not in this file any more.")
         plans[int(position)] = _with(plans[int(position)], _dict(chosen), ("name", "unit", "kind", "role", "use", "date_order"))
     for plan in plans:
-        if plan.kind not in KINDS or plan.role not in ROLES:
+        if plan.kind not in POLARS_TYPES or plan.role not in ROLES:
             raise Problem("A column has an unknown type or role.")
     return Prepared(source, layout, plans, rows)
 
