@@ -71,6 +71,20 @@ The original design has no such screens, so these follow the approved style.
 
 The Import page really reads lines from the files in `fixtures/real/`. Only the progress is acted out. The 1.86 GB file is the one from our speed test.
 
+## Small decisions made while building Phase 3
+
+| Screen | Decision |
+| --- | --- |
+| **All** | Tabs, menus and buttons for Graph, Analysis, Manuscript, Library and Export stay hidden until they work |
+| **All** | Dark mode, light mode, or the same as the computer, with the button at the end of the title bar |
+| **Import** | A new project takes the name of the first file. The user can change it before the import. |
+| **Worksheet** | Decimals are automatic: at most 7 digits in a cell. The line above the table shows every digit. |
+| **Worksheet** | A column holds numbers, text or dates. Text columns sort from A to Z and can be filtered with "contains". Empty columns can be added. |
+| **Worksheet** | A filter that matches no row is not applied, and the app says so |
+| **Worksheet** | Sorting and filtering change only what is shown. Row numbers stay with their rows. |
+| **Worksheet** | A sheet is renamed on its tab, with a double-click or F2. Quick look does not mark the active cell. |
+| **Worksheet** | Search finds sheets, columns and commands |
+
 ## New graph, Page and Export: new screens
 
 The first version was too plain. The second has the detail of the original graph page.

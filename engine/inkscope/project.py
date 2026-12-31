@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from .edits import TableEdits, read_edits
 from .folder_lock import FolderLock
 from .problems import Problem
 from .records import ID, ProjectState, TableRecord, new_id, safe_name, text, whole
@@ -19,8 +20,9 @@ from .table_store import StoredColumn, StoredTable, check_table
 
 FORMAT = 1
 KEPT_VERSIONS = 30  # Automatic versions. Versions with a name are always kept.
+KEPT_NEWEST = 10  # After these, only the last version of each day is kept.
 MANIFEST, LOCK = "project.json", "project.lock"
-FOLDERS = ("data", "data/tables", "data/originals", "data/incoming", "graphs", "analysis", "history", "paper")
+FOLDERS = ("data", "data/tables", "data/edits", "data/originals", "data/incoming", "graphs", "analysis", "history", "paper")
 VERSION_FILE = re.compile(r"(\d{6,9})\.json")
 
 
@@ -40,6 +42,7 @@ class Project:
     def __init__(self, folder: Path, lock: FolderLock, version: Version) -> None:
         self.folder, self._lock, self._version = folder, lock, version
         self.id, self.name = version.project_id, version.project_name
+        self._read: dict[int, Version] = {}  # Versions never change, so each is read only once.
 
     @property
     def state(self) -> ProjectState:
@@ -98,6 +101,12 @@ class Project:
     def table_folder(self, table: TableRecord) -> Path:
         return self.folder / "data" / "tables" / table.id
 
+    def edits_file(self, edits_id: str) -> Path:
+        return _edits_file(self.folder, edits_id)
+
+    def table_edits(self, table: TableRecord) -> TableEdits:
+        return _table_edits(self.folder, table)
+
     @property
     def originals(self) -> Path:
         return self.folder / "data" / "originals"
@@ -111,12 +120,13 @@ class Project:
     def save(self, state: ProjectState, name: str = "") -> int:
         """Saves a new version and returns its number. Older versions stay as they are."""
         number = max(_numbers(self.folder), default=0) + 1
-        saved = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+        saved = _now()
         version = Version(number, saved, name.strip(), self.id, self.name, state)
         write_json(_version_path(self.folder, number), {
             "format": FORMAT, "number": number, "saved": saved, "name": version.name,
             "project_id": self.id, "project_name": self.name, "state": state.to_json(),
         })
+        self._read[number] = version
         before, self._version = self._version, version
         try:
             self._write_manifest()
@@ -131,7 +141,9 @@ class Project:
         found = []
         for number in sorted(_numbers(self.folder), reverse=True):
             try:
-                found.append(_read_version(self.folder, number))
+                if number not in self._read:
+                    self._read[number] = _read_version(self.folder, number)
+                found.append(self._read[number])
             except Problem:
                 continue
         return found
@@ -146,9 +158,21 @@ class Project:
         write_json(self.folder / MANIFEST, {"app": "InkScope", "format": FORMAT, "id": self.id, "name": self.name, "current": self.number})
 
     def _forget_old_versions(self) -> None:
-        automatic = [version for version in self.versions() if not version.name and version.number != self.number]
-        for version in automatic[KEPT_VERSIONS - 1 :]:
+        versions = self.versions()
+        automatic = [version for version in versions if not version.name and version.number != self.number]
+        kept, days = automatic[: KEPT_NEWEST - 1], set()
+        for version in automatic[KEPT_NEWEST - 1 :]:
+            if len(kept) < KEPT_VERSIONS - 1 and version.saved[:10] not in days:
+                days.add(version.saved[:10])
+                kept.append(version)
+        numbers = {version.number for version in kept}
+        old = [version for version in automatic if version.number not in numbers]
+        still_used = {table.edits for version in versions if version not in old for table in version.state.tables}
+        for version in old:
             _remove(_version_path(self.folder, version.number))
+            self._read.pop(version.number, None)
+            for edits_id in {table.edits for table in version.state.tables} - still_used - {""}:
+                _remove(self.edits_file(edits_id))
 
     def _remove_leftovers(self) -> None:
         """Removes unfinished imports, and data that no version uses. If a version cannot be read, its data stays."""
@@ -164,10 +188,14 @@ class Project:
             for path in parent.iterdir():
                 if ID.fullmatch(path.name) and path.name not in used:
                     _remove(path)
+        used_edits = {f"{table.edits}.parquet" for version in versions for table in version.state.tables}
+        for path in (self.folder / "data" / "edits").iterdir():
+            if ID.fullmatch(path.stem) and path.name not in used_edits:
+                _remove(path)
 
 
 def stored_table(table: TableRecord) -> StoredTable:
-    return StoredTable(tuple(StoredColumn(column.id, column.kind) for column in table.columns), table.part_rows, table.rejected)
+    return StoredTable(tuple(StoredColumn(column.id, column.kind) for column in table.columns if column.stored), table.part_rows, table.rejected)
 
 
 def with_table_name(state: ProjectState, name: str) -> str:
@@ -184,6 +212,10 @@ def add_to_state(state: ProjectState, other: ProjectState) -> ProjectState:
     return replace(state, sources=(*state.sources, *other.sources))
 
 
+def _now() -> str:
+    return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+
+
 def _is_link(path: Path) -> bool:
     return path.is_symlink() or path.is_junction()
 
@@ -191,7 +223,7 @@ def _is_link(path: Path) -> bool:
 def _refuse_links(folder: Path) -> None:
     """A folder or file that is a link could make InkScope read or remove something outside the project."""
     places = [folder / part for part in FOLDERS] + [folder / MANIFEST, folder / LOCK]
-    for part in ("data/tables", "data/originals", "history"):
+    for part in ("data/tables", "data/edits", "data/originals", "history"):
         if (folder / part).is_dir() and not _is_link(folder / part) and not _is_link((folder / part).parent):
             for path in (folder / part).iterdir():
                 places.append(path)
@@ -242,6 +274,16 @@ def _read_version(folder: Path, number: int) -> Version:
 def _check_tables(folder: Path, state: ProjectState) -> None:
     for table in state.tables:
         check_table(folder / "data" / "tables" / table.id, stored_table(table))
+        _table_edits(folder, table)
+
+
+def _edits_file(folder: Path, edits_id: str) -> Path:
+    return folder / "data" / "edits" / f"{edits_id}.parquet"
+
+
+def _table_edits(folder: Path, table: TableRecord) -> TableEdits:
+    kinds = {column.id: column.kind for column in table.columns if not column.formula}
+    return read_edits(_edits_file(folder, table.edits), kinds, table.rows) if table.edits else TableEdits()
 
 
 def _current(folder: Path) -> Version:

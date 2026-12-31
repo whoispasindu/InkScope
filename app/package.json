@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test tests/electron/*.test.js tests/screen/*.test.js",
+    "test:app": "pnpm build && electron tests/real-app/test.js",
+    "test:speed": "pnpm build && electron tests/real-app/speed.js",
     "start": "pnpm build && electron .",
     "package": "pnpm build && electron-builder"
   },

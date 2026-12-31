@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+import polars.selectors as cs
 
 from .problems import Problem
 from .safe_files import sync_file
@@ -23,6 +24,7 @@ POLARS_TYPES: dict[str, Any] = {
 _OVERVIEW_KINDS = ("number", "date")
 _OVERVIEW_FILE = "overview.parquet"
 _COMPACT_AFTER = 256
+_DAMAGED_PART = "A part of this table is damaged and cannot be read."
 
 REJECTED_TYPES: dict[str, Any] = {
     ROW_ID: pl.Int64,
@@ -114,9 +116,7 @@ def _collect(lf: pl.LazyFrame) -> pl.DataFrame:
     try:
         return lf.collect()
     except _PARQUET_ERRORS as error:
-        raise Problem(
-            "A part of this table is damaged and cannot be read."
-        ) from error
+        raise Problem(_DAMAGED_PART) from error
 
 
 def _parquet_row_count(lf: pl.LazyFrame) -> int:
@@ -151,26 +151,6 @@ def _validate_schema(frame: pl.DataFrame, expected: dict[str, Any]) -> None:
 def _validate_slice(start: int, count: int) -> None:
     if start < 0 or count < 0:
         raise ValueError("start and count must be non-negative.")
-
-
-def _resolve_columns(
-    table: StoredTable, columns: Sequence[str] | None
-) -> list[str]:
-    if columns is None:
-        return [ROW_ID, *(col.id for col in table.columns)]
-    known = {col.id for col in table.columns}
-    selected = [ROW_ID]
-    seen = {ROW_ID}
-    for name in columns:
-        if name == ROW_ID:
-            continue
-        if name not in known:
-            raise ValueError(f"Unknown column id: {name!r}.")
-        if name in seen:
-            raise ValueError(f"Duplicate column id: {name!r}.")
-        seen.add(name)
-        selected.append(name)
-    return selected
 
 
 def _check_parquet_schema(
@@ -322,47 +302,25 @@ class TableWriter:
         )
 
 
-def read_rows(
-    folder: Path,
-    table: StoredTable,
-    start: int,
-    count: int,
-    columns: Sequence[str] | None = None,
-) -> pl.DataFrame:
-    """Read a slice of rows by position, opening only the needed parts."""
-    _validate_slice(start, count)
-    selected = _resolve_columns(table, columns)
-    full_schema = _table_schema(table.columns)
-    empty_schema = {name: full_schema[name] for name in selected}
-    if count == 0 or start >= table.rows:
-        return pl.DataFrame(schema=empty_schema)
+def scan_part(folder: Path, index: int) -> pl.LazyFrame:
+    """One part of a table. The first part is 1."""
+    return _scan_parquet(_part_path(folder, index))
 
-    folder_path = Path(folder)
-    end = start + count
-    chunks: list[pl.DataFrame] = []
-    offset = 0
-    for index, part_len in enumerate(table.part_rows, start=1):
-        part_end = offset + part_len
-        if part_end <= start:
-            offset = part_end
-            continue
-        if offset >= end:
-            break
-        local_start = max(0, start - offset)
-        local_end = min(part_len, end - offset)
-        chunk = _collect(
-            _scan_parquet(_part_path(folder_path, index))
-            .select(selected)
-            .slice(local_start, local_end - local_start)
-        )
-        chunks.append(chunk)
-        offset = part_end
 
-    if not chunks:
-        return pl.DataFrame(schema=empty_schema)
-    if len(chunks) == 1:
-        return chunks[0]
-    return pl.concat(chunks, how="vertical")
+def collect_all(frames: list[pl.LazyFrame]) -> list[pl.DataFrame]:
+    """Works out several parts at the same time, in the same order."""
+    if len(frames) == 1:
+        return [_collect(frames[0])]
+    try:
+        return pl.collect_all(frames)
+    except _PARQUET_ERRORS as error:
+        raise Problem(_DAMAGED_PART) from error
+
+
+def read_parquet(path: Path, types: dict[str, Any]) -> pl.DataFrame:
+    """Reads a whole small file after checking its columns."""
+    _inspect_parquet(path, types)
+    return _collect(_scan_parquet(path))
 
 
 def scan_table(folder: Path, table: StoredTable) -> pl.LazyFrame:
@@ -457,3 +415,10 @@ def check_table(folder: Path, table: StoredTable) -> None:
             f"The rejected rows files have {total_rejected} rows "
             f"instead of {table.rejected}."
         )
+
+
+def json_columns(frame: pl.DataFrame) -> dict[str, list[Any]]:
+    """Dates become text such as 2026-12-31T10:00:00, because JSON has no dates."""
+    return frame.with_columns(cs.temporal().dt.to_string("iso:strict")).to_dict(
+        as_series=False
+    )

@@ -4,6 +4,7 @@ import uuid
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any
 
+from .formulas import read_formula
 from .problems import Problem
 
 DAMAGED = "This project is damaged: "
@@ -13,6 +14,8 @@ COLUMN_ID = re.compile(r"c[1-9]\d{0,5}")
 BAD_IN_NAMES = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 RESERVED = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", re.IGNORECASE)
 MAX_TEXT = 100_000
+MAX_ADDED_ROWS = 5_000_000  # Rows that were typed or pasted below the imported ones
+MOST_DECIMALS = 10
 
 
 def new_id() -> str:
@@ -39,6 +42,9 @@ class ColumnRecord:
     unit: str = ""
     role: str = "Y"
     comment: str = ""
+    decimals: int = -1  # -1 shows as many as needed
+    formula: str = ""  # With column IDs, see formulas.py
+    stored: bool = True  # False for a column that was added in the worksheet
 
 
 @dataclass(frozen=True)
@@ -54,6 +60,15 @@ class TableRecord:
     changed: dict[str, int] = field(default_factory=dict)
     left_out: dict[str, int] = field(default_factory=dict)
     imported_with: dict[str, Any] = field(default_factory=dict)
+    edits: str = ""  # The ID of a file in data/edits with the changed cells
+
+    @property
+    def rows(self) -> int:
+        return self.next_row_id - 1
+
+    @property
+    def imported_rows(self) -> int:
+        return sum(self.part_rows)
 
 
 @dataclass(frozen=True)
@@ -141,12 +156,28 @@ def _table(value: Any) -> TableRecord:
         column = _object(item, "a column")
         _known(ColumnRecord, column)
         _check(column["kind"] in ("number", "text", "date"), "a column has an unknown type")
-        columns.append(ColumnRecord(text(column, "id", COLUMN_ID), column["kind"], *(text(column, key) for key in ("name", "unit", "role", "comment"))))
+        columns.append(_column(column, columns))
     _check(len({column.id for column in columns}) == len(columns), "two columns have the same ID")
     part_rows = tuple(whole({"rows": rows}, "rows") for rows in _list(data, "part_rows"))
-    _check(whole(data, "next_row_id") > sum(part_rows), "its row IDs cannot be right")
+    _check(0 < whole(data, "next_row_id") - sum(part_rows) <= MAX_ADDED_ROWS + 1, "its row IDs cannot be right")
+    edits = text(data, "edits")
+    _check(not edits or ID.fullmatch(edits) is not None, "“edits” cannot be read")
     return TableRecord(
         text(data, "id", ID), text(data, "name"), text(data, "source", ID), tuple(columns), part_rows,
         whole(data, "rejected"), data["next_row_id"], whole(data, "empty_rows"), _counts(data, "changed"), _counts(data, "left_out"),
-        _object(data["imported_with"], "the import settings"),
+        _object(data["imported_with"], "the import settings"), edits,
     )
+
+
+def _column(data: dict[str, Any], left: list[ColumnRecord]) -> ColumnRecord:
+    """`left` are the columns before this one, because a formula can use only those."""
+    column = ColumnRecord(
+        text(data, "id", COLUMN_ID), data["kind"], *(text(data, key) for key in ("name", "unit", "role", "comment")),
+        data["decimals"], text(data, "formula"), data["stored"],
+    )
+    _check(type(column.decimals) is int and -1 <= column.decimals <= MOST_DECIMALS, "“decimals” cannot be read")
+    _check(type(column.stored) is bool, "“stored” cannot be read")
+    if column.formula:
+        _check(not column.stored and column.kind == "number", "a calculated column cannot be right")
+        read_formula(column.formula, left, stored=True)
+    return column

@@ -24,6 +24,7 @@ InkScope is a free, open-source, private research app for Windows, Mac and Linux
 | `app/electron/` | Windows, menus, files, starting the Python engine |
 | `app/src/` | The screens (React and TypeScript), one folder for each screen |
 | `app/src/shared/` | Parts and helpers used by two or more screens |
+| `app/tests/` | Tests of the app. `real-app/` uses the real window with mouse and keyboard. |
 | `engine/` | Python: reading files, calculations, final figures |
 | `fixtures/` | Test data |
 | `design/` | Design decisions |
@@ -67,9 +68,11 @@ Never use `--dangerously-skip-permissions`. Gemini sends what it reads to Google
 ## Checks before every commit
 
 ```bash
-cd app && pnpm lint && pnpm build
+cd app && pnpm lint && pnpm test && pnpm build
 cd engine && uv run pytest
 ```
+
+After a change to a screen, also run `pnpm test:app` in `app/`. It uses the engine from `bash engine/package.sh`.
 
 ## Security
 

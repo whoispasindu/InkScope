@@ -1,45 +1,98 @@
-import { app, BrowserWindow, ipcMain, session } from 'electron'
+import { app, BrowserWindow, Menu, nativeTheme, session } from 'electron'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { AppSettings } from './appSettings.js'
+import { ChosenFiles } from './chosenFiles.js'
 import { startEngine } from './engine.js'
+import { Projects } from './projects.js'
+import { openScreenChannels } from './screenChannels.js'
 
 const started = Date.now()
 const here = import.meta.dirname
 const page = path.join(here, '../dist/index.html')
 const exe = process.platform === 'win32' ? '.exe' : ''
 const engineFolder = app.isPackaged ? process.resourcesPath : path.join(here, '../../engine/dist')
+const examplesFolder = app.isPackaged ? path.join(process.resourcesPath, 'examples') : path.join(here, '../../fixtures/real')
 // Opens the app, reports one real answer from Python as JSON, then closes. Used by automatic tests.
 const smokeTest = process.argv.includes('--smoke-test')
+// The end of the title bar, behind the window buttons. The same colors are in `src/shared/theme.css`.
+const TITLE_BAR = {
+  light: { color: '#dfe3ff', symbolColor: '#1b1f27', height: 35 },
+  dark: { color: '#232439', symbolColor: '#e8eaee', height: 35 },
+}
 
 let engine
+const theme = () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
 
 function createWindow() {
   const window = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: 1440,
+    height: 900,
     minWidth: 680,
-    minHeight: 480,
+    minHeight: 520,
+    show: false,
+    title: 'InkScope',
+    backgroundColor: theme() === 'dark' ? '#16181c' : '#f9f9fb',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    titleBarOverlay: process.platform === 'darwin' ? undefined : TITLE_BAR[theme()],
     webPreferences: {
       preload: path.join(here, 'preload.cjs'),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false,
     },
   })
   // The window only ever shows our own page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+  window.once('ready-to-show', () => window.show())
   window.loadFile(page)
   return window
 }
 
-app.whenReady().then(() => {
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, allow) => allow(false))
-  engine = startEngine(path.join(engineFolder, 'inkscope-worker', `inkscope-worker${exe}`))
+function showTheme() {
+  if (process.platform === 'darwin') return
+  for (const window of BrowserWindow.getAllWindows()) window.setTitleBarOverlay(TITLE_BAR[theme()])
+}
 
-  ipcMain.handle('engine:ping', (event) => {
-    if (event.senderFrame?.url !== pathToFileURL(page).href) throw new Error('Unknown page.')
-    return engine.ask('ping')
+/** The menu is part of the page. Only a Mac needs a real one, for its own shortcuts. */
+function setSystemMenu() {
+  const isMac = process.platform === 'darwin'
+  Menu.setApplicationMenu(isMac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null)
+}
+
+// Two copies of the app would both write the list of recent projects.
+if (!smokeTest && !app.requestSingleInstanceLock()) app.quit()
+else app.whenReady().then(start)
+
+app.on('second-instance', () => {
+  const [window] = BrowserWindow.getAllWindows()
+  if (window?.isMinimized()) window.restore()
+  window?.focus()
+})
+
+function start() {
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, allow) => allow(false))
+  session.defaultSession.setPermissionCheckHandler(() => false)
+  setSystemMenu()
+  engine = startEngine(path.join(engineFolder, 'inkscope-worker', `inkscope-worker${exe}`), {
+    onEvent: (news) => BrowserWindow.getAllWindows().forEach((window) => window.webContents.send('engine:event', news)),
+  })
+  const settings = new AppSettings(app.getPath('userData'))
+  nativeTheme.themeSource = settings.appearance
+  nativeTheme.on('updated', showTheme)
+  openScreenChannels({
+    page,
+    engine,
+    settings,
+    showTheme,
+    files: new ChosenFiles(),
+    projects: new Projects({
+      settings,
+      examplesFolder,
+      ask: (operation, values) => engine.ask(operation, values),
+      defaultParent: path.join(app.getPath('documents'), 'InkScope'),
+    }),
   })
 
   const window = createWindow()
@@ -47,7 +100,7 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
-})
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' || smokeTest) app.quit()
@@ -59,7 +112,7 @@ async function runSmokeTest(window) {
     await new Promise((done) => window.webContents.once('did-finish-load', done))
     const windowMs = Date.now() - started
     const run = (code) => window.webContents.executeJavaScript(code)
-    const answer = await run('window.inkscope.ping()')
+    const { result: answer } = await run("window.inkscope.askEngine('ping', {}, 0)")
     const answerMs = Date.now() - started
     const nodeHidden = await run('typeof require === "undefined" && typeof process === "undefined"')
     const text = await run('document.body.innerText')

@@ -1,0 +1,107 @@
+/* The parts that every screen shares: buttons, inputs, menus, dialogs, lists and motion. */
+body { margin: 0; }
+#root { height: 100vh; }
+body, button, input, select { font-family: var(--font); font-size: 13.5px; letter-spacing: -.1px; color: var(--text); }
+h1, h2, p { margin: 0; }
+
+button { background: none; border: 0; border-radius: 7px; height: 30px; padding: 0 9px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer; flex: none; }
+button:hover { background: var(--hover); }
+button:disabled { opacity: .4; cursor: default; background: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon.small { width: 15px; height: 15px; }
+
+/* Buttons */
+.tool { width: 30px; padding: 0; justify-content: center; color: var(--text-tool); }
+.tool[aria-pressed='true'] { background: var(--chosen-tab); color: var(--link); }
+.box { background: var(--surface); border: 1px solid var(--line-control); box-shadow: 0 1px 2px var(--shadow); }
+.box:hover { background: var(--surface-hover); }
+.main { background: linear-gradient(var(--main-top), var(--main-bottom)); color: var(--on-main); border: 1px solid var(--main-bottom); box-shadow: 0 1px 3px #0067d535, inset 0 1px #ffffff30; }
+.main:hover { background: var(--main-hover); }
+.main:disabled, .main:disabled:hover { background: var(--main-off); color: var(--text-quiet); border-color: var(--line-control); box-shadow: none; opacity: 1; }
+.big { height: 33px; padding: 0 14px; border-radius: 9px; font-weight: 500; }
+
+/* Inputs */
+input, select { box-sizing: border-box; height: 30px; border: 1px solid var(--line-control); border-radius: 7px; background: var(--surface); box-shadow: 0 1px 2px var(--shadow); padding: 0 9px; min-width: 0; width: 100%; }
+input::placeholder { color: var(--text-faint); }
+.select { position: relative; display: block; }
+.select select { appearance: none; padding-right: 26px; cursor: pointer; }
+.select .icon { position: absolute; right: 6px; top: 7px; width: 16px; height: 16px; pointer-events: none; }
+.switch { justify-self: end; width: 38px; height: 21px; padding: 2px; border-radius: 11px; background: var(--switch); }
+.switch:hover { background: var(--switch); }
+.switch span { width: 17px; height: 17px; border-radius: 50%; background: #fff; }
+.switch[aria-checked='true'] { background: var(--main); }
+.switch[aria-checked='true'] span { transform: translateX(17px); }
+.tick { width: 19px; height: 19px; padding: 0; justify-content: center; border: 1.5px solid var(--switch); border-radius: 5px; background: var(--surface); color: transparent; }
+.tick[aria-checked='true'] { background: var(--tick); border-color: var(--tick); color: #fff; }
+.segments { display: flex; gap: 2px; padding: 2px; background: var(--track); border-radius: 8px; }
+.segments button { flex: 1; height: 26px; justify-content: center; font-size: 13px; border-radius: 6px; }
+.segments button[aria-pressed='true'] { background: var(--surface); box-shadow: 0 1px 2px var(--shadow-pop); font-weight: 600; }
+
+/* Rows of a settings panel: a label on the left, a value on the right */
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row { display: grid; grid-template-columns: 98px minmax(0, 1fr); align-items: center; gap: 8px; color: var(--text-quiet); }
+.value { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hint { margin: 8px 0 0; color: var(--text-quiet); line-height: 1.5; font-size: 13px; }
+.warning { margin: 7px 0 0; color: var(--text-warn); line-height: 1.45; font-size: 13px; }
+
+/* Menus and small windows */
+.anchor { position: relative; }
+.pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 9; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 8px 30px var(--shadow-pop); padding: 5px; }
+.pop.right { left: auto; right: 0; }
+.menu { min-width: 220px; max-height: 62vh; overflow: auto; }
+.menu button { width: 100%; justify-content: space-between; gap: 28px; }
+.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--main); color: var(--on-main); outline: none; }
+.menu .keys { color: var(--text-quiet); font-size: 12px; }
+.menu button:hover:not(:disabled) .keys, .menu button:focus-visible .keys { color: var(--on-main); }
+.veil { position: fixed; inset: 0; z-index: 15; display: flex; padding: 16px; background: var(--veil); }
+.dialog { margin: auto; max-width: 100%; max-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: var(--surface); border-radius: 13px; padding: 20px 22px; box-shadow: 0 18px 60px var(--shadow-pop); }
+.dialog h2 { margin: 0 0 5px; font-size: 17px; font-weight: 650; letter-spacing: -.3px; }
+.field { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; font-weight: 500; }
+.foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.toast { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 20; max-width: 90%; }
+.toast > div { display: flex; align-items: center; gap: 12px; background: var(--toast); color: #fff; padding: 9px 15px; border-radius: 9px; line-height: 1.45; box-shadow: 0 6px 24px var(--shadow-pop); }
+.toast button { color: var(--toast-link); font-weight: 600; margin: -5px -8px -5px 0; }
+
+/* The frame of a screen */
+.screen { height: 100vh; display: flex; flex-direction: column; background: var(--window); overflow: hidden; position: relative; }
+.body { flex: 1; min-height: 0; display: flex; position: relative; }
+.sidebar { width: 252px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--line-sidebar); }
+.sidebar-head { height: 52px; box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 17px; border-bottom: 1px solid var(--line-sidebar); }
+.sidebar-head h2 { flex: 1; font-size: 13px; font-weight: 600; color: var(--text-sidebar); }
+.leaf { width: 100%; height: 28px; text-align: left; }
+.leaf[aria-current='true'] { background: var(--sidebar-chosen); font-weight: 600; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.action-bar { height: 52px; box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: linear-gradient(var(--surface), var(--bar-end)); border-bottom: 1px solid var(--line); }
+.panel { width: 290px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; background: var(--window); border-left: 1px solid var(--line-strong); }
+.panel > h2 { flex: none; padding: 12px 15px 9px; font-size: 15px; font-weight: 600; letter-spacing: -.25px; }
+.panel section { padding: 9px 15px 13px; border-top: 1px solid var(--line); }
+.panel .fold { width: calc(100% + 12px); margin: 0 -6px 3px; padding: 0 6px; font-weight: 600; }
+.panel .fold span { flex: 1; text-align: left; }
+.status-bar { flex: none; min-height: 27px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 4px 14px; background: var(--status); border-top: 1px solid var(--line-strong); font-size: 12px; color: var(--text-quiet); font-variant-numeric: tabular-nums; }
+/* Below these widths a side panel lies over the table instead of beside it. */
+@media (max-width: 939px) { .sidebar { position: absolute; inset: 0 auto 0 0; z-index: 7; } }
+@media (max-width: 1159px) { .panel { position: absolute; inset: 0 0 0 auto; z-index: 6; } }
+
+::-webkit-scrollbar { width: 13px; height: 13px; }
+::-webkit-scrollbar-thumb { background: var(--thumb); border: 3px solid transparent; background-clip: padding-box; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--thumb-hover); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* Soft motion. Tables have none, and nothing moves if the computer asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  button, input, select { transition: background-color .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease, opacity .14s ease, transform .14s ease; }
+  .switch span { transition: transform .17s cubic-bezier(.3, .7, .2, 1); }
+  .box:active:not(:disabled), .main:active:not(:disabled), .tool:active { transform: scale(.97); }
+  .pop { animation: drop .14s cubic-bezier(.2, .8, .3, 1); }
+  .veil { animation: fade .15s ease-out; }
+  .dialog, .toast > div { animation: rise .2s cubic-bezier(.2, .8, .3, 1); }
+  .sidebar { animation: from-left .2s cubic-bezier(.2, .8, .3, 1); }
+  .panel { animation: from-right .2s cubic-bezier(.2, .8, .3, 1); }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes from-right { from { opacity: 0; transform: translateX(10px); } }

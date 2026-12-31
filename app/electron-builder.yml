@@ -9,6 +9,9 @@ files:
 extraResources:
   - from: ../engine/dist/inkscope-worker
     to: inkscope-worker
+  - from: ../fixtures/real
+    to: examples
+    filter: ['**/*', '!**/original-figure.pdf']
 win:
   target: nsis
 nsis:

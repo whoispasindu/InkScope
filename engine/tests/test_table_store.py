@@ -19,7 +19,6 @@ from inkscope.table_store import (
     check_table,
     read_overview,
     read_rejected,
-    read_rows,
     scan_table,
 )
 
@@ -241,75 +240,6 @@ def test_missing_values_stay_null(tmp_path: Path) -> None:
     check_table(folder, table)
 
 
-def test_read_rows_across_part_edges_and_only_needed_parts(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    cols = _sample_columns()
-    folder = tmp_path / "edges"
-    writer = TableWriter(folder, cols)
-    writer.add(_make_frame(0, [float(i) for i in range(100)]))
-    writer.add(_make_frame(100, [float(i) for i in range(100, 250)]))
-    writer.add(_make_frame(250, [float(i) for i in range(250, 330)]))
-    table = writer.finish()
-
-    cross = read_rows(folder, table, 95, 160)
-    assert cross.columns == [ROW_ID, "c1", "c2", "c3"]
-    assert cross[ROW_ID].to_list() == list(range(95, 255))
-    assert cross["c1"].to_list() == [float(i) for i in range(95, 255)]
-
-    subset = read_rows(folder, table, 248, 5, columns=["c2", "c1"])
-    assert subset.columns == [ROW_ID, "c2", "c1"]
-    assert subset[ROW_ID].to_list() == [248, 249, 250, 251, 252]
-    assert subset["c2"].to_list() == ["r248", "r249", "r250", "r251", "r252"]
-
-    opened: list[Path] = []
-    real_scan = pl.scan_parquet
-
-    def recording_scan(source, *args, **kwargs):
-        if isinstance(source, list):
-            opened.extend(Path(p) for p in source)
-        else:
-            opened.append(Path(source))
-        return real_scan(source, *args, **kwargs)
-
-    monkeypatch.setattr(pl, "scan_parquet", recording_scan)
-    mid = read_rows(folder, table, 110, 20, columns=["c1"])
-    assert mid[ROW_ID].to_list() == list(range(110, 130))
-    assert [p.name for p in opened] == ["part-00002.parquet"]
-
-    scanned = scan_table(folder, table).collect()
-    assert scanned.height == 330
-    assert scanned[ROW_ID].to_list() == list(range(330))
-
-
-def test_read_rows_past_end_and_negative_args(tmp_path: Path) -> None:
-    cols = _sample_columns()
-    folder = tmp_path / "past_end"
-    writer = TableWriter(folder, cols)
-    writer.add(_make_frame(0, [1.0, 2.0, 3.0]))
-    table = writer.finish()
-
-    tail = read_rows(folder, table, 2, 10)
-    assert tail[ROW_ID].to_list() == [2]
-    assert tail["c1"].to_list() == [3.0]
-
-    past = read_rows(folder, table, 10, 5, columns=["c3", "c1"])
-    assert past.height == 0
-    assert past.columns == [ROW_ID, "c3", "c1"]
-    assert past.schema[ROW_ID] == pl.Int64
-    assert past.schema["c3"] == POLARS_TYPES["date"]
-    assert past.schema["c1"] == POLARS_TYPES["number"]
-
-    zero = read_rows(folder, table, 0, 0)
-    assert zero.height == 0
-    assert zero.columns == [ROW_ID, "c1", "c2", "c3"]
-
-    with pytest.raises(ValueError):
-        read_rows(folder, table, -1, 5)
-    with pytest.raises(ValueError):
-        read_rows(folder, table, 0, -1)
-
-
 def test_empty_table(tmp_path: Path) -> None:
     cols = _sample_columns()
     folder = tmp_path / "empty"
@@ -332,15 +262,11 @@ def test_empty_table(tmp_path: Path) -> None:
     assert overview.schema["c1_low"] == pl.Float64
     assert overview.schema["c3_high"] == pl.Datetime("us")
 
-    rows = read_rows(folder, table, 0, 10)
-    assert rows.height == 0
-    assert rows.columns == [ROW_ID, "c1", "c2", "c3"]
-    assert rows.schema["c1"] == pl.Float64
-    assert rows.schema["c3"] == pl.Datetime("us")
-
     scanned = scan_table(folder, table).collect()
     assert scanned.height == 0
-    assert scanned.schema == rows.schema
+    assert scanned.columns == [ROW_ID, "c1", "c2", "c3"]
+    assert scanned.schema["c1"] == pl.Float64
+    assert scanned.schema["c3"] == pl.Datetime("us")
 
     rejected = read_rejected(folder, table, 0, 10)
     assert rejected.height == 0

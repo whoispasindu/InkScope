@@ -1,0 +1,112 @@
+/* Every color of the app, with its light and its dark value. A screen only uses these names. */
+@font-face { font-family: Inter; src: url(./fonts/inter.woff2) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'Roboto Mono'; src: url(./fonts/roboto-mono.woff2) format('woff2'); font-weight: 100 700; }
+
+:root {
+  /* The app sets light, dark, or the same as the computer. */
+  color-scheme: light dark;
+
+  --font: Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Roboto Mono', Consolas, monospace;
+
+  /* Text */
+  --text: light-dark(#202228, #e8eaee);
+  --text-quiet: light-dark(#555e6d, #b2bac8);
+  --text-sidebar: light-dark(#57575c, #bdbdc2);
+  --text-faint: light-dark(#697180, #a6adba);
+  --text-tab: light-dark(#505a69, #b4bdcb);
+  --text-tool: light-dark(#434953, #c3c9d2);
+  --text-menu: light-dark(#0c1e3c, #dbe9ff);
+  --text-label: light-dark(#443e2d, #d5cfbf);
+  --text-label-quiet: light-dark(#6d6449, #bdb59d);
+  --text-formula: light-dark(#6a50a8, #baa7f8);
+  --text-column: light-dark(#384457, #c1cddf);
+  --link: light-dark(#0062d1, #7db4ff);
+  --text-chosen: light-dark(#045cb4, #8fc1ff);
+  --text-warn: light-dark(#8a4a03, #e8ab7c);
+  --text-bad: light-dark(#a3260f, #ff9e8a);
+  --text-good: light-dark(#24523d, #abd4be);
+
+  /* Surfaces */
+  --window: light-dark(#f9f9fb, #16181c);
+  --surface: light-dark(#ffffff, #1e2126);
+  --surface-raised: light-dark(#fbfcff, #262a31);
+  --surface-hover: light-dark(#f5f6f9, #282c34);
+  --surface-quiet: light-dark(#fbfcfe, #1c1f24);
+  --surface-off: light-dark(#f2f3f5, #25282e);
+  --bar: light-dark(#fafbfc, #1b1e22);
+  --bar-end: light-dark(#f9fafc, #1c1f24);
+  --track: light-dark(#e6e7eb, #111316);
+  --sidebar: light-dark(#f4f4f5, #1a1c20);
+  --sidebar-chosen: light-dark(#dededf, #383c44);
+  --status: light-dark(#edf0fb, #1a1d22);
+  --title-start: light-dark(#d3e0ff, #1d2536);
+  --title-middle: light-dark(#d8effe, #1b2a35);
+  --title-end: light-dark(#dfe3ff, #232439);
+  --hover: light-dark(#28304614, #ffffff17);
+  --veil: light-dark(#1b243866, #000000a6);
+  --toast: light-dark(#1b1f27, #3a404a);
+  --toast-link: #a9cfff;
+  --warn: light-dark(#fff9ea, #2b2719);
+  --warn-line: light-dark(#ecd9a0, #524310);
+  --good: light-dark(#f3faf6, #182720);
+
+  /* Lines */
+  --line: light-dark(#dfe3eb, #393d44);
+  --line-soft: light-dark(#e6e9ef, #30353e);
+  --line-strong: light-dark(#cdd3dd, #464b54);
+  --line-sidebar: light-dark(#d9d9dc, #454547);
+  --line-title: light-dark(#c3cee4, #454f63);
+  --line-control: light-dark(#d3d8e1, #42464f);
+  --line-dashed: light-dark(#b9c1ce, #545c68);
+  --shadow: light-dark(#232b4214, #0000003c);
+  --shadow-pop: light-dark(#17244335, #0000009f);
+
+  /* Table */
+  --grid-line: light-dark(#dde1e7, #3b3f44);
+  --grid-line-row: light-dark(#e4e7ec, #373a3e);
+  --row-head: light-dark(#f3f5f9, #24282f);
+  --column-head: light-dark(#edf1f7, #292e36);
+  --label-row: light-dark(#fff9dd, #2c291c);
+  --formula-row: light-dark(#f7f3fd, #26222f);
+  --chosen-head: light-dark(#d5e9ff, #1f3d61);
+  --chosen-cell: light-dark(#e0eeff, #20364f);
+  --chosen-active: light-dark(#e9f3ff, #22344c);
+  --chosen-column: light-dark(#f4f9ff, #212a36);
+  --edited: light-dark(#fff0c5, #453a16);
+  --wrong: light-dark(#ffe3dc, #4a241d);
+
+  /* Blue parts */
+  --main: #0a6fe6;
+  --main-top: #0f72e8;
+  --main-bottom: #0062d1;
+  --main-hover: #0058bd;
+  --on-main: #ffffff;
+  --main-off: light-dark(#dfe4ec, #2b2f37);
+  --chosen-tab: light-dark(#e1eeff, #1d3553);
+  --focus: #0a6fe6;
+  --cell-frame: #1681ff;
+
+  /* Icons and marks */
+  --icon-table: light-dark(#128568, #6fbfa3);
+  --icon-folder: light-dark(#77777d, #a8a8ad);
+  --icon-folder-fill: light-dark(#cfcfd3, #4a4e57);
+  --icon-blue: light-dark(#2f6fd0, #77acff);
+  --icon-orange: light-dark(#d2691e, #dd824c);
+  --icon-teal: light-dark(#008b82, #63bab1);
+  --icon-purple: light-dark(#7551cb, #b39bf5);
+  --mark-ready: light-dark(#1fae5a, #47b069);
+  --mark-edited: #ff9e0d;
+  --switch: #858c98;
+  --tick: light-dark(#555558, #6a6f7a);
+  --thumb: light-dark(#aeb6c5, #4b515c);
+  --thumb-hover: light-dark(#7d8696, #6a717e);
+
+  /* Data keeps its colors in both modes, because that is how it is printed. */
+  --data-1: #087aff;
+  --data-2: #f0523a;
+  --data-3: #0b957c;
+  --data-4: #7551cb;
+  --data-5: #c77700;
+  --data-other: light-dark(#b4bcc9, #58606d);
+}

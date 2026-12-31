@@ -9,7 +9,7 @@ import pytest
 from conftest import FIXTURES
 from inkscope.importing import import_files
 from inkscope.project import Project, stored_table
-from inkscope.table_store import ROW_ID, read_rows, scan_table
+from inkscope.table_store import ROW_ID, scan_table
 
 CHEMISTRY_FILES = sorted(
     path for path in (FIXTURES / "real/chemistry").iterdir()
@@ -31,11 +31,9 @@ def _import_and_read(tmp_path, path, tables=None):
         source = project.state.sources[0]
         assert (project.originals / source.id / source.name).read_bytes() == path.read_bytes()
         frames = [
-            read_rows(project.table_folder(table), stored_table(table), 0, sum(table.part_rows))
+            scan_table(project.table_folder(table), stored_table(table)).collect()
             for table in project.state.tables
         ]
-        for table, frame in zip(project.state.tables, frames, strict=True):
-            assert frame.equals(scan_table(project.table_folder(table), stored_table(table)).collect())
         return list(project.state.tables), frames
     finally:
         project.close()

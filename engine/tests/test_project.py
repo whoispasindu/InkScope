@@ -73,12 +73,23 @@ def test_restore_makes_a_new_version_and_loses_nothing(project, tmp_path):
 
 def test_old_automatic_versions_go_but_named_ones_stay(project, monkeypatch):
     monkeypatch.setattr(module, "KEPT_VERSIONS", 3)
+    monkeypatch.setattr(module, "KEPT_NEWEST", 3)
     project.save(project.state, "Keep me")
     for _ in range(6):
         project.save(project.state)
     versions = project.versions()
     assert [version.name for version in versions] == ["", "", "", "Keep me"]
     assert versions[0].number == project.number
+
+
+def test_the_last_version_of_each_day_is_kept_longer(project, monkeypatch):
+    monkeypatch.setattr(module, "KEPT_NEWEST", 2)
+    monkeypatch.setattr(module, "KEPT_VERSIONS", 4)
+    days = [f"2026-01-0{day}T{hour}:00:00+00:00" for day in range(1, 7) for hour in (10, 20)]
+    for saved in days:
+        monkeypatch.setattr(module, "_now", lambda saved=saved: saved)
+        project.save(project.state)
+    assert [version.saved[5:13] for version in project.versions()] == ["01-06T20", "01-06T10", "01-05T20", "01-04T20"]
 
 
 def test_cancel_adds_nothing(project, tmp_path):
@@ -151,6 +162,13 @@ HOSTILE = {
     "no original": lambda s: s.update(sources=[]),
     "bad column ID": lambda s: s["tables"][0]["columns"][0].update(id="row_id"),
     "other columns": lambda s: s["tables"][0]["columns"].pop(),
+    "path in the name of the edits": lambda s: s["tables"][0].update(edits="../../../x"),
+    "edits that are missing": lambda s: s["tables"][0].update(edits="0123456789ab"),
+    "too many added rows": lambda s: s["tables"][0].update(next_row_id=2**40),
+    "a formula for an imported column": lambda s: s["tables"][0]["columns"][1].update(formula="c1 * 2"),
+    "a formula that uses itself": lambda s: s["tables"][0]["columns"].append({**s["tables"][0]["columns"][1], "id": "c3", "stored": False, "formula": "c3 + 1"}),
+    "a formula that runs code": lambda s: s["tables"][0]["columns"].append({**s["tables"][0]["columns"][1], "id": "c3", "stored": False, "formula": "__import__('os')"}),
+    "wrong decimals": lambda s: s["tables"][0]["columns"][1].update(decimals=10**9),
     "not a list": lambda s: s.update(tables={}),
 }
 
@@ -200,6 +218,7 @@ def test_saving_never_writes_through_a_hidden_link(project, tmp_path, draft):
 
 def test_an_old_version_that_is_in_use_does_not_fail_the_save(project, monkeypatch):
     monkeypatch.setattr(module, "KEPT_VERSIONS", 1)
+    monkeypatch.setattr(module, "KEPT_NEWEST", 1)
     unlink = module.Path.unlink
 
     def busy(path, missing_ok=False):

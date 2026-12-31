@@ -35,8 +35,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | --- | --- | --- | --- |
 | 0. Get ready | Know that the risky tools work | S | Done |
 | 1. UI design | Click through the worksheet and graph screens before they are coded | M | Done |
-| 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Done, waiting for review |
-| 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Not started |
+| 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Done |
+| 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Done, waiting for review |
 | 4. Graphs | Make and style the common scientific graphs | L | Not started |
 | 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Not started |
 | **Release 0.1** | **Public preview: worksheet and graphs** | | |
@@ -250,15 +250,15 @@ Later screens are designed at the start of their own phase.
 
 ### Phase 3. Worksheet
 
-- [ ] App window: menu, tabs, side panels, footer and start screen. Hide parts that are not ready.
-- [ ] Light and dark mode, or the same as the computer. All colors have names in one shared file.
-- [ ] Soft motion as in the [design](design/README.md#motion), off when the computer asks for less motion.
-- [ ] Several sheets per project, with column names, units, comments and X, Y or error roles.
-- [ ] Edit, copy, paste to and from Excel, fill, undo, redo, and full keyboard use.
-- [ ] Sort, filter and column formulas. Refuse circular formulas.
-- [ ] Statistics for the selected cells. Never average columns with different units.
-- [ ] Smooth scrolling through millions of rows, and an answer to every click within 100 ms.
-- [ ] Search the project with Ctrl+K, and a Help menu with a short guide and the shortcuts.
+- [x] App window: menu, tabs, side panels, footer and start screen. Hide parts that are not ready.
+- [x] Light and dark mode, or the same as the computer. All colors have names in one shared file.
+- [x] Soft motion as in the [design](design/README.md#motion), off when the computer asks for less motion.
+- [x] Several sheets per project, with column names, units, comments and X, Y or error roles.
+- [x] Edit, copy, paste to and from Excel, fill, undo, redo, and full keyboard use.
+- [x] Sort, filter and column formulas. Refuse circular formulas.
+- [x] Statistics for the selected cells. Never average columns with different units.
+- [x] Smooth scrolling through millions of rows, and an answer to every click within 100 ms.
+- [x] Search the project with Ctrl+K, and a Help menu with a short guide and the shortcuts.
 
 **Done when:** you can do your normal data preparation without opening Excel. Selecting B1–B3 of the tensile example shows a mean of 32.
 
@@ -281,6 +281,7 @@ Later screens are designed at the start of their own phase.
 - [ ] Save a style as a theme and reuse it. Include color-blind-safe colors.
 - [ ] Set the width in millimetres, and check fonts and cut-off text.
 - [ ] Show the final Matplotlib figure, then export PDF, SVG, PNG and TIFF.
+- [ ] Save a sheet as a CSV file, as in the old Export window.
 - [ ] Build installers for all three systems, with a short guide and example projects.
 - [ ] Check that opening a damaged or hostile project is safe.
 
@@ -489,4 +490,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 and 1 are merged. Phase 2, the data core, is finished on the branch `phase-2-data-core` and waits for the owner's review. After the merge, Phase 3 builds the start, import and worksheet screens on a new branch.
+Phases 0 to 2 are merged. Phase 3, the worksheet, is finished on the branch `phase-3-worksheet` and waits for the owner's review. After the merge, Phase 4 builds the graph screens on a new branch.

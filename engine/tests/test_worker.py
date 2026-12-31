@@ -33,7 +33,7 @@ class App:
 
     def ask(self, op, **values):
         self.send(op, **values)
-        while "progress" in (answer := self.read()):
+        while "progress" in (answer := self.read()) or "event" in answer:
             pass
         return answer
 
@@ -56,12 +56,13 @@ def test_a_whole_session_with_non_english_paths(app, tmp_path):
     path.write_text("day,size (mm)\n2026-12-31,1.5\n2027-01-01,x\n2027-01-02,\n", "utf-8")
     shown = app.result("preview_import", path=str(path))
     assert [(c["name"], c["unit"], c["kind"]) for c in shown["columns"]] == [("day", "", "date"), ("size", "mm", "number")]
-    assert shown["problems"][0]["text"] == "x"
+    assert shown["shown"]["wrong"][0]["text"] == "x"
     folder = app.result("create_project", parent=str(tmp_path), name="Étude")["folder"]
     done = app.result("import_files", files=[{"path": str(path)}])
     table = done["added"][0]
-    rows = app.result("read_rows", table=table, start=0, count=10)
-    assert rows == {"row_id": [1, 2, 3], "c1": ["2026-12-31T00:00:00.000000", "2027-01-01T00:00:00.000000", "2027-01-02T00:00:00.000000"], "c2": [1.5, None, None]}
+    rows = app.result("read_rows", table=table, start=0, count=10, columns=["c1", "c2"])
+    days = ["2026-12-31T00:00:00.000000", "2027-01-01T00:00:00.000000", "2027-01-02T00:00:00.000000"]
+    assert rows == {"row_id": [1, 2, 3], "cells": {"c1": days, "c2": [1.5, None, None]}, "edited": []}
     assert app.result("read_rejected", table=table, start=0, count=10)["reason"] == ["Not a number"]
     number = app.result("save_version", name="Sent to Ana")
     assert app.result("list_versions")[0] == {"number": number, "saved": app.result("list_versions")[0]["saved"], "name": "Sent to Ana", "tables": 1}
@@ -69,7 +70,7 @@ def test_a_whole_session_with_non_english_paths(app, tmp_path):
     assert app.result("open_project", folder=folder)["tables"] == []
     assert list(app.result("check_sources").values()) == []
     app.result("close_project")
-    assert app.ask("read_rows", table=table, start=0, count=1)["error"] == "Open a project first."
+    assert app.ask("read_rows", table=table, start=0, count=1, columns=["c1"])["error"] == "Open a project first."
 
 
 def test_mistakes_give_a_plain_message_and_the_worker_goes_on(app, tmp_path):
@@ -102,7 +103,7 @@ def test_an_answer_that_json_cannot_hold_is_an_error():
 def test_two_waiting_jobs_can_both_be_cancelled():
     sent = []
     worker = Worker(sent.append)
-    worker._operations["ping"] = lambda _: worker._stop.is_set()
+    worker._operations["ping"] = lambda _: worker._cancelled()
     worker.cancel(1)
     worker.cancel(2)
     for number in (1, 2, 3):
@@ -139,3 +140,77 @@ def test_the_worker_stops_when_the_app_dies_during_a_job(tmp_path):
     started = time.monotonic()
     app.process.wait(10)
     assert time.monotonic() - started < 3
+
+
+def test_changes_are_saved_without_asking(app, tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("a,b\n1,30\n2,32\n3,34\n")
+    folder = app.result("create_project", parent=str(tmp_path), name="Saved")["folder"]
+    table = app.result("import_files", files=[{"path": str(path)}])["added"][0]
+    assert app.result("statistics", table=table, start=0, count=3, columns=["c2"])["mean"] == 32
+    changed = app.result("set_cell", table=table, row=0, column="c2", text="40")["project"]
+    assert changed["saved"] is False and changed["can_undo"] is True and changed["tables"][0]["edited"] == 1
+    assert app.read() == {"event": "saved"}
+    app.result("set_cell", table=table, row=1, column="c2", text="50")
+    app.process.stdin.close()  # The app closes before the next save, and nothing is lost.
+    assert app.process.wait(10) == 0
+    other = App()
+    assert other.result("open_project", folder=folder)["tables"][0]["edited"] == 2
+    assert other.result("read_rows", table=table, start=0, count=3, columns=["c2"])["cells"] == {"c2": [40, 50, 34]}
+    other.process.stdin.close()
+    assert other.process.wait(10) == 0
+
+
+def test_changes_are_saved_when_the_app_is_gone_before_the_answer(app, tmp_path):
+    path = tmp_path / "a.csv"
+    path.write_text("a,b\n1,30\n2,32\n3,34\n")
+    folder = app.result("create_project", parent=str(tmp_path), name="Saved")["folder"]
+    table = app.result("import_files", files=[{"path": str(path)}])["added"][0]
+    gone = App()
+    app.result("close_project")
+    gone.result("open_project", folder=folder)
+    gone.process.stdout.close()  # Nobody reads the answers any more.
+    gone.send("set_cell", table=table, row=0, column="c2", text="40")
+    time.sleep(0.3)
+    gone.process.stdin.close()
+    assert gone.process.wait(10) == 0
+    assert app.result("open_project", folder=folder)["tables"][0]["edited"] == 1
+
+
+def test_a_save_that_fails_is_told_and_nothing_is_lost(tmp_path, monkeypatch):
+    sent = []
+    worker = Worker(sent.append)
+    worker.handle({"id": 1, "op": "create_project", "parent": str(tmp_path), "name": "Full"})
+    path = tmp_path / "a.csv"
+    path.write_text("a,b\n1,2\n")
+    worker.handle({"id": 2, "op": "import_files", "files": [{"path": str(path)}]})
+    table = sent[-1]["result"]["added"][0]
+    worker.handle({"id": 3, "op": "set_cell", "table": table, "row": 0, "column": "c2", "text": "9"})
+
+    def full_disk(*_):
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as broken:
+        broken.setattr("inkscope.project.write_json", full_disk)
+        assert worker.save_changes() is False and sent[-1]["event"] == "not_saved" and "disk is full" in sent[-1]["message"]
+        worker.handle({"id": 4, "op": "close_project"})
+        assert "disk is full" in sent[-1]["error"]
+    assert worker.save_changes() is True and sent[-1] == {"event": "saved"}
+    worker.close()
+
+
+def test_the_table_can_be_read_while_a_long_job_runs(monkeypatch):
+    import threading
+
+    sent, started, go = [], threading.Event(), threading.Event()
+    worker = Worker(sent.append)
+    worker._operations["slow"] = lambda _: (started.set(), go.wait(5), worker._cancelled())[-1]
+    beside = threading.Thread(target=worker.handle, args=({"id": 1, "op": "slow"},))
+    beside.start()
+    started.wait(5)
+    worker.handle({"id": 2, "op": "ping"})
+    assert sent == [{"id": 2, "result": "pong"}]
+    worker.cancel(1)
+    go.set()
+    beside.join(5)
+    assert sent[-1] == {"id": 1, "result": True}
