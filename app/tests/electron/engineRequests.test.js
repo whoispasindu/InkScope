@@ -68,3 +68,26 @@ test('the answer is a new object', () => {
   assert.notEqual(checked.sort, values.sort)
   assert.ok(Object.keys(ENGINE_REQUESTS).length > 10)
 })
+
+const axis = { title: null, low: null, high: null, step: null, log: false }
+const style = { color: '#087aff', shape: 'circle', size: 4, width: 1.5, dash: 'solid', hollow: false, show: true, name: '' }
+const graph = {
+  kind: 'line', table, x: '', ys: ['c2'], right: [], group: '', same_x: 'each', offset: 60, bins: 0, bands: [['c2', '=Gel B']],
+  errors: { show: 'none', band: false, cap: 1.5, width: 0.75 }, x_axis: axis, y_axis: axis, right_axis: axis, connect: 'straight', grid: false, legend: true,
+  legend_at: null, frame: true, small_ticks: true, ticks: 'inside', page: { width: 120, height: 84, font: 'Arial', size: 9 }, notes: [], styles: { c2: style, '=Gel B': style },
+}
+
+test('a graph needs every setting, and a change can have only one', () => {
+  assert.deepEqual(check('draw_graph', { graph }), { graph })
+  const { ys: _ys, ...withoutYs } = graph
+  refuses('draw_graph', { graph: withoutYs })
+  const change = { graph: table, changes: { x_axis: { low: 5 }, styles: { c2: { color: '#111111' } } }, join: false }
+  assert.deepEqual(check('change_graph', change), change)
+})
+
+test('strange graph settings are refused', () => {
+  for (const wrong of [
+    { kind: 'pie' }, { ys: ['../x'] }, { styles: { c2: { color: 'url(x)' } } }, { styles: { evil: style } }, { styles: { c2: { ...style, path: 1 } } }, { page: { width: Infinity } },
+    { x_axis: { low: NaN } }, { x_axis: { low: '1' } }, { bands: [['c2']] }, { legend_at: [0, 2] }, { notes: [{ x: 0, y: 0, text: 5 }] }, { folder: 'C:/' }, { styles: [] }, null,
+  ]) refuses('change_graph', { graph: table, changes: wrong, join: false })
+})

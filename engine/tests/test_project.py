@@ -142,7 +142,7 @@ def test_missing_data_is_noticed(project):
 
 def test_newer_projects_are_refused_and_not_changed(project):
     project.close()
-    change(project.folder / "project.json", lambda data: data.update(format=2))
+    change(project.folder / "project.json", lambda data: data.update(format=99))
     before = (project.folder / "project.json").read_bytes()
     with pytest.raises(Problem, match="newer InkScope"):
         Project.open(project.folder)

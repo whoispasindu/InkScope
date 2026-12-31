@@ -79,3 +79,13 @@ def _condition(sheet: Worksheet, chosen: Filter) -> pl.Expr:
     if chosen.test not in tests:
         raise Problem("This filter does not work for this kind of column.")
     return tests[chosen.test]()
+
+
+def place_of_row(sheet: Worksheet, view: View | None, row_id: int) -> int | None:
+    """Where a row is shown, counted from 0."""
+    if not 1 <= row_id <= sheet.rows:
+        return None
+    if view is None:
+        return row_id - 1
+    found = np.flatnonzero(view.rows == row_id - 1)
+    return int(found[0]) if found.size else None

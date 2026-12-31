@@ -4,8 +4,9 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
+from .ids import new_id
 from .problems import Cancelled, Problem
-from .records import SourceRecord, new_id, safe_name
+from .records import SourceRecord, safe_name
 from .safe_files import sync_file
 
 COPY_BYTES = 8 * 1024 * 1024

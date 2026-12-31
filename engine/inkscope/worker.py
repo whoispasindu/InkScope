@@ -15,6 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .graph_requests import GraphRequests
 from .problems import Cancelled, Problem
 from .sheet_requests import SheetRequests
 
@@ -27,7 +28,7 @@ OWN_MISTAKE = "Something went wrong in InkScope. Your data is safe. Please try a
 
 # These only read, and tables never change after they are made. So they can run beside the other requests, and the
 # table still scrolls while a long column is measured.
-BESIDE = {"statistics", "column_statistics", "quick_look"}
+BESIDE = {"statistics", "column_statistics", "quick_look", "draw_graph", "suggest_graph", "graph_kinds"}
 
 
 class Worker:
@@ -56,8 +57,8 @@ class Worker:
             "list_versions": self._list_versions,
             "restore_version": self._restore_version,
         }
-        self._sheet_requests = SheetRequests(self._opened, self._cancelled)
-        self._operations |= self._sheet_requests.operations
+        self._operations |= SheetRequests(self._opened, self._cancelled).operations
+        self._operations |= GraphRequests(self._opened, self._cancelled).operations
 
     def cancel(self, request_id: int) -> None:
         """Called from the reading thread while a job runs, or before it starts."""

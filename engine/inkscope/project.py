@@ -13,13 +13,14 @@ from typing import Any
 
 from .edits import TableEdits, read_edits
 from .folder_lock import FolderLock
+from .ids import ID, new_id
 from .problems import Problem
-from .records import ID, ProjectState, TableRecord, new_id, safe_name, text, whole
+from .records import ProjectState, TableRecord, safe_name, text, whole
 from .safe_files import read_json, sync_folder, write_json
 from .safe_files import replace as rename
 from .table_store import StoredColumn, StoredTable, check_table
 
-FORMAT = 1
+FORMAT = 2  # 2 added graphs
 KEPT_VERSIONS = 30  # Automatic versions. Versions with a name are always kept.
 KEPT_NEWEST = 10  # After these, only the last version of each day is kept.
 MANIFEST, LOCK = "project.json", "project.lock"
