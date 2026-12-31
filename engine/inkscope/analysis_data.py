@@ -1,0 +1,169 @@
+"""The data of an analysis: its curves or groups, and the points inside the chosen range."""
+import re
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from functools import cached_property
+from typing import Any
+
+import numpy as np
+import polars as pl
+
+from .analysis_records import AnalysisSettings
+from .columns import column_letter
+from .exclusions import reasons
+from .graph_groups import group_keys, group_values
+from .problems import Problem
+from .quick_look import x_of as nearest_x
+from .source_rows import Cancelled
+from .table_store import ROW_ID
+from .thinning import LONG_LINE, STRETCHES, Points, join, keep_peaks
+from .worksheet import Rows, Worksheet
+
+ENERGY = {"Pa": "J/m³", "kPa": "kJ/m³", "MPa": "MJ/m³", "GPa": "GJ/m³"}
+
+
+@dataclass(frozen=True)
+class Dataset:
+    """One curve or one group. Points without X or Y are NaN, so a calculation can see where a value is missing."""
+
+    key: str  # The ID of the Y column, or `=` and the name of a group, as in graphs
+    name: str
+    letter: str
+    y: str
+    x: str  # Empty if there is none. Only statistics can work without it.
+    value: Any  # Of the group column. None without groups.
+    sheet: Worksheet  # With all values, also the excluded ones
+    settings: AnalysisSettings
+    cancelled: Cancelled
+
+    @property
+    def needs_x(self) -> bool:
+        """Statistics use X only to choose the range."""
+        return self.settings.kind != "statistics" or self.settings.range == "x"
+
+    @property
+    def columns(self) -> list[str]:
+        return list(dict.fromkeys(name for name in (self.y, self.x if self.needs_x else "", self.settings.group) if name))
+
+    @property
+    def rows(self) -> Rows | None:
+        if self.settings.range != "rows":
+            return None
+        return range(min(int(self.settings.start) - 1, self.sheet.rows), min(int(self.settings.end), self.sheet.rows))
+
+    def inside(self, part: pl.LazyFrame) -> pl.LazyFrame:
+        """The rows of this group and range. For an area, a row without X stays, because it can be a gap in the curve."""
+        part = self._group(part)
+        if self.settings.range == "x":
+            x = _number(self.x)
+            here = x.is_between(self.settings.start, self.settings.end)
+            part = part.filter(here | x.is_null() if self.settings.kind == "area" else here)
+        return part
+
+    def _group(self, part: pl.LazyFrame) -> pl.LazyFrame:
+        return part.filter(pl.col(self.settings.group) == self.value) if self.settings.group else part
+
+    def points(self) -> Iterator[Points]:
+        """All rows of the range in the order of the table, part by part"""
+        return self._read(self.sheet.used(), self.rows, self.inside)
+
+    def good_points(self) -> Iterator[Points]:
+        for part in self.points():
+            good = np.isfinite(part.x) & np.isfinite(part.y)
+            if good.any():
+                yield part.at(good)
+
+    def outside(self) -> Points:
+        """The points of the curve that the range leaves out, for the graph beside the numbers"""
+        if self.settings.range == "all":
+            return join([])
+        start, end = self.settings.start, self.settings.end
+
+        def rest(part: pl.LazyFrame) -> pl.LazyFrame:
+            place = _number(self.x) if self.settings.range == "x" else pl.col(ROW_ID)
+            there = [pl.col(name).is_not_null() for name in self.columns]
+            return self._group(part).filter(~place.is_between(start, end), *there)
+
+        return join([self.fewer(part) for part in self._read(self.sheet.used(), None, rest)])
+
+    def fewer(self, part: Points) -> Points:
+        """Enough points for a graph. Every peak stays."""
+        rows = self.sheet.rows
+        return part if rows <= LONG_LINE else keep_peaks(part, -(-rows // STRETCHES), ordered=True)
+
+    @cached_property
+    def excluded(self) -> list[dict[str, Any]]:
+        """The excluded points inside the range, with their reasons"""
+        why = reasons(self.sheet, self.columns)
+        if not why:
+            return []
+        parts = list(self._read(self.sheet, np.array(sorted(why), dtype=np.int64) - 1, self.inside))
+        lowest, highest = (self.rows.start, self.rows.stop) if isinstance(self.rows, range) else (0, self.sheet.rows)
+        return [
+            {"row": row, "x": x, "y": y, "reason": why[row]}
+            for part in parts for row, x, y in zip(part.row.tolist(), part.x.tolist(), part.y.tolist(), strict=True)
+            if np.isfinite(x) and np.isfinite(y) and lowest < row <= highest
+        ]
+
+    def _read(self, sheet: Worksheet, rows: Rows | None, only: Callable[[pl.LazyFrame], pl.LazyFrame]) -> Iterator[Points]:
+        """For statistics, the number of the row takes the place of X."""
+        x = pl.col(ROW_ID).cast(pl.Float64) if self.settings.kind == "statistics" else _number(self.x)
+        for frame in sheet.run(lambda part: only(part).select(ROW_ID, x.alias("x"), _number(self.y).alias("y")), self.columns, rows, self.cancelled):
+            if frame.height:
+                yield Points(*(frame[name].fill_null(float("nan")).to_numpy() for name in ("x", "y")), frame[ROW_ID].to_numpy())
+
+
+def datasets(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled) -> list[Dataset]:
+    if not settings.columns() <= set(sheet.columns):
+        raise Problem("This analysis uses a column that is not in the table any more.")
+    places = list(sheet.columns)
+
+    def one(key: str, name: str, y: str, value: Any = None) -> Dataset:
+        return Dataset(key, name, column_letter(places.index(y)), y, settings.x or nearest_x(sheet, y) or "", value, sheet, settings, cancelled)
+
+    if settings.group:
+        groups = group_values(sheet, settings.group, cancelled)
+        if not groups:
+            raise Problem(f"“{sheet.columns[settings.group].name}” has no values to use as groups.")
+        return [one(key, name, settings.ys[0], value) for key, (value, name) in zip(group_keys(groups), groups, strict=True)]
+    return [one(y, sheet.columns[y].name, y) for y in settings.ys]
+
+
+def check(dataset: Dataset) -> None:
+    """Says what is wrong with the columns of this dataset, before anything is calculated."""
+    sheet, settings = dataset.sheet, dataset.settings
+    y = sheet.columns[dataset.y]
+    if y.kind != "number":
+        raise Problem(f"“{y.name}” does not hold numbers.")
+    if not dataset.needs_x:
+        return
+    if not dataset.x:
+        raise Problem(f"There is no X column to the left of “{y.name}”. Choose an X column first.")
+    x = sheet.columns[dataset.x]
+    if x.kind == "text":
+        raise Problem(f"“{x.name}” holds text. X must be numbers.")
+    if x.kind == "date" and settings.kind in ("line", "area"):
+        raise Problem(f"“{x.name}” holds dates. A line or an area needs numbers for X.")
+    if settings.kind == "area" and settings.percent and x.unit != "%":
+        raise Problem(f"X is in {x.unit or 'no unit'}, not in %. Switch off “Count 100 % as 1”.")
+
+
+def units(dataset: Dataset) -> dict[str, str]:
+    """The units of the results"""
+    y = dataset.sheet.columns[dataset.y].unit
+    x = dataset.sheet.columns[dataset.x].unit if dataset.x else ""
+    per_x = f"{_whole(y) or '1'}/{_whole(x)}" if x else y
+    if dataset.settings.percent and x == "%":
+        area = ENERGY.get(y, y)
+    else:
+        area = "·".join(_whole(unit) for unit in (y, x) if unit)
+    return {"x": x, "y": y, "slope": per_x, "area": area}
+
+
+def _whole(unit: str) -> str:
+    """Brackets around a unit with several parts, so “N/mm” for each second is “(N/mm)/s”"""
+    return f"({unit})" if re.search(r"[/·* ]", unit) else unit
+
+
+def _number(column: str) -> pl.Expr:
+    return pl.col(column).to_physical().cast(pl.Float64)

@@ -15,6 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .analysis_requests import AnalysisRequests
 from .figure_requests import FigureRequests
 from .graph_requests import GraphRequests
 from .problems import Cancelled, Problem
@@ -30,7 +31,7 @@ OWN_MISTAKE = "Something went wrong in InkScope. Your data is safe. Please try a
 # These only read, and tables never change after they are made. So they can run beside the other requests, and the
 # table still scrolls while a long column is measured.
 BESIDE = {
-    "statistics", "column_statistics", "quick_look", "draw_graph", "suggest_graph", "graph_kinds", "color_curves",
+    "statistics", "column_statistics", "quick_look", "draw_graph", "suggest_graph", "graph_kinds", "color_curves", "run_analysis",
     "draw_figure", "final_figure", "look_for_files", "save_figures", "save_sheet",  # Matplotlib only works in one thread.
 }
 
@@ -63,6 +64,7 @@ class Worker:
         }
         self._operations |= SheetRequests(self._opened, self._cancelled).operations
         self._operations |= GraphRequests(self._opened, self._cancelled).operations
+        self._operations |= AnalysisRequests(self._opened, self._cancelled).operations
         self._operations |= FigureRequests(self._opened, self._cancelled, self._tell).operations
 
     def cancel(self, request_id: int) -> None:

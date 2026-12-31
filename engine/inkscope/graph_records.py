@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
-from .checked_values import list_of, number, one_of, parts, refuse, text, word, yes_no
+from .checked_values import column_or_none, list_of, number, one_of, parts, refuse, text, word, yes_no
 from .ids import COLUMN_ID, ID
 from .problems import Problem
 
@@ -170,7 +170,7 @@ def read_settings(value: Any) -> GraphSettings:
     ys = _columns(data["ys"])
     settings = GraphSettings(
         kind=one_of(data["kind"], KINDS), table=word(data["table"], ID),
-        x=_column_or_none(data["x"]), ys=ys, right=_columns(data["right"]), group=_column_or_none(data["group"]),
+        x=column_or_none(data["x"]), ys=ys, right=_columns(data["right"]), group=column_or_none(data["group"]),
         same_x=one_of(data["same_x"], ("each", "mean")), offset=number(data["offset"], 0, 1000), bins=_bins(data["bins"]),
         bands=tuple(_band(item) for item in list_of(data["bands"], MOST_BANDS)),
         errors=_errors(data["errors"]), x_axis=_axis(data["x_axis"]), y_axis=_axis(data["y_axis"]), right_axis=_axis(data["right_axis"]),
@@ -198,10 +198,6 @@ def _columns(value: Any) -> tuple[str, ...]:
     if len(set(names)) != len(names):
         refuse()
     return names
-
-
-def _column_or_none(value: Any) -> str:
-    return "" if value == "" else word(value, COLUMN_ID)
 
 
 def _pair(value: Any) -> tuple[float, float]:

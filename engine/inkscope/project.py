@@ -20,7 +20,7 @@ from .safe_files import read_json, sync_folder, write_json
 from .safe_files import replace as rename
 from .table_store import StoredColumn, StoredTable, check_table
 
-FORMAT = 3  # 2 added graphs, 3 added figures
+FORMAT = 4  # 2 added graphs, 3 added figures, 4 added analyses and excluded values
 KEPT_VERSIONS = 30  # Automatic versions. Versions with a name are always kept.
 KEPT_NEWEST = 10  # After these, only the last version of each day is kept.
 MANIFEST, LOCK = "project.json", "project.lock"

@@ -3,7 +3,7 @@
 Everything works on one stored part after the other, so a table of any size needs little memory. Calculated columns
 are worked out each time they are read. So they can never be out of date.
 """
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import count
 from pathlib import Path
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-from .edits import VALUE, TableEdits
+from .edits import VALUE, TableEdits, rows_between
 from .formulas import Formula, read_formula
 from .problems import Cancelled as StoppedByUser
 from .records import ColumnRecord, TableRecord
@@ -44,6 +44,8 @@ class Worksheet:
         self._folder = folder
         self.columns = {column.id: column for column in record.columns}
         self._formulas: dict[str, Formula] = {}
+        self._left_out: dict[str, pl.DataFrame] = {}  # Only in the table that `used` gives
+        self._used: Worksheet | None = None
         for i, column in enumerate(record.columns):
             if column.formula:
                 self._formulas[column.id] = read_formula(column.formula, record.columns[:i], stored=True)
@@ -61,6 +63,23 @@ class Worksheet:
     def changed(self, record: TableRecord | None = None, edits: TableEdits | None = None) -> "Worksheet":
         """The same table with another record or other edits. This one stays as it is."""
         return Worksheet(self._folder, record or self.record, self.edits if edits is None else edits)
+
+    def used(self) -> "Worksheet":
+        """The same table without its excluded values. A value that is calculated from an excluded one is missing too."""
+        if self._left_out or not self.record.exclusions:
+            return self
+        if self._used is None:
+            used = self.changed()
+            used.version = self.version
+            rows: dict[str, list[int]] = {}
+            for one in self.record.exclusions:
+                rows.setdefault(one.column, []).append(one.row)
+            used._left_out = {
+                name: pl.DataFrame({ROW_ID: sorted(ids)}, schema={ROW_ID: pl.Int64}).with_columns(pl.lit(None, dtype=POLARS_TYPES[self.columns[name].kind]).alias(VALUE))
+                for name, ids in rows.items()
+            }
+            self._used = used
+        return self._used
 
     def formula(self, column: str) -> Formula | None:
         return self._formulas.get(column)
@@ -115,7 +134,7 @@ class Worksheet:
             if first < last:
                 yield part, ordered[first:last]
 
-    def _needed(self, columns: Sequence[str]) -> set[str]:
+    def needed(self, columns: Iterable[str]) -> set[str]:
         """The columns and everything their formulas use."""
         needed, waiting = set(), list(columns)
         while waiting:
@@ -126,15 +145,17 @@ class Worksheet:
         return needed
 
     def _frame(self, part: _Part, rows: Rows, columns: Sequence[str], imported: bool) -> pl.LazyFrame:
-        needed = [column for column in self.record.columns if column.id in self._needed(columns)]
+        used = self.needed(columns)
+        needed = [column for column in self.record.columns if column.id in used]
         frame = self._stored(part, rows, [column for column in needed if column.stored])
         frame = frame.with_columns(pl.lit(None, dtype=POLARS_TYPES[column.kind]).alias(column.id) for column in needed if not column.stored)
-        if not imported:
-            for column in needed:
-                frame = self._with_edits(frame, column, int(rows[0]) + 1, int(rows[-1]) + 1)
+        first_id, last_id = int(rows[0]) + 1, int(rows[-1]) + 1
         for column in needed:  # From left to right, so each formula finds what it uses.
             if column.formula:
                 frame = frame.with_columns(self._formulas[column.id].expression.alias(column.id))
+            elif not imported:
+                frame = _replaced(frame, column.id, self.edits.columns.get(column.id), first_id, last_id)
+            frame = _replaced(frame, column.id, self._left_out.get(column.id), first_id, last_id)
         return frame.select(ROW_ID, *columns)
 
     def _stored(self, part: _Part, rows: Rows, columns: list[ColumnRecord]) -> pl.LazyFrame:
@@ -152,10 +173,12 @@ class Worksheet:
         numbers = [column.id for column in columns if column.kind == "number"]
         return frame.with_columns(pl.when(pl.col(numbers).is_finite()).then(pl.col(numbers)).name.keep()) if numbers else frame
 
-    def _with_edits(self, frame: pl.LazyFrame, column: ColumnRecord, first_id: int, last_id: int) -> pl.LazyFrame:
-        edits = self.edits.between(column.id, first_id, last_id)
-        if edits is None:
-            return frame
-        marked = edits.lazy().select(ROW_ID, pl.col(VALUE).alias(" new"), pl.lit(True).alias(" edited"))
-        edited = pl.when(pl.col(" edited")).then(pl.col(" new")).otherwise(pl.col(column.id)).alias(column.id)
-        return frame.join(marked, on=ROW_ID, how="left", maintain_order="left").with_columns(edited).drop(" new", " edited")
+
+def _replaced(frame: pl.LazyFrame, column: str, new: pl.DataFrame | None, first_id: int, last_id: int) -> pl.LazyFrame:
+    """Puts other values in some rows. `new` has `row_id` (sorted) and `value`."""
+    new = None if new is None else rows_between(new, first_id, last_id)
+    if new is None:
+        return frame
+    marked = new.lazy().select(ROW_ID, pl.col(VALUE).alias(" new"), pl.lit(True).alias(" here"))
+    value = pl.when(pl.col(" here")).then(pl.col(" new")).otherwise(pl.col(column)).alias(column)
+    return frame.join(marked, on=ROW_ID, how="left", maintain_order="left").with_columns(value).drop(" new", " here")

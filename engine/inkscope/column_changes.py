@@ -2,10 +2,11 @@
 from dataclasses import replace
 from typing import Any
 
+from .checked_values import MOST_DECIMALS
 from .columns import ROLES, column_letter
 from .formulas import read_formula
 from .problems import Problem
-from .records import MOST_DECIMALS, ColumnRecord
+from .records import ColumnRecord
 from .source_rows import MAX_COLUMNS
 from .table_store import POLARS_TYPES
 from .worksheet import Worksheet
@@ -61,7 +62,8 @@ def remove_column(sheet: Worksheet, column: str) -> Worksheet:
     columns = tuple(other for other in sheet.record.columns if other.id != column)
     if not columns:
         raise Problem("A table needs at least one column.")
-    return sheet.changed(record=replace(sheet.record, columns=columns), edits=sheet.edits.without(column))
+    exclusions = tuple(one for one in sheet.record.exclusions if one.column != column)
+    return sheet.changed(record=replace(sheet.record, columns=columns, exclusions=exclusions), edits=sheet.edits.without(column))
 
 
 def _text(value: Any, key: str) -> str:

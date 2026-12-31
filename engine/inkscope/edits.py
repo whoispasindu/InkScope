@@ -41,11 +41,14 @@ class TableEdits:
     def between(self, column: str, first_id: int, last_id: int) -> pl.DataFrame | None:
         """The edits of a column in these rows, or None."""
         frame = self.columns.get(column)
-        if frame is None:
-            return None
-        ids = frame[ROW_ID]
-        start, end = ids.search_sorted(first_id, side="left"), ids.search_sorted(last_id, side="right")
-        return frame.slice(start, end - start) if end > start else None
+        return None if frame is None else rows_between(frame, first_id, last_id)
+
+
+def rows_between(frame: pl.DataFrame, first_id: int, last_id: int) -> pl.DataFrame | None:
+    """The rows of a frame that is sorted by `row_id`, or None if there are none."""
+    ids = frame[ROW_ID]
+    start, end = ids.search_sorted(first_id, side="left"), ids.search_sorted(last_id, side="right")
+    return frame.slice(start, end - start) if end > start else None
 
 
 def write_edits(path: Path, edits: TableEdits, kinds: dict[str, str]) -> None:

@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass, replace
 from typing import Any
 from weakref import WeakKeyDictionary
 
+from .analysis_records import AnalysisRecord, AnalysisSettings
 from .columns import column_letter
 from .edits import TableEdits, write_edits
 from .figure_records import FigureRecord, FigureSettings, Panel, fits
@@ -28,6 +29,7 @@ class _Moment:
     sources: tuple[SourceRecord, ...]
     graphs: tuple[GraphRecord, ...]
     figures: tuple[FigureRecord, ...]
+    analyses: tuple[AnalysisRecord, ...]
 
 
 class Workspace:
@@ -122,7 +124,7 @@ class Workspace:
         found = next((item for item in (*now.graphs, *now.figures) if item.id == item_id), None)
         if found is None:
             raise Problem("This graph or page is not in the project any more.")
-        return found, {graph.id: graph for graph in now.graphs}, {sheet.record.id: sheet for sheet in now.sheets}
+        return found, {graph.id: graph for graph in now.graphs}, {sheet.record.id: sheet.used() for sheet in now.sheets}
 
     def figure(self, figure_id: str) -> FigureRecord:
         found = next((figure for figure in self._now.figures if figure.id == figure_id), None)
@@ -146,19 +148,42 @@ class Workspace:
         gone = self.figure(figure_id)
         self._step(replace(self._now, figures=tuple(figure for figure in self._now.figures if figure is not gone)))
 
-    def refuse_if_drawn(self, table_id: str, column: str) -> None:
-        """A column that a graph uses cannot go away."""
-        for graph in self._now.graphs:
-            if graph.settings.table == table_id and column in graph.settings.columns():
-                raise Problem(f"The graph “{graph.name}” uses this column. Change or delete the graph first.")
+    def analysis(self, analysis_id: str) -> AnalysisRecord:
+        found = next((analysis for analysis in self._now.analyses if analysis.id == analysis_id), None)
+        if found is None:
+            raise Problem("This analysis is not in the project any more.")
+        return found
 
-    def _checked(self, settings: GraphSettings) -> GraphSettings:
+    def add_analysis(self, name: str, settings: AnalysisSettings) -> str:
+        """Returns the ID of the new analysis."""
+        analysis = AnalysisRecord(new_id(), _free_name(name, self._now.analyses, "analysis"), self._checked(settings))
+        self._step(replace(self._now, analyses=(*self._now.analyses, analysis)))
+        return analysis.id
+
+    def change_analysis(self, analysis_id: str, name: str, settings: AnalysisSettings) -> None:
+        before = self.analysis(analysis_id)
+        after = AnalysisRecord(analysis_id, _free_name(name, self._now.analyses, "analysis", analysis_id), self._checked(settings))
+        if after != before:
+            self._step(replace(self._now, analyses=tuple(after if analysis is before else analysis for analysis in self._now.analyses)))
+
+    def remove_analysis(self, analysis_id: str) -> None:
+        gone = self.analysis(analysis_id)
+        self._step(replace(self._now, analyses=tuple(analysis for analysis in self._now.analyses if analysis is not gone)))
+
+    def refuse_if_used(self, table_id: str, column: str) -> None:
+        """A column that a graph or an analysis uses cannot go away."""
+        for what, items in (("graph", self._now.graphs), ("analysis", self._now.analyses)):
+            for item in items:
+                if item.settings.table == table_id and column in item.settings.columns():
+                    raise Problem(f"The {what} “{item.name}” uses this column. Change or delete the {what} first.")
+
+    def _checked[Settings: (GraphSettings, AnalysisSettings)](self, settings: Settings) -> Settings:
         if not settings.columns() <= set(self.sheet(settings.table).columns):
             raise Problem("This column is not in the table any more.")
         return settings
 
     def undo(self) -> dict[str, str]:
-        """Goes one step back. Returns the IDs of the table, the graph and the page that changed. Empty if one came or went."""
+        """Goes one step back. Returns the IDs of the table, graph, page and analysis that changed. Empty if one came or went."""
         return self._go(self._undo, self._redo, "There is nothing to undo.")
 
     def redo(self) -> dict[str, str]:
@@ -171,7 +196,7 @@ class Workspace:
 
     def save(self, name: str = "") -> int:
         tables = tuple(replace(sheet.record, edits=self._edits_id(sheet)) for sheet in self._now.sheets)
-        number = self.project.save(ProjectState(tables, self._now.sources, self._now.graphs, self._now.figures), name)
+        number = self.project.save(ProjectState(tables, self._now.sources, self._now.graphs, self._now.figures, self._now.analyses), name)
         self.unsaved = False
         return number
 
@@ -183,13 +208,14 @@ class Workspace:
             "sources": [{"id": source.id, "name": source.name, "keep": source.keep} for source in self._now.sources],
             "graphs": [{"id": graph.id, "name": graph.name, **asdict(graph.settings)} for graph in self._now.graphs],
             "figures": [{"id": figure.id, "name": figure.name, **asdict(figure.settings)} for figure in self._now.figures],
+            "analyses": [{"id": analysis.id, "name": analysis.name, **asdict(analysis.settings)} for analysis in self._now.analyses],
             "can_undo": bool(self._undo), "can_redo": bool(self._redo), "saved": not self.unsaved,
         }
 
     def _describe_table(self, sheet: Worksheet) -> dict[str, Any]:
         record, view = sheet.record, self.view(sheet.record.id)
         return {
-            "id": record.id, "name": record.name, "source": record.source, "rows": record.rows, "rejected": record.rejected, "edited": sheet.edited, "version": sheet.version,
+            "id": record.id, "name": record.name, "source": record.source, "rows": record.rows, "rejected": record.rejected, "edited": sheet.edited, "excluded": len(record.exclusions), "version": sheet.version,
             "columns": [
                 {
                     "id": column.id, "letter": column_letter(i), "kind": column.kind, "name": column.name, "unit": column.unit, "comment": column.comment,
@@ -213,7 +239,7 @@ class Workspace:
             if record.edits:
                 self._edit_files[edits] = record.edits
             sheets.append(Worksheet(self.project.table_folder(record), record, edits))
-        return _Moment(tuple(sheets), state.sources, state.graphs, state.figures)
+        return _Moment(tuple(sheets), state.sources, state.graphs, state.figures, state.analyses)
 
     def _edits_id(self, sheet: Worksheet) -> str:
         """The file with the changed cells of this table. It is written only if the cells changed."""
@@ -240,8 +266,9 @@ class Workspace:
         forward.append(before)
         self._switch(back.pop())
         table = _changed_one(before.sheets, self._now.sheets)
-        graph, figure = _changed_one(before.graphs, self._now.graphs), _changed_one(before.figures, self._now.figures)
-        return {"table": table.record.id if table else "", "graph": graph.id if graph else "", "figure": figure.id if figure else ""}
+        pairs = {"graph": (before.graphs, self._now.graphs), "figure": (before.figures, self._now.figures), "analysis": (before.analyses, self._now.analyses)}
+        changed = {what: _changed_one(*pair) for what, pair in pairs.items()}
+        return {"table": table.record.id if table else "", **{what: item.id if item else "" for what, item in changed.items()}}
 
     def _switch(self, new: _Moment) -> None:
         """A sorted or filtered view stays as it is, unless its rows or columns are gone."""
@@ -255,7 +282,7 @@ class Workspace:
         self._now, self.unsaved = new, True
 
 
-def _free_name(name: str, others: tuple[GraphRecord, ...] | tuple[FigureRecord, ...], what: str, own_id: str = "") -> str:
+def _free_name(name: str, others: tuple[GraphRecord, ...] | tuple[FigureRecord, ...] | tuple[AnalysisRecord, ...], what: str, own_id: str = "") -> str:
     name = read_graph_name(name)
     if any(other.name == name and other.id != own_id for other in others):
         raise Problem(f"Another {what} has the name “{name}”.")
