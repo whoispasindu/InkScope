@@ -33,8 +33,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 
 | Phase | What you can do at the end | Size | Status |
 | --- | --- | --- | --- |
-| 0. Get ready | Know that the risky tools work | S | In progress |
-| 1. UI design | Click through the worksheet and graph screens before they are coded | M | In progress |
+| 0. Get ready | Know that the risky tools work | S | Done |
+| 1. UI design | Click through the worksheet and graph screens before they are coded | M | Done, in review |
 | 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Not started |
 | 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Not started |
 | 4. Graphs | Make and style the common scientific graphs | L | Not started |
@@ -220,7 +220,8 @@ Clickable designs made as Claude artifacts, based on the prototype. No app code.
 - [x] Approve the start and import screens (31 December 2026).
 - [x] Design choosing a graph type, the multi-panel page and export, with their empty and error states.
 - [x] Approve these three screens (31 December 2026).
-- [ ] Ask someone new to go from importing a file to exporting a figure without help.
+- [x] Ask someone new to go from importing a file to exporting a figure without help (31 December 2026).
+- [x] Add a dark mode and soft motion to every screen, as the tester asked.
 - [x] Check at 1440, 1024, 900 and 680 px wide, and at 125%, 150% and 200% scaling.
 
 Later screens are designed at the start of their own phase.
@@ -243,11 +244,13 @@ Later screens are designed at the start of their own phase.
 ### Phase 3. Worksheet
 
 - [ ] App window: menu, tabs, side panels, footer and start screen. Hide parts that are not ready.
+- [ ] Light and dark mode, or the same as the computer. All colors have names in one shared file.
+- [ ] Soft motion as in the [design](design/README.md#motion), off when the computer asks for less motion.
 - [ ] Several sheets per project, with column names, units, comments and X, Y or error roles.
 - [ ] Edit, copy, paste to and from Excel, fill, undo, redo, and full keyboard use.
 - [ ] Sort, filter and column formulas. Refuse circular formulas.
 - [ ] Statistics for the selected cells. Never average columns with different units.
-- [ ] Smooth scrolling through millions of rows.
+- [ ] Smooth scrolling through millions of rows, and an answer to every click within 100 ms.
 - [ ] Search the project with Ctrl+K, and a Help menu with a short guide and the shortcuts.
 
 **Done when:** you can do your normal data preparation without opening Excel. Selecting B1–B3 of the tensile example shows a mean of 32.
@@ -479,4 +482,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phase 0 is finished. The window test passed on Windows, Mac and Linux. In Phase 1, every screen for Phases 3 to 5 is approved, and there is a list of what to keep, change or remove from the other original screens. One thing is left: someone new must go from importing a file to exporting a figure without help. The design for this test is ready, and so is the [one-page task](design/newcomer-test.md). After that, Phase 2 starts.
+Phases 0 and 1 are finished and wait for the owner's review in one pull request. The newcomer test is done, and the dark mode and soft motion that the tester asked for are in the design. After the merge, Phase 2 starts on a new branch called `phase-2-data-core`.

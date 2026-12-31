@@ -11,7 +11,8 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | New graph | Same artifact, the frame called New graph | Approved, 31 December 2026 |
 | Page with several graphs | Same artifact, the frame called Page | Approved, 31 December 2026 |
 | Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
-| Whole path | Same artifact, the frame called Whole path | Ready for the newcomer test |
+| Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
+| Dark mode and motion | In every frame, half-circle button at the top right | Waiting for the owner's approval |
 
 The link is private to the owner until they share it.
 
@@ -221,6 +222,38 @@ Building it showed four things that the real app must also do:
 - Column names from files use `_` between words. In a graph title it becomes a space, so `body_mass_g` is not drawn with a subscript. `T_c` keeps its subscript.
 - Two panels share an X axis only if both are linear or both are logarithmic. Before, sharing them stopped the page.
 - Export warns when a page still has an empty panel.
+
+The quick look in the Worksheet draws points, not a line, when the X values are not in order.
+
+## Dark mode
+
+The newcomer test showed that a dark mode is needed. Every screen now has one.
+
+- The half-circle button next to the window buttons offers **Light**, **Dark** and **Same as this computer**. The last one is the normal choice. One choice counts for all screens.
+- The light colors did not change. They are still the approved ones.
+- **The page of a figure stays white in dark mode**, because that is how it is printed and exported. Only the app around it is dark.
+- Data colors are the same in both modes, so a curve never changes color.
+- The left sidebar is neutral gray in both modes, with no blue.
+- In the app, every color gets a name, with one light and one dark value, in one shared file. A screen never writes a color code itself.
+
+| Part | Light | Dark |
+| --- | --- | --- |
+| Area around the page | `#e6e7eb` | `#111316` |
+| Window | `#f9f9fb` | `#16181c` |
+| Left sidebar | `#f4f4f5` | `#1a1c20` |
+| Table, inputs, cards | `#ffffff` | `#1e2126` |
+| Name and unit rows | `#fff9dd` | `#2c291c` |
+| Main text | `#202228` | `#e8eaee` |
+| Links and chosen tabs | `#0062d1` | `#7db4ff` |
+| Main button | `#0a6fe6` | `#0a6fe6` |
+
+## Motion
+
+- Buttons, inputs and switches change softly in 0.14 to 0.17 seconds.
+- Menus, windows, side panels and messages fade or slide in within 0.2 seconds.
+- Tables, graphs and dragging have no animation. They must follow the hand at once.
+- If the computer is set to show less motion, all of this is off.
+- After a click, the design does its work in about 10 milliseconds, with 344 rows. The real app has larger data, so Phase 3 and Phase 4 must measure this again.
 
 ## Not in this design yet
 

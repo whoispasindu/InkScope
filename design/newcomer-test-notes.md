@@ -1,5 +1,9 @@
 # Notes for the person watching
 
+## Result, 31 December 2026
+
+One person did the test. The owner reported no step that needed help. The tester asked for two things: a dark mode and a smoother feel. Both are now in the design. The table below was not filled in.
+
 Do not show this page to the tester. Give them only [newcomer-test.md](newcomer-test.md).
 
 ## Before
