@@ -34,8 +34,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | Phase | What you can do at the end | Size | Status |
 | --- | --- | --- | --- |
 | 0. Get ready | Know that the risky tools work | S | Done |
-| 1. UI design | Click through the worksheet and graph screens before they are coded | M | Done, in review |
-| 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | Not started |
+| 1. UI design | Click through the worksheet and graph screens before they are coded | M | Done |
+| 2. Data core | Import CSV and Excel, even very large files, without losing anything | M | In progress |
 | 3. Worksheet | Open, edit, sort, filter and calculate in a real app | L | Not started |
 | 4. Graphs | Make and style the common scientific graphs | L | Not started |
 | 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Not started |
@@ -482,4 +482,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 and 1 are finished and wait for the owner's review in one pull request. The newcomer test is done, and the dark mode and soft motion that the tester asked for are in the design. After the merge, Phase 2 starts on a new branch called `phase-2-data-core`.
+Phases 0 and 1 are merged. Phase 2, the data core, is being built on the branch `phase-2-data-core`.
