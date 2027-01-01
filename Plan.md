@@ -338,7 +338,7 @@ The automatic tests check this. 11 nonlinear NIST sets, from both official start
 
 ### Phase 8. Statistical tests
 
-- [ ] Design and approve the screens for this phase.
+- [x] Design and approve the screens for this phase.
 - [ ] t-tests, one-way and two-way ANOVA, common non-parametric tests, and corrections for multiple comparisons.
 - [ ] Show each test's assumptions and effect size. Never choose a test silently.
 - [ ] Box and violin plots, with significance marks linked to the test.
@@ -499,4 +499,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 7 are merged and Release 0.1 is public. Phase 8, statistical tests, is on the branch `phase-8-statistical-tests`. Its screens are designed and wait for the owner's approval. Before the end of the phase, a person qualified in statistics must review the results. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.
+Phases 0 to 7 are merged and Release 0.1 is public. Phase 8, statistical tests, is on the branch `phase-8-statistical-tests`. Its screens are approved. Before the end of the phase, a person qualified in statistics must review the results. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.

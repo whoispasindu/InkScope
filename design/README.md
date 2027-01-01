@@ -13,8 +13,8 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
 | Analysis | Same artifact, the frame called Analysis. The Graph frame has a new tool that selects a part of a curve. | Approved, 31 December 2026 |
 | Fitting and peaks | Same artifact, the frame called Fitting and peaks. The Graph frame has two more choices for a part of a curve: Curve fit and Peaks. | Approved, 1 January 2027 |
-| Tests | Same artifact, the frame called Tests | Waits for the owner |
-| Box and violin plots | Same artifact, the frame called Box and violin | Waits for the owner |
+| Tests | Same artifact, the frame called Tests | Approved, 1 January 2027 |
+| Box and violin plots | Same artifact, the frame called Box and violin | Approved, 1 January 2027 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
