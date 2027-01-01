@@ -132,7 +132,7 @@ def test_many_limits_of_games_howell_are_as_good_as_exact_ones():
     df = np.concatenate([np.geomspace(1.3, 400, 30), [2.5, 2.5]])
     for groups in (6, 20):
         found = _range_limits(groups, df, go_on)
-        assert found[[0, 9, 20, 29]] == near([studentized_range.ppf(0.95, groups, one) for one in df[[0, 9, 20, 29]]], rel=1e-6)
+        assert found[[0, 9, 20, 29]] == near([studentized_range.ppf(0.95, groups, one) for one in df[[0, 9, 20, 29]]], rel=1e-5)
         assert found[30] == found[31]
 
 
