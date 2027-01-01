@@ -150,8 +150,17 @@ class LibraryRequests:
                 after = replace(after, key=free_key("Item", library.by_key))
             after = replace(after, collections=tuple(one.id for one in library.collections if one.id == request["collection"]))
         refuse_mistakes(wrong)
-        written = self._follow(paper, [(before, after)]) if before else ()
+        written = self._follow(paper, [(before, after)]) if before else self._entry_if_cited(paper, after)
         return self.done(library.with_items(after) if after != before else library, written, item=after.id, key=after.key)
+
+    def _entry_if_cited(self, paper: CitedPaper | None, item: "LibraryItem") -> "tuple[PaperEdit, ...]":
+        """A new item for a key that the paper uses already. Without its entry, the citation would still be a question mark."""
+        from .paper_change import PaperChange
+        if paper is None or not paper.places.get(item.key) or paper.references.written_by_hand:
+            return ()
+        change = PaperChange(paper.source)
+        paper.references.add(change, [item])
+        return change.write()
 
     def _follow(self, paper: CitedPaper | None, changed: "list[tuple[LibraryItem, LibraryItem]]") -> "tuple[PaperEdit, ...]":
         """Makes the same changes in the entries of the paper."""

@@ -116,6 +116,12 @@ export class PaperEditor extends Store<EditorNow> {
     this.#screen = screen
   }
 
+  /** The open file and its cursor. Null before the first file */
+  place(): { file: string; at: number } | null {
+    const { file } = this.now()
+    return file ? { file, at: this.#view.state.selection.main.head } : null
+  }
+
   focus() {
     this.#view.focus()
   }

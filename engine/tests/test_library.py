@@ -264,9 +264,9 @@ def test_an_item_without_author_and_year_gets_a_key_too(writer):
 
 
 def test_repairs(writer):
-    writer.write({"main.tex": MAIN.replace("The end", r"\cite{Sun2021} and \cite{Treloar1975} and \cite{B1999} The end"), "refs.bib": REFS + "\n@article{Gong2010,\n  title = {Why?},\n  year  = {2010}\n}\n"})
     writer.ask("library")
     add(writer, title="Old", authors="A B", year="1999")
+    writer.write({"main.tex": MAIN.replace("The end", r"\cite{Sun2021} and \cite{Treloar1975} and \cite{B1999} The end"), "refs.bib": REFS + "\n@article{Gong2010,\n  title = {Why?},\n  year  = {2010}\n}\n"})
     found = {repair["kind"]: repair for repair in writer.ask("library")["repairs"]}
     assert set(found) == {"typo", "lost", "absent", "twice"}
     assert found["typo"]["meant"]["key"] == "Sun2012" and found["lost"]["key"] == "Treloar1975" and found["lost"]["place"]["line"] == 9
@@ -279,6 +279,14 @@ def test_repairs(writer):
     assert refs(writer).count("Gong2010") == 1 and [repair["kind"] for repair in writer.ask("library")["repairs"]] == ["lost"]
     writer.go("undo")
     assert refs(writer).count("Gong2010") == 2
+
+
+def test_a_new_item_for_a_key_that_is_cited_already(writer):
+    writer.write({"main.tex": MAIN.replace("The end", r"\cite{Treloar1975} The end")})
+    made = writer.ask("save_item", item="", form=FORM | {"title": "Rubber", "key": "Treloar1975"}, collection="")
+    assert made["wrote"] == ["refs.bib"] and "@article{Treloar1975," in refs(writer) and writer.ask("library")["repairs"] == []
+    writer.go("undo")
+    assert refs(writer) == REFS
 
 
 def test_a_key_that_belongs_to_another_work_in_the_paper(writer):
