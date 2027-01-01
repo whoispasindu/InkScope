@@ -13,7 +13,7 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from .analysis_requests import AnalysisRequests
 from .figure_requests import FigureRequests
@@ -229,10 +229,24 @@ def _system_message(error: OSError) -> str:
     return "The file could not be read or written."
 
 
+def _own_input() -> BinaryIO:
+    """The requests of the app, where only this file can read them.
+
+    Some libraries look at the standard input when they load. On Windows they would wait there forever, because one thread always reads it.
+    """
+    own = os.fdopen(os.dup(sys.stdin.fileno()), "rb")
+    nothing = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(nothing, sys.stdin.fileno())
+    os.close(nothing)
+    return own
+
+
 def run() -> None:
     """Works until the app closes the input or stops."""
     output = os.fdopen(os.dup(sys.stdout.fileno()), "w", encoding="utf-8", newline="\n")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())  # Only answers go to the app, also if a library prints something.
+
+    requests = _own_input()
 
     one_at_a_time = threading.Lock()
 
@@ -252,7 +266,7 @@ def run() -> None:
     def read_requests() -> None:
         code = 1  # A line that is not a request
         try:
-            for line in sys.stdin.buffer:
+            for line in requests:
                 request = json.loads(line)
                 if b"\\ud" in line:  # Half a letter cannot be saved, so a question mark takes its place.
                     request = json.loads(json.dumps(request, ensure_ascii=False).encode("utf-8", "replace"))

@@ -12,6 +12,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Page with several graphs | Same artifact, the frame called Page | Approved, 31 December 2026 |
 | Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
 | Analysis | Same artifact, the frame called Analysis. The Graph frame has a new tool that selects a part of a curve. | Approved, 31 December 2026 |
+| Fitting and peaks | Same artifact, the frame called Fitting and peaks. The Graph frame has two more choices for a part of a curve: Curve fit and Peaks. | Approved, 1 January 2027 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -161,6 +162,32 @@ These add to the approved Analysis screen and the new tool of the Graph screen.
 | **Worksheet, Graph, Analysis** | An excluded value belongs to the sheet, so every graph and report leaves it out. It stays in the sheet, gray and struck through, with its reason. |
 | **Graph** | A fitted line follows its report. Its equation goes into the figure caption. |
 | **Worksheet** | The right mouse button opens the same list as the Edit menu |
+
+## Fitting and peaks: three new kinds of report
+
+They live on the approved Analysis screen, under "New analysis". Reports, range, excluded points and "Use results" work as before. The original design had no screens for this.
+
+| Report | What it does |
+| --- | --- |
+| **Curve fit** | Gaussian, Lorentzian, exponential decay and rise, power law, polynomial (order 2 to 6), or your own equation |
+| **Peaks** | Smooth, remove a baseline, find and measure peaks. If you want, fit all peaks together. |
+| **Smooth and baseline** | Makes a new curve. "Use results" puts it in a graph or a new sheet. |
+
+| Part | Decision |
+| --- | --- |
+| **Raw data** | The measured curve never changes and stays visible in gray. Settings of the new curve are part of the report. |
+| **Parameters** | InkScope chooses the starting values and shows them in gray. You can type a start, a smallest and a largest value, or keep a parameter fixed. |
+| **Own equation** | Only x, numbers, brackets, + − * / ^, pi and these functions: exp, ln, log, sqrt, abs, sin, cos, tan. `log` has base 10, as in the worksheet. Other names are parameters, at most 10. The user gives their starting values. |
+| **Weights** | All the same, 1 / Y or 1 / Y² |
+| **Results** | Value, standard error, 95 % interval, residuals, R² and a sentence to copy. An error shows two digits, and its value stops at the same place. |
+| **A fit that fails** | A yellow message says what happened and what to do. The table shows dashes and there is no curve. |
+| **A fit that is not certain** | A message says so when a parameter stops at its limit, when two parameters depend strongly on each other, or when the points cannot give errors |
+| **Smoothing** | None, Savitzky–Golay with the real distances in X, or moving average. A message warns when the highest peak gets more than 12 % lower. |
+| **Baseline** | None, automatic (arPLS: Baek, Park, Ahn and Choo, 2015), a line between the ends, or points chosen in the graph |
+| **Peaks** | Position, height, width at half height, area and share. Click the curve to add a peak, or its number to remove it. "Overlaps" stands where the width cannot be measured. |
+| **Fitted peaks** | Fitted to the measured values, not to the smooth curve. The errors do not include the choice of the baseline, and the report says so. |
+
+The numbers in the frame are calculated there from real data. The Raman spectra are from Rodriguez, Aguado, Valiente and Gómez ([10.5281/zenodo.17044130](https://doi.org/10.5281/zenodo.17044130), CC BY 4.0). The adsorption example is NIST's Misra1a, and the frame gives NIST's certified values.
 
 ## Other original screens: what to keep, change or remove
 
@@ -321,3 +348,19 @@ The newcomer test showed that a dark mode is needed. Every screen now has one.
 ## Not in this design yet
 
 In the design, nothing is really saved by the Export page, and its preview is not drawn by Matplotlib. The real app does both. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.
+
+## Small decisions made while building Phase 7
+
+These add to the approved screens for fitting and peaks.
+
+| Screen | Decision |
+| --- | --- |
+| **Curve fit** | A value and its error stop at the same digit: 238.9 ± 2.7. The full numbers are in the CSV file. |
+| **Curve fit** | Fixing a parameter without a start keeps the value that was just found, so nothing jumps |
+| **Curve fit** | If the starting curve is far from the points, the graph stays on the points |
+| **Peaks** | Two peaks that overlap at half height have no width. The table says "Overlaps" and does not guess. |
+| **Peaks** | Peaks that point down need a baseline, so choosing "Down" also turns on the automatic one |
+| **Peaks** | "Chosen points" begins with a few points that InkScope suggests |
+| **Smooth and baseline** | An even number of points becomes the next odd one, so each point has as many neighbors on both sides |
+| **Graph** | A peak name moves to a free place when it would cover another one. A name with no room is left out. |
+| **Graph** | The settings of fitted lines, curves and peaks are together under "From reports" |

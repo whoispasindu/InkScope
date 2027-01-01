@@ -2,11 +2,15 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
 
+from inkscope.analysis_records import AnalysisSettings
+from inkscope.fit_settings import CurveSettings
 from inkscope.worker import Worker
 
 ENGINE = Path(__file__).parents[1]
@@ -253,3 +257,17 @@ def test_an_analysis_from_start_to_end(app, tmp_path):
     assert app.result("move_analysis", analysis=now, table=table) == {"analysis": now, "notes": []}
     assert app.result("remove_analysis", analysis=made["analysis"])["project"]["analyses"] == []
     assert "at least one column" in app.ask("run_analysis", analysis={**now, "ys": []})["error"]
+
+
+def test_a_curve_can_be_fitted_while_the_engine_waits_for_the_next_request(app, tmp_path):
+    """On Windows, loading SciPy stopped forever, because one of its libraries looks at the input that another thread was reading."""
+    source = tmp_path / "points.csv"
+    source.write_text("x,y\n" + "".join(f"{x},{x * x}\n" for x in range(9)), "utf-8")
+    app.result("create_project", parent=str(tmp_path), name="Fits")
+    table = app.result("import_files", files=[{"path": str(source)}])["added"][0]
+    settings = asdict(AnalysisSettings("curve", table, ("c2",), curve=CurveSettings("polynomial", 2)))
+    stop = threading.Timer(30, app.process.kill)
+    stop.start()
+    found = app.result("run_analysis", analysis=settings)["datasets"][0]["more"]["parameters"]
+    stop.cancel()
+    assert [round(one["value"], 6) for one in found] == [0, 0, 1]

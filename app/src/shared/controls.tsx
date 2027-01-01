@@ -139,7 +139,7 @@ export function Fold({ title, children }: { title: string; children: ReactNode }
 }
 
 /** An input that keeps what is typed until Enter or until it loses the focus. Escape brings the old text back. `data-saved` lets Ctrl+Z undo the last change of the project. */
-export function TextField({ value, onDone, label, placeholder, mono, numeric }: { value: string; onDone: (value: string) => void; label?: string; placeholder?: string; mono?: boolean; numeric?: boolean }) {
+export function TextField({ value, onDone, label, placeholder, mono, numeric, longest }: { value: string; onDone: (value: string) => void; label?: string; placeholder?: string; mono?: boolean; numeric?: boolean; longest?: number }) {
   const [draft, setDraft] = useState<string | null>(null)
   const done = () => {
     if (draft !== null && draft !== value) onDone(draft)
@@ -150,6 +150,7 @@ export function TextField({ value, onDone, label, placeholder, mono, numeric }: 
       aria-label={label}
       placeholder={placeholder}
       data-saved={draft === null ? '' : undefined}
+      maxLength={longest}
       value={draft ?? value}
       spellCheck={false}
       inputMode={numeric ? 'numeric' : undefined}

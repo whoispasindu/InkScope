@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ANALYSIS_KINDS } from '../../shared/analysisKinds.ts'
+import { GRAPH_ANALYSIS_KINDS } from '../../shared/analysisKinds.ts'
 import { limitText } from '../../shared/analysisText.ts'
 import { useApp } from '../../shared/app.ts'
 import type { DrawnCurve, Kind } from '../../shared/engine.ts'
@@ -39,7 +39,7 @@ export function PartWindow({ curve, part, left, top, onClose }: { curve: DrawnCu
   return (
     <div className="pop menu graph-part" role="group" aria-label="Chosen part" style={{ left, top }} onKeyDown={(event) => event.key === 'Escape' && onClose()}>
       <p><strong className="cut">{name}</strong>{range}</p>
-      {ANALYSIS_KINDS.map(({ kind: analysis, name: text, icon }) => (
+      {GRAPH_ANALYSIS_KINDS.map(({ kind: analysis, name: text, icon }) => (
         <button key={analysis} onClick={() => void makeAnalysis(curveAnalysis(analysis, settings, curve, part))}>
           <span className="graph-part-kind"><Icon name={icon} color="var(--icon-purple)" />{text}</span>
         </button>

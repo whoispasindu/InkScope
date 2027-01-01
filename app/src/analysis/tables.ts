@@ -1,4 +1,4 @@
-import { resultNumber, resultX, withUnit } from '../shared/analysisText.ts'
+import { resultNumber, resultX, valueWithError, withUnit } from '../shared/analysisText.ts'
 import type { AnalysisResult, Dataset } from '../shared/engine.ts'
 import { whole } from '../shared/text.ts'
 
@@ -85,6 +85,38 @@ export function reportTables(result: AnalysisResult, decimals: number): Record<s
           result.datasets,
           [{ text: 'Point before' }, { text: 'Highest' }, { text: 'Point after' }],
           (_, { before, y, after }) => [before === null ? 'First point' : show(before), show(y), after === null ? 'Last point' : show(after)],
+        ),
+      }
+    case 'curve': {
+      const parameters = result.datasets.find((dataset) => dataset.numbers)?.more?.parameters ?? []
+      const r2Text = (value: number | null) => value?.toFixed(5) ?? '–'
+      return {
+        all: table(
+          result.datasets,
+          [...parameters.map(({ name, unit }) => ({ text: withUnit(name, unit), tip: 'The value and its standard error' })), { text: 'R²' }, N],
+          ({ more }, { r2, count }) => [...more!.parameters.map(({ value, se }) => valueWithError(value, se, decimals)), r2Text(r2), whole(count)],
+        ),
+        quality: table(
+          result.datasets,
+          [N, { text: withUnit('Residual SD', units.y), tip: 'Typical distance of a point from the curve' }, { text: 'R²', tip: 'How much of the spread in Y the curve explains. 1 is all of it.' }, { text: 'Adjusted R²', tip: 'R², corrected for the number of points and parameters' }, { text: 'Steps', tip: 'How many steps the search needed' }, EXCLUDED],
+          ({ excluded }, { count, residual_sd, r2, adjusted_r2, steps }) => [whole(count), show(residual_sd), r2Text(r2), r2Text(adjusted_r2), whole(steps), whole(excluded.length)],
+        ),
+      }
+    }
+    case 'peaks':
+      return {
+        all: table(
+          result.datasets,
+          [{ text: 'Peaks' }, { text: withUnit('Highest peak at', units.x) }, { text: withUnit('Its height', units.y) }, { text: withUnit('Area of all peaks', units.area) }, N, EXCLUDED],
+          ({ excluded }, { peaks, highest_x, highest, area, count }) => [whole(peaks), show(highest_x), show(highest), show(area), whole(count), whole(excluded.length)],
+        ),
+      }
+    case 'smooth':
+      return {
+        all: table(
+          result.datasets,
+          [{ text: withUnit('Highest', units.y), tip: 'Of the new curve' }, { text: withUnit('Lowest', units.y), tip: 'Of the new curve' }, { text: withUnit('Noise removed', units.y), tip: 'As a standard deviation' }, N, EXCLUDED],
+          ({ excluded }, { highest, lowest, noise, count }) => [show(highest), show(lowest), show(noise), whole(count), whole(excluded.length)],
         ),
       }
   }

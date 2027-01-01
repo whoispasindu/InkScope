@@ -4,29 +4,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { answerDialog, catchCopies } from './driver.js'
-import { cellIs, cellPoint, choose, chooseMenu, everySize, fixtures, runSteps, step } from './steps.js'
-
-/** Waits until a section of the report has these words. */
-const seeIn = (page, name, text) => page.until(`“${text}” in ${name}`, (wanted, words) => document.querySelector(`.report-section[aria-label="${wanted}"]`)?.innerText.replaceAll(/\s+/g, ' ').includes(words), name, text)
-const newReport = async (page, kind) => {
-  await page.click('.report-toolbar button', 'New analysis')
-  await page.click('[role=menuitem]', kind)
-}
-const importFile = async (page, file) => {
-  answerDialog(path.join(fixtures, file))
-  await page.press('Ctrl+i')
-  await page.click('button.main', 'Import 1 table')
-  await page.click('.dialog button.main', 'Open worksheet')
-}
-/** Where a part of the graph is on the screen. `x` and `y` go from 0 to 1 inside its frame. */
-const inChart = (page, name, x, y) =>
-  page.run((wanted, across, down) => {
-    const svg = document.querySelector(`.report-section[aria-label="${wanted}"] svg.drag, .report-section[aria-label="${wanted}"] .chart-paper svg`)
-    svg.scrollIntoView({ block: 'center' })
-    const box = svg.getBoundingClientRect()
-    const height = svg.viewBox.baseVal.height
-    return { x: box.x + ((84 + across * 762) / 860) * box.width, y: box.y + ((10 + down * (height - 58)) / height) * box.height }
-  }, name, x, y)
+import { cellIs, cellPoint, choose, chooseMenu, everySize, importFile, inChart, newReport, runSteps, seeIn, step } from './steps.js'
 
 step('the first report of a project is one click away', async (page) => {
   await page.see('Rubber tensile tests')
@@ -159,7 +137,7 @@ step('results can be copied, saved, made into a sheet, and drawn in a graph', as
   await page.picture('show-line')
   await page.click('.line-graphs button', 'A new graph')
   await page.until('the graph', () => Boolean(document.querySelector('.desk-page:not(.busy) canvas')))
-  await page.see('Fitted lines', '.panel')
+  await page.see('From reports', '.panel')
   await page.picture('line-in-graph')
 })
 

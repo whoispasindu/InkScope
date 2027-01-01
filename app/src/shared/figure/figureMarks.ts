@@ -1,11 +1,14 @@
+import { resultNumber } from '../analysisText.ts'
 import type { Drawing, GraphSettings } from '../engine.ts'
 import type { FigureLayout, PlotArea } from './figureLayout.ts'
 import { textWidth } from './measure.ts'
 import { richText } from './richText.ts'
-import { GRID, INK, round2 } from './units.ts'
+import { clamp, GRID, INK, round2 } from './units.ts'
 
 const MAJOR_TICK_MM = 1.3
 const MINOR_TICK_RATIO = 0.55
+/** Where the name of a peak can go, in lines away from the peak. Below zero it stands over the curve. */
+const NAME_STEPS = [0, 1, 2, 3, -1, -2, -3]
 
 export type Ends = [x1: number, y1: number, x2: number, y2: number]
 
@@ -126,6 +129,30 @@ function legendMarks(layout: FigureLayout): PanelMarks['legend'] {
   }
 }
 
+/** The position of each peak, beside its top. A higher peak has its place first. A name that has no room is left out. */
+function peakNames(drawing: Drawing, layout: FigureLayout): MarkText[] {
+  const { fontSize: size, font, plot } = layout
+  const taken: { x: number; y: number; half: number }[] = []
+  const names = drawing.fits.flatMap(({ curve: key, labels }) => {
+    const curve = layout.shown.find((item) => item.key === key)
+    return curve ? labels.map((label) => ({ ...label, at: [layout.x(label.x), layout.y(label.y, curve.right)] })) : []
+  })
+  return names
+    .filter(({ at: [x, y] }) => x >= plot.left && x <= plot.left + plot.width && y >= plot.top && y <= plot.top + plot.height)
+    .toSorted((a, b) => (a.below ? b.at[1] - a.at[1] : a.at[1] - b.at[1]))
+    .flatMap(({ at: [x, top], value, below }) => {
+      const text = resultNumber(value)
+      const half = textWidth(text, size, font) / 2
+      const [first, last] = [plot.top + size, plot.top + plot.height - size * 0.3]
+      const beside = below ? top + size * 1.2 : top - size * 0.45
+      const isFree = (y: number) => !taken.some((other) => Math.abs(other.x - x) < other.half + half + size * 0.2 && Math.abs(other.y - y) < size)
+      const y = NAME_STEPS.map((step) => clamp(beside + (below ? step : -step) * size, first, last)).find(isFree)
+      if (y === undefined) return []
+      taken.push({ x, y, half })
+      return [plainMark(text, { x, y, size, font, align: 'middle' })]
+    })
+}
+
 /** Used by the screen and by the final figure, so both show the same lines and texts in the same places. */
 export function figureMarks(settings: GraphSettings, drawing: Drawing, layout: FigureLayout): PanelMarks {
   const { fontSize: size, font, titles } = layout
@@ -148,6 +175,7 @@ export function figureMarks(settings: GraphSettings, drawing: Drawing, layout: F
       ...richMarks(titles.x, { ...layout.xTitlePos, size, font, align: 'middle' }),
       ...richMarks(titles.y, { ...layout.yTitlePos, size, font, align: 'middle', turn: 'up' }),
       ...(layout.rightTitlePos ? richMarks(titles.right, { ...layout.rightTitlePos, size, font, align: 'middle', turn: 'down' }) : []),
+      ...peakNames(drawing, layout),
       ...settings.notes.flatMap((note) => richMarks(note.text, { x: note.x, y: note.y, size, font })),
     ],
   }

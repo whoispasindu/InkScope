@@ -60,8 +60,8 @@ export function dateAxis(least: number, most: number, count: number): Axis {
 
 export const makeAxis = (kind: Kind, least: number, most: number, count: number) => (kind === 'date' ? dateAxis(least, most, count) : numberAxis(least, most, count))
 
-/** Rounds a dragged limit, because 12.4 is easier to read than 12.3981. */
-export function roundToAxis(value: number, axis: Axis, kind: Kind): number {
-  const unit = kind === 'date' ? (axis.high - axis.low > 7 * DAY ? DAY : SECOND) : axis.step / 20
+/** Rounds a dragged limit, because 12.4 is easier to read than 12.3981. `parts` says how fine, for each step of the axis. */
+export function roundToAxis(value: number, axis: Axis, kind: Kind, parts = 20): number {
+  const unit = kind === 'date' ? (axis.high - axis.low > 7 * DAY ? DAY : SECOND) : axis.step / parts
   return Number((Math.round(value / unit) * unit).toPrecision(kind === 'date' ? 16 : 6))
 }

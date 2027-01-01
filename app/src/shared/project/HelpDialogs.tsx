@@ -36,7 +36,7 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
     },
     {
       title: 'Calculate results',
-      body: 'Open the Analysis tab for statistics, a linear fit, the area under a curve or the highest value. A report follows its data: change a value and the numbers change too. In a graph, choose “Select a part of the curve” to analyze only that part.',
+      body: 'Open the Analysis tab for statistics, areas, the highest value, a line or a curve through your points, peaks, or a smoother curve. A report follows its data: change a value and the numbers change too. In a graph, choose “Select a part of the curve” to analyze only that part.',
     },
     {
       title: 'Leave out a bad value',

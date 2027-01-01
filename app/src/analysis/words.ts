@@ -1,6 +1,8 @@
 import { limitText, resultNumber, resultX } from '../shared/analysisText.ts'
+import { curveWords, parameterList } from '../shared/curveWords.ts'
 import type { AnalysisResult, AnalysisSettings, Dataset, Table } from '../shared/engine.ts'
-import { whole } from '../shared/text.ts'
+import { SHAPE_NAMES, signalText } from '../shared/signalWords.ts'
+import { many, whole } from '../shared/text.ts'
 
 /** “Strain from 0 to 100 %”, “Rows 1 to 20” or “All rows” */
 export function rangeText(settings: AnalysisSettings, dataset: Dataset | undefined): string {
@@ -29,6 +31,8 @@ export function sentence(result: AnalysisResult, place: number, settings: Analys
   const x = (value: number) => resultX(value, x_kind, settings.decimals) + unit(units.x)
   const range = settings.range === 'all' ? '' : ` Range used: ${rangeText(settings, dataset)}.`
   const end = range + excludedText(dataset)
+  const how = signalText(settings.signal, dataset.key)
+  const made = `${how[0].toUpperCase()}${how.slice(1)}.`
   switch (result.kind) {
     case 'statistics': {
       const { mean, sd, count } = result.datasets[place].numbers!
@@ -45,6 +49,21 @@ export function sentence(result: AnalysisResult, place: number, settings: Analys
     case 'highest': {
       const { y, x: at } = result.datasets[place].numbers!
       return `${who}: highest value ${show(y)}${unit(units.y)} at ${x(at)}.${end}`
+    }
+    case 'curve': {
+      const { numbers, more } = result.datasets[place]
+      const { inText, equation } = curveWords(settings.curve)
+      const weights = { same: '', counts: ' Weights: 1 / Y.', relative: ' Weights: 1 / Y².' }[settings.curve.weights]
+      return `${who}: ${inText}, ${equation}, with ${parameterList(more!.parameters, settings.decimals)} (value ± SE, R² = ${numbers!.r2?.toFixed(5) ?? 'not defined'}, n = ${whole(numbers!.count)}).${weights}${end}`
+    }
+    case 'peaks': {
+      const { peaks, highest_x, r2 } = result.datasets[place].numbers!
+      const fitted = r2 === null ? '' : `, fitted together as ${SHAPE_NAMES[settings.signal.shape]} ${peaks === 1 ? 'peak' : 'peaks'} (R² = ${r2.toFixed(4)})`
+      return `${who}: ${many(peaks, 'peak')}${fitted}. The highest is at ${x(highest_x)}. ${made}${end}`
+    }
+    case 'smooth': {
+      const { lost, noise } = result.datasets[place].numbers!
+      return `${who}: ${made[0].toLowerCase()}${made.slice(1)}${noise === null ? '' : ` Smoothing made the highest value ${lost.toFixed(1)} % lower.`}${end}`
     }
   }
 }

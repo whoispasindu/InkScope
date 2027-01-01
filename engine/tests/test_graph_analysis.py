@@ -14,6 +14,7 @@ from inkscope.analysis_requests import AnalysisRequests
 from inkscope.exclusions import exclude
 from inkscope.figure_drawing import FigureDrawer
 from inkscope.figure_requests import FigureRequests
+from inkscope.fit_settings import CurveSettings, SignalSettings
 from inkscope.fitted_lines import can_show
 from inkscope.graph_drawing import draw
 from inkscope.graph_records import AxisSettings, GraphSettings, with_styles
@@ -160,6 +161,66 @@ def test_results_as_text_file_and_sheet(work, tmp_path):
     assert list((workspace.project.folder / "data" / "incoming").iterdir()) == []
     workspace.undo()
     assert len(workspace._now.sheets) == 1
+
+
+X = np.linspace(0, 60, 301)
+SPECTRUM = "shift (nm),light (V)\n" + "".join(f"{x},{10 + 0.1 * x + 8 * np.exp(-((x - 20) / 2) ** 2) + 5 * np.exp(-((x - 40) / 3) ** 2)}\n" for x in X.tolist())
+SIGNAL = SignalSettings("mean", 3, baseline="ends")
+
+
+@pytest.fixture
+def spectrum(workspace_of):
+    """A project with a spectrum, and a function that calculates and shows an analysis of it"""
+    workspace = workspace_of(SPECTRUM)
+    table = workspace._now.sheets[0].record.id
+    operations = AnalysisRequests(lambda: workspace, go_on).operations
+
+    def make(kind, **more):
+        made = workspace.add_analysis(f"{kind} {len(workspace.fits())}", AnalysisSettings(kind, table, ("c2",), **more))
+        new = operations["graphs_for_line"]({"analysis": made})["new"]
+        drawn = draw(workspace.sheet(table).used(), graph(table, new["kind"], fits=(made,)), go_on, workspace.fits())
+        return made, new, drawn
+    return workspace, operations, make
+
+
+def test_a_graph_shows_a_fitted_curve_a_new_curve_and_the_names_of_peaks(spectrum):
+    _, _, make = spectrum
+    made, new, drawn = make("curve", curve=CurveSettings("gaussian"), range="x", start=15.0, end=25.0)
+    curve, = drawn["fits"]
+    assert (new["kind"], curve["kind"], curve["analysis"], curve["dash"], curve["colors"][0], curve["labels"]) == ("scatter", "curve", made, "solid", "#111111", [])
+    assert max(curve["y"]) == pytest.approx(20, abs=0.1) and (curve["x"][0], curve["x"][-1]) == (15, 25) and curve["parameters"][2]["name"] == "xc"
+    _, new, drawn = make("peaks", signal=SIGNAL)
+    names, = drawn["fits"]
+    assert new["kind"] == "line" and names["x"] == [] and [round(label["value"]) for label in names["labels"]] == [20, 40]
+    assert names["labels"][0]["y"] == pytest.approx(20, abs=0.1) and drawn["y_axis"]["high"] > 20.5
+    fitted, = make("peaks", signal=replace(SIGNAL, shape="gaussian"))[2]["fits"]
+    assert np.interp(20, fitted["x"], fitted["y"]) == pytest.approx(20, abs=0.1) and np.interp(30, fitted["x"], fitted["y"]) == pytest.approx(13, abs=0.1) and fitted["dash"] == "dashed"
+    _, new, drawn = make("smooth", signal=SIGNAL)
+    smooth, = drawn["fits"]
+    assert max(smooth["y"]) == pytest.approx(8, abs=0.1) and smooth["dash"] == "solid" and drawn["y_axis"]["low"] <= 0 and new["styles"]["c2"]["color"] == "#8a93a3"
+
+
+def test_the_results_of_fits_peaks_and_new_curves(spectrum):
+    workspace, operations, make = spectrum
+    def table_of(made):
+        return [line.split("\t") for line in operations["copy_results"]({"analysis": made})["text"].splitlines()]
+    names, values = table_of(make("curve", curve=CurveSettings("polynomial", 2))[0])
+    assert names[:7] == ["Dataset", "b0 (V)", "b0 SE (V)", "b0 95 % ± (V)", "b1 (V/nm)", "b1 SE (V/nm)", "b1 95 % ± (V/nm)"] and len(names) == len(values) and names[-3:] == ["From X (nm)", "To X (nm)", "Excluded"]
+    peaks = table_of(make("peaks", signal=SIGNAL)[0])
+    assert peaks[0] == ["Dataset", "Peak", "Position (nm)", "Height (V)", "Width (nm)", "Area (V·nm)", "Share (%)"] and [row[:3] for row in peaks[1:]] == [["light", "1", "20"], ["light", "2", "40"]]
+    assert table_of(make("peaks", signal=replace(SIGNAL, shape="gaussian"))[0])[0][2:5] == ["Position (nm)", "Position SE (nm)", "Height (V)"]
+    curves = make("smooth", signal=SIGNAL)[0]
+    made = workspace.sheet(operations["sheet_from_results"]({"analysis": curves})["table"])
+    assert made.rows == 301 and [(column.name, column.unit, column.role) for column in made.record.columns] == [("shift", "nm", "X"), ("light", "V", "Y"), ("light, baseline", "V", "Y"), ("light, new curve", "V", "Y")]
+
+
+def test_a_group_without_a_fit_has_an_empty_row(workspace_of):
+    workspace = workspace_of("x,y,kind\n1,1,b\n" + "".join(f"{x},{x * x},c\n" for x in range(6)))
+    table = workspace._now.sheets[0].record.id
+    fit = workspace.add_analysis("Fit", AnalysisSettings("curve", table, ("c2",), group="c3", curve=CurveSettings("polynomial", 2)))
+    text = AnalysisRequests(lambda: workspace, go_on).operations["copy_results"]({"analysis": fit})["text"]
+    first, second = (line.split("\t") for line in text.splitlines()[1:])
+    assert first[0] == "b" and set(first[1:-1]) == {""} and float(second[7]) == pytest.approx(1)
 
 
 def test_no_results_make_no_file(work, tmp_path):

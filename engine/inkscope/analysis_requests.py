@@ -86,14 +86,9 @@ class AnalysisRequests:
         return {"graphs": graphs, "new": asdict(graph_of_fit(sheet, fit, self._cancelled))}
 
     def _results(self, analysis: str) -> "ResultTable":
-        from .analysis_run import run_analysis
-        from .result_table import ResultColumn, result_table
-        workspace = self._opened()
-        settings = workspace.analysis(analysis).settings
-        sheet = workspace.sheet(settings.table)
-        group = sheet.columns.get(settings.group)
-        heading = group and ResultColumn(group.name, group.unit, "X" if group.kind == "number" else "Label", group.kind)
-        return result_table(run_analysis(sheet, settings, self._cancelled), heading)
+        from .result_table import result_table
+        settings = self._opened().analysis(analysis).settings
+        return result_table(self._opened().sheet(settings.table), settings, self._cancelled)
 
     def _copy_results(self, request: Request) -> dict[str, Any]:
         table = self._results(request["analysis"])

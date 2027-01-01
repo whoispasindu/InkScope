@@ -6,6 +6,7 @@ import pytest
 
 from inkscope.analysis_records import AnalysisSettings, read_analysis_settings, with_analysis_changes
 from inkscope.exclusions import exclude
+from inkscope.fit_settings import CurveSettings, Knot, ParameterSettings, Place, SignalSettings
 from inkscope.problems import Problem
 from inkscope.records import ProjectState
 from inkscope.sheet_matching import on_other_sheet
@@ -22,6 +23,30 @@ def made(workspace, table=0, **changes):
 def test_settings_survive_json():
     settings = replace(PLAIN, kind="area", range="x", start=1.5, end=9, percent=True, gap="join", decimals=3)
     assert read_analysis_settings(json.loads(json.dumps(asdict(settings)))) == settings
+    curve = CurveSettings("own", 4, "A*x^b", "counts", (ParameterSettings("A", 1.5, 0, None), ParameterSettings("b", 2, fixed=True)))
+    signal = SignalSettings("polynomial", 9, 3, "points", 8, (Knot("c2", 1, 2),), "down", 2.5, 4, "gaussian", (Place("=a", 3),), (Place("c2", 4),))
+    settings = replace(PLAIN, kind="curve", curve=curve, signal=signal)
+    assert read_analysis_settings(json.loads(json.dumps(asdict(settings)))) == settings
+
+
+def test_a_change_of_one_part_keeps_the_others():
+    settings = with_analysis_changes(PLAIN, {"kind": "peaks", "signal": {"baseline": "auto", "added": [{"curve": "c2", "x": 5}]}})
+    settings = with_analysis_changes(settings, {"signal": {"width": 21}, "curve": {"order": 5}})
+    assert (settings.signal.baseline, settings.signal.width, settings.signal.added, settings.curve.order, settings.curve.function) == ("auto", 21, (Place("c2", 5),), 5, "gaussian")
+
+
+@pytest.mark.parametrize(("part", "changes", "message"), [
+    ("curve", {"function": "eval"}, ""), ("curve", {"order": 7}, ""), ("curve", {"order": True}, ""), ("curve", {"equation": "x" * 1001}, ""), ("curve", {"weights": "none"}, ""), ("curve", {"more": 1}, ""),
+    ("curve", {"parameters": [{"name": "A"}]}, ""), ("curve", {"parameters": [asdict(ParameterSettings("A", 1)), asdict(ParameterSettings("A", 2))]}, ""),
+    ("curve", {"parameters": [asdict(ParameterSettings("__class__", 1))]}, ""), ("curve", {"parameters": [asdict(ParameterSettings("A", float("inf")))]}, ""),
+    ("curve", {"parameters": [asdict(ParameterSettings("A", low=2, high=2))]}, "At least"), ("curve", {"parameters": [asdict(ParameterSettings("A", fixed=True))]}, "needs a value"),
+    ("signal", {"smoothing": "strong"}, ""), ("signal", {"width": 10}, "odd"), ("signal", {"width": 203}, ""), ("signal", {"smoothing": "polynomial", "width": 5, "order": 4}, "at least 7 points"),
+    ("signal", {"stiffness": 10}, ""), ("signal", {"least": 0}, "above 0"), ("signal", {"least": 101}, ""), ("signal", {"apart": -1}, ""), ("signal", {"knots": [{"curve": "c2", "x": 1}]}, ""),
+    ("signal", {"added": [{"curve": "../x", "x": 1}]}, ""), ("signal", {"removed": [{"curve": "c2", "x": 1}] * 501}, ""), ("signal", {"direction": "left"}, ""), ("signal", {"shape": "voigt"}, ""),
+])
+def test_wrong_settings_of_fits_and_signals_are_refused(part, changes, message):
+    with pytest.raises(Problem, match=message or "cannot be read"):
+        with_analysis_changes(PLAIN, {part: changes})
 
 
 @pytest.mark.parametrize("changes", [
@@ -100,12 +125,27 @@ def test_analyses_of_a_stranger(workspace_of):
         ProjectState.from_json(state | {"analyses": state["analyses"] * 2})
 
 
+def test_an_analysis_of_release_0_1_has_the_normal_fit_settings(workspace_of):
+    workspace = workspace_of(ONE)
+    workspace.add_analysis("Stiffness", made(workspace))
+    workspace.save()
+    state = json.loads(json.dumps(workspace.project.state.to_json()))
+    settings = state["analyses"][0]["settings"]
+    del settings["curve"], settings["signal"]
+    assert ProjectState.from_json(state).analyses[0].settings == made(workspace)
+    settings["curve"] = asdict(CurveSettings())
+    with pytest.raises(Problem, match="damaged"):
+        ProjectState.from_json(state)
+
+
 def test_another_table_by_name_and_by_place(workspace_of):
     workspace = workspace_of(ONE, TWO, "a,b\n1,2\n", "a,name\n1,x\n")
     one, two, plain, text = workspace._now.sheets
     moved, notes = on_other_sheet(made(workspace, percent=True, range="x", end=10.0), one, two)
     assert (moved.table, moved.ys, moved.percent, moved.end) == (two.record.id, ("c3",), True, 10)
     assert notes == ["“stress” is in MPa, but “stress” is in kPa."]
+    clicked = SignalSettings(knots=(Knot("c2", 1, 2),), added=(Place("c2", 3), Place("c9", 4)))
+    assert on_other_sheet(made(workspace, signal=clicked), one, two)[0].signal == SignalSettings(knots=(Knot("c3", 1, 2),), added=(Place("c3", 3), Place("c9", 4)))
     moved, notes = on_other_sheet(made(workspace), one, plain)
     assert moved.ys == ("c2",) and len(notes) == 2, "other names, so the place counts, and both units are missing"
     with pytest.raises(Problem, match="no column like B, “stress”"):

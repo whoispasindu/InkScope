@@ -1,9 +1,11 @@
 import { withUnit } from '../shared/analysisText.ts'
-import type { AnalysisResult, Dataset, Kind, Points } from '../shared/engine.ts'
+import type { AnalysisResult, AnalysisSettings, Dataset, DrawnPoints, FoundPeak, Kind, Points } from '../shared/engine.ts'
+import { curveCharts } from './curveCharts.ts'
 import { datasetName } from './report.ts'
+import { signalCharts } from './signalCharts.ts'
 import { commonUnits } from './tables.ts'
 
-type Place = [x: number, y: number]
+export type Place = [x: number, y: number]
 
 export interface Mark {
   dataset: Dataset
@@ -20,6 +22,36 @@ export interface Line {
   points: Place[]
   width: number
   opacity: number
+}
+
+/** A calculated curve with its own color. The user can hide it with the key that has the same ID. */
+export interface Stroke {
+  id: string
+  points: Place[]
+  color: string
+  width: number
+  opacity?: number
+  dash?: string
+  /** Also visible while its key is off */
+  always?: boolean
+}
+
+/** The number above a peak, or below a peak that points down */
+export interface Flag {
+  x: number
+  y: number
+  number: number
+  below: boolean
+  /** The peak that a click opens */
+  peak: FoundPeak | null
+}
+
+/** One line of the legend. A click hides or shows what it names. */
+export interface ChartKey {
+  id: string
+  name: string
+  color: string
+  look: 'line' | 'dashed' | 'dot'
 }
 
 /** One graph of a report, in the units of the data */
@@ -45,6 +77,28 @@ export interface Chart {
   fits: Line[]
   /** Highest points */
   diamonds: { place: number; x: number; y: number }[]
+  keys: ChartKey[]
+  strokes: Stroke[]
+  /** Colored parts between a curve and zero. `id` is that of its key. */
+  fills: { id: string; points: Place[]; color: string; opacity: number }[]
+  flags: Flag[]
+  /** Chosen points of a baseline */
+  knots: Place[]
+  /** The Y axis does not have to begin at zero. */
+  free: boolean
+  /** Only excluded points are drawn, but every point can be clicked. */
+  quiet: boolean
+  /** More places that the axes must show */
+  include: Place[]
+}
+
+/** What the graphs of every kind of report begin with */
+export interface ChartParts {
+  base: Omit<Chart, 'id' | 'label'>
+  shown: number[]
+  units: Dataset['units']
+  marksOf: (place: number, points: Points, state: Mark['state']) => Mark[]
+  allMarks: (place: number) => Mark[]
 }
 
 /** More curves than this cannot be told apart in a small graph. */
@@ -56,21 +110,27 @@ export function shownPlaces(count: number, chosen: number): number[] {
   return first.includes(chosen) || chosen >= count ? first : [...first.slice(0, -1), chosen]
 }
 
-const joined = (...parts: Points[]): Place[] =>
+export const placesOf = ({ x, y }: DrawnPoints): Place[] => x.map((at, i) => [at, y[i]])
+
+/** All points in the order of their rows */
+export const joined = (...parts: Points[]): Place[] =>
   parts
     .flatMap((part) => part.row.map((row, i) => ({ row, at: [part.x[i], part.y[i]] as Place })))
     .toSorted((a, b) => a.row - b.row)
     .map((point) => point.at)
 
 /** All graphs of a report, by the name of their section. `whole` also shows the points outside the range. */
-export function reportCharts(result: AnalysisResult, chosen: number, whole: boolean, groupName: string): Record<string, Chart> {
+export function reportCharts(result: AnalysisResult, chosen: number, whole: boolean, groupName: string, settings: AnalysisSettings): Record<string, Chart> {
   const shown = shownPlaces(result.datasets.length, chosen)
   const first = result.datasets[0]
   const units = commonUnits(result)
   const oneName = result.datasets.every((dataset) => dataset.y_name === first.y_name)
   const yTitle = withUnit(oneName ? first.y_name : 'Y', units.y)
   const xTitle = withUnit(first.x_name || 'X', units.x)
-  const base: Omit<Chart, 'id' | 'label'> = { height: 318, drag: false, names: null, shown, xKind: first.x_kind, xTitle, yTitle, aroundZero: false, lines: [], areas: [], marks: [], fits: [], diamonds: [] }
+  const base: ChartParts['base'] = {
+    height: 318, drag: false, names: null, shown, xKind: first.x_kind, xTitle, yTitle, aroundZero: false, lines: [], areas: [], marks: [], fits: [], diamonds: [],
+    keys: [], strokes: [], fills: [], flags: [], knots: [], free: false, quiet: false, include: [],
+  }
 
   const marksOf = (place: number, points: Points, state: Mark['state']): Mark[] => points.row.map((row, i) => ({ dataset: result.datasets[place], place, x: points.x[i], y: points.y[i], row, state }))
   const allMarks = (place: number): Mark[] => {
@@ -142,5 +202,10 @@ export function reportCharts(result: AnalysisResult, chosen: number, whole: bool
           }),
         },
       }
+    case 'curve':
+      return curveCharts(result.datasets, chosen, { base, shown, units, marksOf, allMarks })
+    case 'peaks':
+    case 'smooth':
+      return signalCharts(result.datasets[chosen], chosen, settings, { base: { ...base, shown: [chosen] }, shown, units, marksOf, allMarks })
   }
 }

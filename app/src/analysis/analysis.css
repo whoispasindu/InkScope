@@ -22,6 +22,9 @@
 
 /* One part of the report */
 .report-section { flex: none; border: 1px solid var(--grid-line); border-radius: 9px; background: var(--surface); overflow: clip; scroll-margin-top: 10px; }
+/* The window of a point can be taller than the rest of its section. */
+.report-section:has(.chart-point) { overflow: visible; }
+.report-section:has(.chart-point) > header { border-radius: 8px 8px 0 0; }
 .report-section > header { display: flex; align-items: center; min-height: 34px; padding-right: 8px; background: var(--column-head); }
 .report-section > header > button { flex: 1; min-width: 0; height: 34px; border-radius: 0; font-weight: 600; color: var(--text-column); }
 .report-section > header > button:focus-visible { outline-offset: -2px; }
@@ -34,7 +37,8 @@
 /* Its tables. The name of a dataset stays visible when a wide table moves sideways. */
 .report-table { max-height: 330px; overflow: auto; }
 .report-table tbody tr { cursor: pointer; }
-.report-table tbody tr:hover { background: var(--surface-hover); }
+.report-table tbody tr.still { cursor: default; }
+.report-table tbody tr:not(.still):hover { background: var(--surface-hover); }
 .report-table tbody tr.chosen { background: var(--chosen-column); }
 .report-table th:first-child { position: sticky; left: 0; background: inherit; }
 .report-table tbody tr { background: var(--surface); }
@@ -48,10 +52,18 @@
 .chart-keys { display: flex; flex-wrap: wrap; gap: 3px 16px; padding: 2px 4px 5px 8px; }
 .chart-keys button { height: 25px; max-width: 220px; padding: 0 7px; font-size: 13px; }
 .chart-keys button[aria-pressed='true'] { font-weight: 600; }
+/* A key that hides its line */
+.chart-keys button[title][aria-pressed] { font-weight: 400; }
+.chart-keys button[title][aria-pressed='false'] { opacity: .5; }
+.chart-line-key { flex: none; width: 18px; border-top: 2px solid; }
 .chart-key { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 .chart-paper { position: relative; background: #fff; border-radius: 6px; }
 .chart svg:not(.icon) { display: block; width: 100%; height: auto; font-size: 13px; fill: #434953; user-select: none; touch-action: none; }
 .chart svg.drag { cursor: crosshair; }
+.chart svg.place { cursor: copy; }
+.chart-knot { fill: #fff; stroke: #c77700; stroke-width: 1.6; }
+.chart-flag { fill: none; stroke: #111; stroke-width: 1.4; }
+.chart-number { fill: #111; font-weight: 600; }
 .chart-grid { fill: none; stroke: #e4e7ec; }
 .chart-frame { fill: none; stroke: #5a6476; stroke-width: 1.2; }
 .chart-band { fill: #0a6fe626; stroke: #0a6fe6; }
@@ -85,7 +97,20 @@
 .analysis-save { height: 43px; justify-content: center; border-radius: 0; border-top: 1px solid var(--line); color: var(--link); font-weight: 500; }
 .analysis-save:focus-visible { outline-offset: -2px; }
 
-/* Run on another sheet, and Show the line */
+/* The settings of curves and peaks */
+.curve-equation { margin-top: 10px; padding: 8px 10px; border-radius: 7px; background: var(--formula-row); color: var(--text-formula); line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+.curve-own { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 10px; }
+.curve-limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.curve-limits input { width: 100%; box-sizing: border-box; padding: 0 5px; font-size: 13px; letter-spacing: -.01em; }
+.curve-heads { font-size: 12.5px; color: var(--text-quiet); }
+.curve-parameter { margin-top: 10px; }
+.curve-parameter > div:first-child { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font-size: 13px; }
+.curve-parameter strong { font-weight: 600; font-size: 13.5px; }
+.curve-parameter .cut { flex: 1; color: var(--text-quiet); }
+.curve-start { margin-top: 10px; }
+.signal-all { justify-content: center; }
+
+/* Run on another sheet, and Show in a graph */
 .run-scroll { min-height: 0; overflow: auto; margin: 12px -4px 0; padding: 0 4px 4px; }
 .run-sheets, .line-graphs { flex: none; max-height: 222px; overflow: auto; border: 1px solid var(--grid-line); border-radius: 9px; }
 .run-sheets button, .line-graphs button { width: 100%; height: 36px; gap: 9px; border-radius: 0; }

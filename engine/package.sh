@@ -7,4 +7,4 @@ unused=()
 for module in tkinter ssl _ssl _hashlib sqlite3 PIL._avif PIL._webp PIL._imagingtk; do unused+=(--exclude-module "$module"); done
 uv run --locked pyinstaller --noconfirm --onedir --console --name inkscope-worker \
   --distpath dist --workpath build --specpath build --paths . "${unused[@]}" start_worker.py
-uv run --locked python collect_licences.py dist/licences matplotlib numpy polars pyinstaller
+uv run --locked python collect_licences.py dist/licences matplotlib numpy polars pyinstaller scipy

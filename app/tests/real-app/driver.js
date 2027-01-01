@@ -10,13 +10,31 @@ const KEY_CODES = {
   ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, PageUp: 33, PageDown: 34, End: 35, Home: 36,
 }
 
+/** How long a test waits for something on the screen. Only a limit: a busy test computer can be slow, and `speed.js` measures the speed. */
+const PATIENCE = 20
+/** An answer that takes longer is reported, also if the test passes. */
+const SLOW = 3000
+
+/** The requests of the screen that have no answer yet, with the time when they began */
+const open = new Set()
+/** Requests that took long, as text */
+export const slowRequests = []
+const age = ({ name, start }) => `${name} (${Date.now() - start} ms)`
+
 /** With a number here, cells arrive that many milliseconds later, as on a slow computer. */
 export const slowness = { cells: 0 }
 const handle = ipcMain.handle.bind(ipcMain)
 ipcMain.handle = (channel, act) =>
   handle(channel, async (event, ...values) => {
     if (slowness.cells && values[0] === 'read_rows') await wait(slowness.cells)
-    return act(event, ...values)
+    const request = { name: typeof values[0] === 'string' ? `${channel} ${values[0]}` : channel, start: Date.now() }
+    open.add(request)
+    try {
+      return await act(event, ...values)
+    } finally {
+      open.delete(request)
+      if (Date.now() - request.start > SLOW) slowRequests.push(age(request))
+    }
   })
 
 /** Starts the real app with empty folders of its own, so a test never touches the projects or settings of the user. */
@@ -74,7 +92,7 @@ class Page {
 
   /** Waits until the page function returns something true, and returns it. */
   until(what, work, ...values) {
-    return this.untilWithin(6, what, work, ...values)
+    return this.untilWithin(PATIENCE, what, work, ...values)
   }
 
   /** The same with another limit in seconds, for work that can really take long */
@@ -83,7 +101,10 @@ class Page {
     for (;;) {
       const found = await this.run(work, ...values)
       if (found) return found
-      if (Date.now() > end) throw new Error(`Waited too long: ${what}\n${(await this.text()).slice(0, 300)}`)
+      if (Date.now() > end) {
+        const place = await this.run(() => [document.activeElement?.className, document.querySelector('.sheet-place')?.innerText, document.querySelector('.toast')?.innerText, document.querySelector('.status-bar')?.innerText].join(' | '))
+        throw new Error(`Waited too long: ${what}\nNo answer yet: ${[...open].map(age).join(', ') || 'nothing'}\nFocus | cell | message | status: ${place}\n${(await this.text()).slice(0, 300)}`)
+      }
       await wait(15)
     }
   }
@@ -147,6 +168,7 @@ class Page {
 
   /** Replaces the text of a field. */
   async fillIn(selector, text) {
+    await this.until(selector, (wanted) => Boolean(document.querySelector(wanted)), selector)
     await this.run((wanted) => {
       const field = document.querySelector(wanted)
       field.focus()
