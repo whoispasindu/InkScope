@@ -1054,8 +1054,8 @@ interface Bridge {
   compilePaper(values: { download: boolean }, job: number): Asks<unknown>
   /** The PDF of the last good compile, and when it was made. Null if there is none. */
   lastPaperPdf(): Asks<{ pdf: Uint8Array; at: string } | null>
-  /** Shows the window for a file name and copies the last PDF there. Null if the user cancels. */
-  savePaperPdf(): Asks<{ file: string } | null>
+  /** Shows the window for a file name and copies the last PDF there. Answers with the name, or null if the user cancels. */
+  savePaperPdf(): Asks<string | null>
   savedStyles(): Asks<NamedStyle[]>
   /** Both answer with the new list. */
   saveStyle(style: NamedStyle): Asks<NamedStyle[]>
