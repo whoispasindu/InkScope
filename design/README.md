@@ -18,6 +18,8 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Approved, 1 January 2027 |
 | Paper editor | Same artifact, the frames called Write the paper, Visual Editor, A mistake in the paper, A package is missing, File changed outside, and Start a new paper | Approved, 1 January 2027 |
 | References | Same artifact, the frames called Library, Cite in the paper, Import references, Import the same file again, Edit an item that is cited, and Repair citations | Approved, 2 January 2027 |
+| Submission check | Same artifact, the frames called Submission check, The ZIP is ready, Changed after the check, and Not compiled yet | Waits for approval |
+| Locked copy | Same artifact, the frames called Make a locked copy, Open a locked copy, and Damaged locked copy | Waits for approval |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -347,6 +349,41 @@ What the frames add to this:
 | **Added while building** | The repair list has one more kind: the item is in the library, but `refs.bib` does not have its entry. One button adds it. |
 | **Added while building** | Entries that are already in the `refs.bib` of a linked paper come into the library by themselves. A search with Ctrl+K also finds items of the library. |
 
+### Submission check (Phase 12)
+
+The original app has no screen for this. The PRD describes what it must do (G5, H02 and section 17.1).
+
+| Part | Decision |
+| --- | --- |
+| **Where it is** | A fifth view on the Manuscript tab, called Submission. "Save for Overleaf" stays as it is, for coauthors. |
+| **What is checked** | InkScope makes the ZIP first and then checks that ZIP, not the folder. Saving gives exactly the checked file. |
+| **Six checks** | Files and names, numbers and graphs, citations, private things, comments and drafts, and "the ZIP makes a PDF by itself". All problems are shown together, each with its place and a repair button. |
+| **Problem or question** | A problem must be repaired before the ZIP can be saved. A question, such as comments in the text, only needs an answer. |
+| **Private things** | The private notes, tags and collections of the Library never go in. The check also looks in `refs.bib` for notes and folder names that other programs wrote there, and for folder names in the text. "Leave them out" changes only the ZIP, never the user's own file. |
+| **Comments** | The words after `%` are left out, and the `%` stays, because it can change the space between words. |
+| **Files** | The right panel lists every file in the ZIP. Files that the paper does not use are left out, and one click puts them in. |
+| **Compile** | It starts when nothing must be repaired. InkScope unpacks the ZIP in a new empty folder and compiles it without internet, without the project and without the saved results of earlier compiles. |
+| **Ready** | Shows the name, size, LaTeX program, paper version and fingerprint (SHA-256) of the ZIP. These facts stay in the project and are not put in the ZIP. It also says that this is one check on one computer. |
+| **Changed later** | If the paper or a linked number changes after the check, the page says so. The old ZIP can still be saved, under its old time. A new ZIP needs a new check. |
+| **Not compiled** | If a LaTeX package is missing on this computer, the result is "Not compiled yet", never "Ready". The ZIP can be saved, and its name says "not compiled". If LaTeX stops with a mistake, that is a problem to repair. |
+| **Not in version 1.0** | A PDF that marks the changes between two versions, and a large archive with the raw data for other researchers |
+
+### Locked copy (Phase 12)
+
+| Part | Decision |
+| --- | --- |
+| **Where it is** | "Make a locked copy" is in the File menu and in the menu of the project name. "Open a locked copy" is on the Start page. |
+| **What goes in** | Everything, to store it. Or a copy to share, without private notes and without the history of old changes, because old changes can hold things that were deleted. If the paper is in a folder outside the project, it goes in too. |
+| **The format** | [age](https://age-encryption.org), an open format with public rules. Other programs can open the file, so a copy does not depend on InkScope. The file name ends with `.locked.age`. |
+| **The package** | `age-encryption` (BSD license), by the author of the format. It is new, so it needs the owner's approval. It works piece by piece, so a large project does not have to fit in memory. InkScope has no encryption of its own. |
+| **Password** | 12 letters or more, typed twice, or made by InkScope. It is never saved and never written to a log. |
+| **Lost password** | The window says that nobody can recover it. The copy is made only after "I have saved the password" is ticked. |
+| **After making it** | InkScope opens the new file once with the password and compares every part. Only then it says "ready". If the user stops, or the disk is full, no half file stays. |
+| **Wrong password** | The window stays open and says so. After a second try it adds that the file may be damaged, because a damaged start of the file looks the same as a wrong password. |
+| **Damaged file** | Nothing is opened and no files stay behind, even if the first part of the file is fine. |
+| **Opening** | The project becomes a normal folder that is not locked, and the window says so. It never replaces a folder that already exists. The locked copy stays as it is. |
+| **Also refused, in plain words** | A file that is not a locked copy, a copy from a newer InkScope, and too little space on the disk |
+
 ### Small windows, menus and the window itself
 
 | Original | Decision |
@@ -438,7 +475,7 @@ The newcomer test showed that a dark mode is needed. Every screen now has one.
 
 ## Not in this design yet
 
-In the design, nothing is really saved by the Export page, and its preview is not drawn by Matplotlib. The real app does both. Exporting a table from the Worksheet is not drawn. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.
+In the design, every password with 12 letters or more opens the locked copy, nothing is really encrypted, and the repair buttons of the submission check only change the picture. Nothing is really saved by the Export page, and its preview is not drawn by Matplotlib. The real app does both. Exporting a table from the Worksheet is not drawn. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.
 
 ## Small decisions made while building Phase 7
 

@@ -48,7 +48,7 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Done |
 | **Release 0.3** | **Paper** | | Published, 1 January 2027 |
 | 11. References | Import a library and cite from the app | M | Done |
-| 12. Version 1.0 | Locked copies, submission check, security review, all three systems | L | Not started |
+| 12. Version 1.0 | Locked copies, submission check, security review, all three systems | L | Design waits for approval |
 | **Release 1.0** | **All five parts on Windows, Mac and Linux** | | |
 
 S, M and L compare the phases with each other. There are no dates yet. Record the days spent on Phases 1 to 3, then estimate the rest from that.
