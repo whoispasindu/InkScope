@@ -1007,7 +1007,28 @@ export interface Requests {
   redo: [object, WentBack]
 }
 
-type Answer<T> = { result: T } | { error: string; cancelled: boolean }
+/** What goes in a locked copy: everything, or only what another person needs */
+export type CopyWay = 'all' | 'share'
+export interface CopyProgress {
+  step: 'pack' | 'lock' | 'check'
+  done: number
+}
+export interface LockedCopy {
+  name: string
+  folder: string
+  size: number
+}
+/** A locked copy that the user chose. Only its password shows what is inside. */
+export interface FoundCopy {
+  id: string
+  name: string
+  size: number
+  changed: string
+  /** The folder that it is in */
+  place: string
+}
+
+type Answer<T> = { result: T } | { error: string; cancelled: boolean; reason?: string }
 type Asks<T> = Promise<Answer<T>>
 
 interface Bridge {
@@ -1068,6 +1089,16 @@ interface Bridge {
   saveReferences(values: { items: string[] }): Asks<{ items: number; file: string } | null>
   /** Asks the user first, and then shows the page of a source in the browser. */
   openDoi(doi: string): Asks<void>
+  /** About how large each copy gets, in bytes */
+  lockedCopySizes(): Asks<Record<CopyWay, number>>
+  /** Shows the window for a file name, then makes the copy. Null if the user cancels. */
+  makeLockedCopy(values: { way: CopyWay; password: string }, job: number): Asks<LockedCopy | null>
+  /** Shows the last copy in its folder. */
+  showLockedCopy(): Asks<void>
+  chooseLockedCopy(): Asks<FoundCopy | null>
+  /** The folder that the project gets, in the folder with this number */
+  lockedCopyPlace(file: string, parent: number): Asks<string>
+  openLockedCopy(values: { file: string; password: string; parent: number }, job: number): Asks<Project>
   savedStyles(): Asks<NamedStyle[]>
   /** Both answer with the new list. */
   saveStyle(style: NamedStyle): Asks<NamedStyle[]>
@@ -1094,18 +1125,21 @@ declare global {
 /** A sentence that can be shown to the user. */
 export class EngineProblem extends Error {
   readonly cancelled: boolean
-  constructor(message: string, cancelled: boolean) {
+  /** One word for mistakes that a screen handles itself, such as “password” */
+  readonly reason: string
+  constructor(message: string, cancelled: boolean, reason = '') {
     super(message)
     this.cancelled = cancelled
+    this.reason = reason
   }
 }
 
 function open<T>(answer: Answer<T>): T {
-  if ('error' in answer) throw new EngineProblem(answer.error, answer.cancelled)
+  if ('error' in answer) throw new EngineProblem(answer.error, answer.cancelled, answer.reason)
   return answer.result
 }
 
-type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'askLibrary' | 'compilePaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'onProgress' | 'onEngineEvent'>
+type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'askLibrary' | 'compilePaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'makeLockedCopy' | 'openLockedCopy' | 'onProgress' | 'onEngineEvent'>
 type Result<F> = F extends (...values: never[]) => Asks<infer T> ? T : never
 
 /** Asks the app for something outside the engine: `await askApp('chooseFiles')`. */
@@ -1144,3 +1178,9 @@ export const saveFigures = (values: FigureExport, follow: Follow<ExportProgress>
 
 export const saveSheet = (values: { table: string; name: string }, follow: Follow<{ done: number }> = {}) =>
   runJob<Result<Bridge['saveSheet']>, { done: number }>((job) => window.inkscope.saveSheet(values, job), follow)
+
+export const makeLockedCopy = (values: { way: CopyWay; password: string }, follow: Follow<CopyProgress>) =>
+  runJob<LockedCopy | null, CopyProgress>((job) => window.inkscope.makeLockedCopy(values, job), follow)
+
+export const openLockedCopy = (values: { file: string; password: string; parent: number }, follow: Follow<{ done: number }>) =>
+  runJob<Project, { done: number }>((job) => window.inkscope.openLockedCopy(values, job), follow)

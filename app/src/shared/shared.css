@@ -50,6 +50,59 @@ input::placeholder { color: var(--text-faint); }
 .choice-dot { width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid var(--switch); border-radius: 50%; background: #fff; }
 button[aria-checked='true'] > .choice-dot { border: 5px solid var(--main); }
 
+.choices { flex: none; margin-top: 13px; border: 1px solid var(--grid-line); border-radius: 9px; overflow: hidden; }
+.choices button { width: 100%; height: auto; min-height: 50px; padding: 9px 12px; align-items: flex-start; gap: 10px; border-radius: 0; text-align: left; white-space: normal; line-height: 1.45; }
+.choices button + button { border-top: 1px solid var(--grid-line-row); }
+.choices button:focus-visible { outline-offset: -2px; }
+.choices button[aria-checked='true'] { background: var(--chosen-column); }
+.choices .choice-dot { flex: none; margin-top: 2px; }
+.choices strong { font-weight: 600; }
+.choices small { display: block; font-size: 13.5px; color: var(--text-quiet); }
+
+/* How far a long job is */
+.progress { height: 6px; border-radius: 3px; background: var(--main-off); overflow: hidden; }
+.progress > div { height: 100%; background: var(--main); }
+
+/* A locked copy: its file, and the field for its password */
+.locked-file { display: flex; align-items: center; gap: 13px; margin-top: 12px; padding: 11px 14px; border: 1px solid var(--grid-line); border-radius: 9px; background: var(--surface-quiet); }
+.locked-file .icon { color: var(--link); }
+.locked-file > span { min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.locked-file strong { display: block; font-weight: 600; }
+.locked-file small { font-size: 13.5px; color: var(--text-quiet); }
+.locked-scroll { min-height: 0; overflow: auto; margin: 0 -8px; padding: 0 8px 3px; }
+.locked-pair { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.locked-pair .field { flex: 1 1 200px; }
+.locked-help { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 6px; }
+.locked-help span { flex: 1 1 200px; font-size: 13px; line-height: 1.45; }
+.locked-help span:not(.text-bad, .text-good) { color: var(--text-quiet); }
+.locked-help button, .locked-password button { color: var(--link); }
+.locked-warning { margin-top: 11px; padding: 11px 13px; border: 1px solid var(--warn-line); border-radius: 9px; background: var(--warn); color: var(--text-warn); line-height: 1.5; }
+.locked-warning strong { font-weight: 600; }
+.locked-warning label { display: flex; align-items: center; gap: 9px; margin-top: 8px; color: var(--text); }
+.locked-steps { display: grid; gap: 10px; margin: 15px 0; padding: 0; list-style: none; color: var(--text-quiet); }
+.locked-steps li { display: flex; align-items: center; gap: 10px; }
+.locked-steps li[aria-current] { color: var(--text); font-weight: 600; }
+.locked-steps li[aria-current] .icon { color: var(--link); }
+.locked-steps li.done { color: var(--text); }
+.locked-steps li.done .icon, .locked-okay .icon { color: var(--text-good); }
+.locked-okay { display: flex; gap: 9px; margin-top: 12px; line-height: 1.5; }
+.locked-password { position: relative; display: block; }
+.locked-password input { padding-right: 64px; }
+.locked-password button { position: absolute; right: 3px; top: 3px; height: 28px; }
+.locked-problem { margin-top: 7px; color: var(--text-bad); font-size: 13px; line-height: 1.45; }
+.locked-problem:empty { margin: 0; }
+.locked-damaged { margin-top: 13px; line-height: 1.55; }
+.locked-damaged p + p { margin-top: 11px; }
+.locked-damaged strong { font-weight: 600; }
+.locked-damaged ul { margin: 4px 0 0; padding-left: 19px; line-height: 1.65; }
+.field input.tall { height: 34px; }
+input[aria-invalid='true'] { border-color: var(--text-bad); }
+.text-bad { color: var(--text-bad); }
+.text-good { color: var(--text-good); }
+
+/* Only for screen readers */
+.only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* Menus and small windows */
 .anchor { position: relative; }
 .pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 9; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 8px 30px var(--shadow-pop); padding: 5px; }

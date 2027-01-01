@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../shared/app.ts'
 import { Dialog } from '../shared/controls.tsx'
-import { askApp, EngineProblem, type Project, type RecentProject } from '../shared/engine.ts'
+import { askApp, EngineProblem, type FoundCopy, type Project, type RecentProject } from '../shared/engine.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { isCommand, keys } from '../shared/text.ts'
 import { TitleBar, type Menu } from '../shared/TitleBar.tsx'
 import { Examples, type ExampleId } from './Examples.tsx'
 import { NewProjectDialog } from './NewProjectDialog.tsx'
+import { OpenCopyDialog } from './OpenCopyDialog.tsx'
 import { RecentProjects } from './RecentProjects.tsx'
 import './start.css'
 
@@ -22,6 +23,7 @@ export function StartScreen() {
   const [recent, setRecent] = useState<RecentProject[] | null>(null)
   const [query, setQuery] = useState('')
   const [newOpen, setNewOpen] = useState(false)
+  const [copy, setCopy] = useState<FoundCopy | null>(null)
   const [damaged, setDamaged] = useState<DamagedProject | null>(null)
   const [recovering, setRecovering] = useState(false)
   const [openingExample, setOpeningExample] = useState<ExampleId | null>(null)
@@ -29,7 +31,7 @@ export function StartScreen() {
   const openingProject = useRef(false)
 
   const busy = openingExample !== null
-  const dialogOpen = newOpen || damaged !== null
+  const dialogOpen = newOpen || copy !== null || damaged !== null
 
   useEffect(() => {
     mounted.current = true
@@ -61,6 +63,11 @@ export function StartScreen() {
       openingProject.current = false
     }
   }, [attempt, busy, enterProject])
+
+  const chooseCopy = useCallback(async () => {
+    const found = !busy && (await attempt(() => askApp('chooseLockedCopy')))
+    if (mounted.current && found) setCopy(found)
+  }, [attempt, busy])
 
   const openNew = useCallback(() => {
     if (!busy) setNewOpen(true)
@@ -173,10 +180,11 @@ export function StartScreen() {
           { text: 'Import data', keys: keys('Ctrl+I'), off: busy, run: importData },
           { text: 'New project', keys: keys('Ctrl+N'), off: busy, run: openNew },
           { text: 'Open project', keys: keys('Ctrl+O'), off: busy, run: () => void openProjectFolder() },
+          { text: 'Open a locked copy', off: busy, run: () => void chooseCopy() },
         ],
       },
     ],
-    [busy, importData, openNew, openProjectFolder],
+    [busy, chooseCopy, importData, openNew, openProjectFolder],
   )
 
   return (
@@ -189,6 +197,7 @@ export function StartScreen() {
             <button type="button" className="main start-action" disabled={busy} onClick={importData}><Icon name="import" />Import data</button>
             <button type="button" className="box start-action" disabled={busy} onClick={openNew}><Icon name="plus" />New project</button>
             <button type="button" className="box start-action" disabled={busy} onClick={() => void openProjectFolder()}><Icon name="folder" />Open project</button>
+            <button type="button" className="box start-action" disabled={busy} onClick={() => void chooseCopy()}><Icon name="lock" />Open a locked copy</button>
             <p className="start-note">CSV, text and Excel files. You can also drop files anywhere in this window.</p>
           </div>
           <span className="start-spacer" />
@@ -220,6 +229,19 @@ export function StartScreen() {
       </div>
 
       {newOpen && <NewProjectDialog onClose={() => setNewOpen(false)} />}
+
+      {copy && (
+        <OpenCopyDialog
+          key={`${copy.id} ${copy.changed}`}
+          found={copy}
+          onOther={() => void chooseCopy()}
+          onOpened={(project) => {
+            enterProject(project)
+            say('The project is open. It is a normal folder now.')
+          }}
+          onClose={() => setCopy(null)}
+        />
+      )}
 
       {damaged && (
         <Dialog title="This project is damaged" width={440} onClose={recovering ? undefined : () => setDamaged(null)}>
