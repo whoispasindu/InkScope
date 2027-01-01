@@ -1,8 +1,8 @@
 # InkScope
 
-A free, private research app for Windows, Mac and Linux. Open your data, make a paper-ready graph, and later write the paper, all in one place and all on your own computer.
+A free, private research app for Windows, Mac and Linux. Open your data, make a paper-ready graph and write the paper, all in one place and all on your own computer.
 
-> **Early preview.** You can import, edit, sort, filter and calculate, make nine types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Version 0.2 adds statistics, areas, line and curve fits, smoothing, baselines, peaks, tests between groups, and box and violin plots. The next version links numbers and graphs to your LaTeX paper: you see what a corrected value changes, and the paper follows after you approve. [Plan.md](Plan.md) shows what is finished and what comes next.
+> **Early preview.** You can import, edit, sort, filter and calculate, make nine types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Version 0.2 adds statistics, areas, line and curve fits, smoothing, baselines, peaks, tests between groups, and box and violin plots. Version 0.3 adds the LaTeX paper: you write it in the app without the internet, and its numbers and graphs follow your data after you approve. [Plan.md](Plan.md) shows what is finished and what comes next.
 
 ## Install
 
@@ -48,7 +48,7 @@ cd app && pnpm run package
 
 This also needs `latex/dist`. The installer for your own system is then in `app/release/`. GitHub makes and tests all three for every pull request that changes the app: open the run "Window test" and look under Artifacts.
 
-A tag such as `v0.2.0` starts the workflow "Release", which puts the tested installers in a draft on the releases page.
+A tag such as `v0.3.0` starts the workflow "Release", which puts the tested installers in a draft on the releases page.
 
 ## Run the checks
 

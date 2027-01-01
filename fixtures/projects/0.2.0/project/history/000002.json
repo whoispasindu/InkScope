@@ -1,0 +1,111 @@
+{
+ "format": 6,
+ "number": 2,
+ "saved": "2027-01-01T17:14:43+00:00",
+ "name": "",
+ "project_id": "012f89be8e42",
+ "project_name": "Old",
+ "state": {
+  "tables": [
+   {
+    "id": "3c7a6e3ee5f0",
+    "name": "signals",
+    "source": "63569ed723be",
+    "columns": [
+     {
+      "id": "c1",
+      "kind": "number",
+      "name": "time",
+      "unit": "s",
+      "role": "X",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c2",
+      "kind": "number",
+      "name": "signal",
+      "unit": "V",
+      "role": "Y",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c3",
+      "kind": "number",
+      "name": "load",
+      "unit": "N",
+      "role": "Y",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c4",
+      "kind": "text",
+      "name": "batch",
+      "unit": "",
+      "role": "Label",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c5",
+      "kind": "number",
+      "name": "strength",
+      "unit": "MPa",
+      "role": "Y",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     }
+    ],
+    "part_rows": [
+     60
+    ],
+    "rejected": 0,
+    "next_row_id": 61,
+    "empty_rows": 0,
+    "changed": {},
+    "left_out": {},
+    "imported_with": {
+     "encoding": "UTF-8",
+     "separator": "comma",
+     "decimal": "point",
+     "quoted": true,
+     "names_row": 1,
+     "units": "brackets",
+     "first_row": 2,
+     "missing": [
+      "NA",
+      "NaN"
+     ]
+    },
+    "edits": "",
+    "exclusions": []
+   }
+  ],
+  "sources": [
+   {
+    "id": "63569ed723be",
+    "name": "signals.csv",
+    "keep": "copy",
+    "size": 1630,
+    "sha256": "d6f1527a6698350ef0115a9d8198b24068aaf9a9b317bbd577227fb22004981c",
+    "modified": 1798823683311797500,
+    "path": ""
+   }
+  ],
+  "graphs": [],
+  "figures": [],
+  "analyses": []
+ }
+}

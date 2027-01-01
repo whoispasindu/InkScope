@@ -1,0 +1,1155 @@
+{
+ "format": 6,
+ "number": 3,
+ "saved": "2027-01-01T17:14:43+00:00",
+ "name": "From 0.2.0",
+ "project_id": "012f89be8e42",
+ "project_name": "Old",
+ "state": {
+  "tables": [
+   {
+    "id": "3c7a6e3ee5f0",
+    "name": "signals",
+    "source": "63569ed723be",
+    "columns": [
+     {
+      "id": "c1",
+      "kind": "number",
+      "name": "time",
+      "unit": "s",
+      "role": "X",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c2",
+      "kind": "number",
+      "name": "signal",
+      "unit": "V",
+      "role": "Y",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c3",
+      "kind": "number",
+      "name": "load",
+      "unit": "N",
+      "role": "Y",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c4",
+      "kind": "text",
+      "name": "batch",
+      "unit": "",
+      "role": "Label",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c5",
+      "kind": "number",
+      "name": "strength",
+      "unit": "MPa",
+      "role": "Y",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     }
+    ],
+    "part_rows": [
+     60
+    ],
+    "rejected": 0,
+    "next_row_id": 61,
+    "empty_rows": 0,
+    "changed": {},
+    "left_out": {},
+    "imported_with": {
+     "encoding": "UTF-8",
+     "separator": "comma",
+     "decimal": "point",
+     "quoted": true,
+     "names_row": 1,
+     "units": "brackets",
+     "first_row": 2,
+     "missing": [
+      "NA",
+      "NaN"
+     ]
+    },
+    "edits": "",
+    "exclusions": [
+     {
+      "column": "c5",
+      "row": 5,
+      "reason": "The grip slipped"
+     }
+    ]
+   }
+  ],
+  "sources": [
+   {
+    "id": "63569ed723be",
+    "name": "signals.csv",
+    "keep": "copy",
+    "size": 1630,
+    "sha256": "d6f1527a6698350ef0115a9d8198b24068aaf9a9b317bbd577227fb22004981c",
+    "modified": 1798823683311797500,
+    "path": ""
+   }
+  ],
+  "graphs": [
+   {
+    "id": "14346cd4663d",
+    "name": "Line",
+    "settings": {
+     "kind": "scatter",
+     "table": "3c7a6e3ee5f0",
+     "x": "c1",
+     "ys": [
+      "c3"
+     ],
+     "right": [],
+     "group": "",
+     "second": "",
+     "same_x": "each",
+     "offset": 60.0,
+     "bins": 0,
+     "bands": [],
+     "errors": {
+      "show": "none",
+      "band": false,
+      "cap": 1.5,
+      "width": 0.75
+     },
+     "boxes": {
+      "reach": "near",
+      "width": 60.0,
+      "mean": false,
+      "points": "all",
+      "inside": "box"
+     },
+     "marks": {
+      "show": "auto",
+      "chosen": [],
+      "text": "stars"
+     },
+     "x_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "y_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "right_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "connect": "straight",
+     "grid": false,
+     "legend": true,
+     "excluded": true,
+     "fits": [
+      "3244e3ba4382"
+     ],
+     "legend_at": null,
+     "frame": true,
+     "small_ticks": true,
+     "ticks": "inside",
+     "page": {
+      "width": 120.0,
+      "height": 84.0,
+      "font": "Arial",
+      "size": 9.0
+     },
+     "notes": [],
+     "styles": {
+      "c3": {
+       "color": "#2166d8",
+       "shape": "circle",
+       "size": 4.0,
+       "width": 1.5,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      }
+     }
+    }
+   },
+   {
+    "id": "95a1eefbec2b",
+    "name": "Curve",
+    "settings": {
+     "kind": "scatter",
+     "table": "3c7a6e3ee5f0",
+     "x": "c1",
+     "ys": [
+      "c2"
+     ],
+     "right": [],
+     "group": "",
+     "second": "",
+     "same_x": "each",
+     "offset": 60.0,
+     "bins": 0,
+     "bands": [],
+     "errors": {
+      "show": "none",
+      "band": false,
+      "cap": 1.5,
+      "width": 0.75
+     },
+     "boxes": {
+      "reach": "near",
+      "width": 60.0,
+      "mean": false,
+      "points": "all",
+      "inside": "box"
+     },
+     "marks": {
+      "show": "auto",
+      "chosen": [],
+      "text": "stars"
+     },
+     "x_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "y_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "right_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "connect": "straight",
+     "grid": false,
+     "legend": true,
+     "excluded": true,
+     "fits": [
+      "b5f00de93614"
+     ],
+     "legend_at": null,
+     "frame": true,
+     "small_ticks": true,
+     "ticks": "inside",
+     "page": {
+      "width": 120.0,
+      "height": 84.0,
+      "font": "Arial",
+      "size": 9.0
+     },
+     "notes": [],
+     "styles": {
+      "c2": {
+       "color": "#2166d8",
+       "shape": "circle",
+       "size": 4.0,
+       "width": 1.5,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      }
+     }
+    }
+   },
+   {
+    "id": "edbc527c9797",
+    "name": "Peaks",
+    "settings": {
+     "kind": "line",
+     "table": "3c7a6e3ee5f0",
+     "x": "c1",
+     "ys": [
+      "c2"
+     ],
+     "right": [],
+     "group": "",
+     "second": "",
+     "same_x": "each",
+     "offset": 60.0,
+     "bins": 0,
+     "bands": [],
+     "errors": {
+      "show": "none",
+      "band": false,
+      "cap": 1.5,
+      "width": 0.75
+     },
+     "boxes": {
+      "reach": "near",
+      "width": 60.0,
+      "mean": false,
+      "points": "all",
+      "inside": "box"
+     },
+     "marks": {
+      "show": "auto",
+      "chosen": [],
+      "text": "stars"
+     },
+     "x_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "y_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "right_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "connect": "straight",
+     "grid": false,
+     "legend": true,
+     "excluded": true,
+     "fits": [
+      "b3a628b9612c"
+     ],
+     "legend_at": null,
+     "frame": true,
+     "small_ticks": true,
+     "ticks": "inside",
+     "page": {
+      "width": 120.0,
+      "height": 84.0,
+      "font": "Arial",
+      "size": 9.0
+     },
+     "notes": [],
+     "styles": {
+      "c2": {
+       "color": "#2166d8",
+       "shape": "circle",
+       "size": 4.0,
+       "width": 1.5,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      }
+     }
+    }
+   },
+   {
+    "id": "9f023dafebfc",
+    "name": "Smooth",
+    "settings": {
+     "kind": "line",
+     "table": "3c7a6e3ee5f0",
+     "x": "c1",
+     "ys": [
+      "c2"
+     ],
+     "right": [],
+     "group": "",
+     "second": "",
+     "same_x": "each",
+     "offset": 60.0,
+     "bins": 0,
+     "bands": [],
+     "errors": {
+      "show": "none",
+      "band": false,
+      "cap": 1.5,
+      "width": 0.75
+     },
+     "boxes": {
+      "reach": "near",
+      "width": 60.0,
+      "mean": false,
+      "points": "all",
+      "inside": "box"
+     },
+     "marks": {
+      "show": "auto",
+      "chosen": [],
+      "text": "stars"
+     },
+     "x_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "y_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "right_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "connect": "straight",
+     "grid": false,
+     "legend": true,
+     "excluded": true,
+     "fits": [
+      "c0bfd050c1c9"
+     ],
+     "legend_at": null,
+     "frame": true,
+     "small_ticks": true,
+     "ticks": "inside",
+     "page": {
+      "width": 120.0,
+      "height": 84.0,
+      "font": "Arial",
+      "size": 9.0
+     },
+     "notes": [],
+     "styles": {
+      "c2": {
+       "color": "#8a93a3",
+       "shape": "circle",
+       "size": 4.0,
+       "width": 1.5,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      }
+     }
+    }
+   },
+   {
+    "id": "d64927f2801f",
+    "name": "Test",
+    "settings": {
+     "kind": "box",
+     "table": "3c7a6e3ee5f0",
+     "x": "",
+     "ys": [
+      "c5"
+     ],
+     "right": [],
+     "group": "c4",
+     "second": "",
+     "same_x": "each",
+     "offset": 60.0,
+     "bins": 0,
+     "bands": [],
+     "errors": {
+      "show": "none",
+      "band": false,
+      "cap": 1.5,
+      "width": 0.75
+     },
+     "boxes": {
+      "reach": "near",
+      "width": 60.0,
+      "mean": false,
+      "points": "all",
+      "inside": "box"
+     },
+     "marks": {
+      "show": "auto",
+      "chosen": [],
+      "text": "stars"
+     },
+     "x_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "y_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "right_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "connect": "straight",
+     "grid": false,
+     "legend": true,
+     "excluded": true,
+     "fits": [
+      "cc2a7567f20b"
+     ],
+     "legend_at": null,
+     "frame": true,
+     "small_ticks": true,
+     "ticks": "inside",
+     "page": {
+      "width": 120.0,
+      "height": 84.0,
+      "font": "Arial",
+      "size": 9.0
+     },
+     "notes": [],
+     "styles": {
+      "=A": {
+       "color": "#2166d8",
+       "shape": "circle",
+       "size": 2.0,
+       "width": 1.0,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      },
+      "=B": {
+       "color": "#dd7711",
+       "shape": "square",
+       "size": 2.0,
+       "width": 1.0,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      },
+      "=C": {
+       "color": "#4a1272",
+       "shape": "triangle",
+       "size": 2.0,
+       "width": 1.0,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      }
+     }
+    }
+   },
+   {
+    "id": "52b9fbbf8624",
+    "name": "Violin",
+    "settings": {
+     "kind": "violin",
+     "table": "3c7a6e3ee5f0",
+     "x": "",
+     "ys": [
+      "c5"
+     ],
+     "right": [],
+     "group": "c4",
+     "second": "",
+     "same_x": "each",
+     "offset": 60.0,
+     "bins": 0,
+     "bands": [],
+     "errors": {
+      "show": "none",
+      "band": false,
+      "cap": 1.5,
+      "width": 0.75
+     },
+     "boxes": {
+      "reach": "near",
+      "width": 60.0,
+      "mean": false,
+      "points": "all",
+      "inside": "box"
+     },
+     "marks": {
+      "show": "auto",
+      "chosen": [],
+      "text": "stars"
+     },
+     "x_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "y_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "right_axis": {
+      "title": null,
+      "low": null,
+      "high": null,
+      "step": null,
+      "log": false
+     },
+     "connect": "straight",
+     "grid": false,
+     "legend": true,
+     "excluded": true,
+     "fits": [
+      "cc2a7567f20b"
+     ],
+     "legend_at": null,
+     "frame": true,
+     "small_ticks": true,
+     "ticks": "inside",
+     "page": {
+      "width": 120.0,
+      "height": 84.0,
+      "font": "Arial",
+      "size": 9.0
+     },
+     "notes": [],
+     "styles": {
+      "=A": {
+       "color": "#2166d8",
+       "shape": "circle",
+       "size": 2.0,
+       "width": 1.0,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      },
+      "=B": {
+       "color": "#dd7711",
+       "shape": "square",
+       "size": 2.0,
+       "width": 1.0,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      },
+      "=C": {
+       "color": "#4a1272",
+       "shape": "triangle",
+       "size": 2.0,
+       "width": 1.0,
+       "dash": "solid",
+       "hollow": false,
+       "show": true,
+       "name": ""
+      }
+     }
+    }
+   }
+  ],
+  "figures": [
+   {
+    "id": "3cc5d4d58e85",
+    "name": "Page",
+    "settings": {
+     "layout": "four",
+     "width": 180.0,
+     "panel_height": 64.0,
+     "gap": 4.0,
+     "font": "Arial",
+     "size": 8.0,
+     "letters": "a",
+     "colors": "own",
+     "align": true,
+     "share_x": false,
+     "caption": null,
+     "panels": [
+      {
+       "graph": "14346cd4663d",
+       "changes": {}
+      },
+      {
+       "graph": "95a1eefbec2b",
+       "changes": {}
+      },
+      {
+       "graph": "edbc527c9797",
+       "changes": {}
+      },
+      {
+       "graph": "d64927f2801f",
+       "changes": {}
+      },
+      {
+       "graph": "",
+       "changes": {}
+      },
+      {
+       "graph": "",
+       "changes": {}
+      }
+     ]
+    }
+   }
+  ],
+  "analyses": [
+   {
+    "id": "ae46f8b6114b",
+    "name": "Statistics",
+    "settings": {
+     "kind": "statistics",
+     "table": "3c7a6e3ee5f0",
+     "ys": [
+      "c5"
+     ],
+     "x": "",
+     "group": "c4",
+     "range": "all",
+     "start": 0.0,
+     "end": 0.0,
+     "percent": false,
+     "gap": "stop",
+     "decimals": -1,
+     "curve": {
+      "function": "gaussian",
+      "order": 3,
+      "equation": "y0 + A*exp(-x/t)",
+      "weights": "same",
+      "parameters": []
+     },
+     "signal": {
+      "smoothing": "none",
+      "width": 11,
+      "order": 2,
+      "baseline": "none",
+      "stiffness": 6,
+      "knots": [],
+      "direction": "up",
+      "least": 3.0,
+      "apart": null,
+      "shape": "none",
+      "added": [],
+      "removed": []
+     },
+     "compare": {
+      "question": "two",
+      "test": "",
+      "groups": [],
+      "number": 0.0,
+      "second": "",
+      "side": "two",
+      "squares": 2,
+      "pairs": "all",
+      "control": "",
+      "cells": "second_in_first",
+      "correction": "holm"
+     }
+    }
+   },
+   {
+    "id": "3244e3ba4382",
+    "name": "Line",
+    "settings": {
+     "kind": "line",
+     "table": "3c7a6e3ee5f0",
+     "ys": [
+      "c3"
+     ],
+     "x": "c1",
+     "group": "",
+     "range": "all",
+     "start": 0.0,
+     "end": 0.0,
+     "percent": false,
+     "gap": "stop",
+     "decimals": -1,
+     "curve": {
+      "function": "gaussian",
+      "order": 3,
+      "equation": "y0 + A*exp(-x/t)",
+      "weights": "same",
+      "parameters": []
+     },
+     "signal": {
+      "smoothing": "none",
+      "width": 11,
+      "order": 2,
+      "baseline": "none",
+      "stiffness": 6,
+      "knots": [],
+      "direction": "up",
+      "least": 3.0,
+      "apart": null,
+      "shape": "none",
+      "added": [],
+      "removed": []
+     },
+     "compare": {
+      "question": "two",
+      "test": "",
+      "groups": [],
+      "number": 0.0,
+      "second": "",
+      "side": "two",
+      "squares": 2,
+      "pairs": "all",
+      "control": "",
+      "cells": "second_in_first",
+      "correction": "holm"
+     }
+    }
+   },
+   {
+    "id": "34397ba797d3",
+    "name": "Area",
+    "settings": {
+     "kind": "area",
+     "table": "3c7a6e3ee5f0",
+     "ys": [
+      "c2"
+     ],
+     "x": "c1",
+     "group": "",
+     "range": "x",
+     "start": 2.0,
+     "end": 25.0,
+     "percent": false,
+     "gap": "stop",
+     "decimals": -1,
+     "curve": {
+      "function": "gaussian",
+      "order": 3,
+      "equation": "y0 + A*exp(-x/t)",
+      "weights": "same",
+      "parameters": []
+     },
+     "signal": {
+      "smoothing": "none",
+      "width": 11,
+      "order": 2,
+      "baseline": "none",
+      "stiffness": 6,
+      "knots": [],
+      "direction": "up",
+      "least": 3.0,
+      "apart": null,
+      "shape": "none",
+      "added": [],
+      "removed": []
+     },
+     "compare": {
+      "question": "two",
+      "test": "",
+      "groups": [],
+      "number": 0.0,
+      "second": "",
+      "side": "two",
+      "squares": 2,
+      "pairs": "all",
+      "control": "",
+      "cells": "second_in_first",
+      "correction": "holm"
+     }
+    }
+   },
+   {
+    "id": "df446e9d1d85",
+    "name": "Highest",
+    "settings": {
+     "kind": "highest",
+     "table": "3c7a6e3ee5f0",
+     "ys": [
+      "c2"
+     ],
+     "x": "c1",
+     "group": "",
+     "range": "all",
+     "start": 0.0,
+     "end": 0.0,
+     "percent": false,
+     "gap": "stop",
+     "decimals": -1,
+     "curve": {
+      "function": "gaussian",
+      "order": 3,
+      "equation": "y0 + A*exp(-x/t)",
+      "weights": "same",
+      "parameters": []
+     },
+     "signal": {
+      "smoothing": "none",
+      "width": 11,
+      "order": 2,
+      "baseline": "none",
+      "stiffness": 6,
+      "knots": [],
+      "direction": "up",
+      "least": 3.0,
+      "apart": null,
+      "shape": "none",
+      "added": [],
+      "removed": []
+     },
+     "compare": {
+      "question": "two",
+      "test": "",
+      "groups": [],
+      "number": 0.0,
+      "second": "",
+      "side": "two",
+      "squares": 2,
+      "pairs": "all",
+      "control": "",
+      "cells": "second_in_first",
+      "correction": "holm"
+     }
+    }
+   },
+   {
+    "id": "b5f00de93614",
+    "name": "Curve",
+    "settings": {
+     "kind": "curve",
+     "table": "3c7a6e3ee5f0",
+     "ys": [
+      "c2"
+     ],
+     "x": "c1",
+     "group": "",
+     "range": "x",
+     "start": 4.0,
+     "end": 14.0,
+     "percent": false,
+     "gap": "stop",
+     "decimals": -1,
+     "curve": {
+      "function": "gaussian",
+      "order": 3,
+      "equation": "y0 + A*exp(-x/t)",
+      "weights": "same",
+      "parameters": []
+     },
+     "signal": {
+      "smoothing": "none",
+      "width": 11,
+      "order": 2,
+      "baseline": "none",
+      "stiffness": 6,
+      "knots": [],
+      "direction": "up",
+      "least": 3.0,
+      "apart": null,
+      "shape": "none",
+      "added": [],
+      "removed": []
+     },
+     "compare": {
+      "question": "two",
+      "test": "",
+      "groups": [],
+      "number": 0.0,
+      "second": "",
+      "side": "two",
+      "squares": 2,
+      "pairs": "all",
+      "control": "",
+      "cells": "second_in_first",
+      "correction": "holm"
+     }
+    }
+   },
+   {
+    "id": "b3a628b9612c",
+    "name": "Peaks",
+    "settings": {
+     "kind": "peaks",
+     "table": "3c7a6e3ee5f0",
+     "ys": [
+      "c2"
+     ],
+     "x": "c1",
+     "group": "",
+     "range": "all",
+     "start": 0.0,
+     "end": 0.0,
+     "percent": false,
+     "gap": "stop",
+     "decimals": -1,
+     "curve": {
+      "function": "gaussian",
+      "order": 3,
+      "equation": "y0 + A*exp(-x/t)",
+      "weights": "same",
+      "parameters": []
+     },
+     "signal": {
+      "smoothing": "none",
+      "width": 11,
+      "order": 2,
+      "baseline": "none",
+      "stiffness": 6,
+      "knots": [],
+      "direction": "up",
+      "least": 3.0,
+      "apart": null,
+      "shape": "none",
+      "added": [],
+      "removed": []
+     },
+     "compare": {
+      "question": "two",
+      "test": "",
+      "groups": [],
+      "number": 0.0,
+      "second": "",
+      "side": "two",
+      "squares": 2,
+      "pairs": "all",
+      "control": "",
+      "cells": "second_in_first",
+      "correction": "holm"
+     }
+    }
+   },
+   {
+    "id": "c0bfd050c1c9",
+    "name": "Smooth",
+    "settings": {
+     "kind": "smooth",
+     "table": "3c7a6e3ee5f0",
+     "ys": [
+      "c2"
+     ],
+     "x": "c1",
+     "group": "",
+     "range": "all",
+     "start": 0.0,
+     "end": 0.0,
+     "percent": false,
+     "gap": "stop",
+     "decimals": -1,
+     "curve": {
+      "function": "gaussian",
+      "order": 3,
+      "equation": "y0 + A*exp(-x/t)",
+      "weights": "same",
+      "parameters": []
+     },
+     "signal": {
+      "smoothing": "none",
+      "width": 11,
+      "order": 2,
+      "baseline": "none",
+      "stiffness": 6,
+      "knots": [],
+      "direction": "up",
+      "least": 3.0,
+      "apart": null,
+      "shape": "none",
+      "added": [],
+      "removed": []
+     },
+     "compare": {
+      "question": "two",
+      "test": "",
+      "groups": [],
+      "number": 0.0,
+      "second": "",
+      "side": "two",
+      "squares": 2,
+      "pairs": "all",
+      "control": "",
+      "cells": "second_in_first",
+      "correction": "holm"
+     }
+    }
+   },
+   {
+    "id": "cc2a7567f20b",
+    "name": "Test",
+    "settings": {
+     "kind": "compare",
+     "table": "3c7a6e3ee5f0",
+     "ys": [
+      "c5"
+     ],
+     "x": "",
+     "group": "c4",
+     "range": "all",
+     "start": 0.0,
+     "end": 0.0,
+     "percent": false,
+     "gap": "stop",
+     "decimals": -1,
+     "curve": {
+      "function": "gaussian",
+      "order": 3,
+      "equation": "y0 + A*exp(-x/t)",
+      "weights": "same",
+      "parameters": []
+     },
+     "signal": {
+      "smoothing": "none",
+      "width": 11,
+      "order": 2,
+      "baseline": "none",
+      "stiffness": 6,
+      "knots": [],
+      "direction": "up",
+      "least": 3.0,
+      "apart": null,
+      "shape": "none",
+      "added": [],
+      "removed": []
+     },
+     "compare": {
+      "question": "many",
+      "test": "welch_anova",
+      "groups": [],
+      "number": 0.0,
+      "second": "",
+      "side": "two",
+      "squares": 2,
+      "pairs": "all",
+      "control": "",
+      "cells": "second_in_first",
+      "correction": "games_howell"
+     }
+    }
+   }
+  ]
+ }
+}

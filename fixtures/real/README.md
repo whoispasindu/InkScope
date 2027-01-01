@@ -38,4 +38,4 @@ In the reconstruction files, columns 2 and 3 are the edges of the shaded band.
 | `../sleep.csv` | Extra hours of sleep of ten patients with two drugs, from Cushny and Peebles (1905). Student used it in 1908 for the paired t-test. R has the same numbers as `sleep`. |
 | `../misra1a.csv` | The Misra1a reference data for curve fits, from NIST |
 | `../r/` | The results of R 4.6.2 for the tests between groups, and the script that makes them. R is needed only to make them again. |
-| `../projects/0.1.0/` | A project that version 0.1.0 saved, and what that version read and drew from it. Made up, with no real data. Never change these files. |
+| `../projects/0.1.0/`, `0.2.0/` | Projects that these versions saved, and what each version read, calculated and drew from its own. Made up, with no real data. Never change these files. |
