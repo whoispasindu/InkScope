@@ -253,6 +253,6 @@ test('an empty line in a formula is not a missing dollar', () => {
 test('a missing package is listed once, at the line that loads it', () => {
   const files = { 'main.tex': '\\documentclass{article}\n\\usepackage{amsmath, tikz-feynman}\n\n\\begin{document}' }
   const error = "LaTeX Error: File `tikz-feynman.sty' not found."
-  const found = problems(`(main.tex\n! ! ${error}.\n\\@missingfileerror ...or: File \`#1.#2' not found.}\n\nl.3 \n`, files, [], `error: main.tex:3: ! ${error}\n! ! ${error}.\nerror: main.tex:3: ${error}`)
+  const found = problems(`(main.tex\n! ! ${error}.\n\\@missingfileerror ...or: File \`#1.#2' not found.}\n\nl.3 \n`, files, [], `error: main.tex:3: ! ${error}\n! ! ${error}.\n\\@missingfileerror ...or: File \`#1.#2' not found.}\nerror: main.tex:3: ${error}`)
   assert.deepEqual(found.map(({ missing, place }) => [missing, place]), [['tikz-feynman', { file: 'main.tex', line: 2 }]])
 })

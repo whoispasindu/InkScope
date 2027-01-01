@@ -298,7 +298,7 @@ function* notices(log: string, resolve: (path: string) => string) {
 
 function* reported(said: string, resolve: (path: string) => string) {
   for (const raw of said.split(/\r?\n/)) {
-    if (/^(?:warning|note):/i.test(raw)) continue
+    if (/^(?:warning:|note:|\\)/i.test(raw)) continue // A line that starts with a command is LaTeX’s own code around the mistake.
     const text = raw.replace(/^error:\s*/i, '').slice(0, 1024)
     const at = /^(.+?):(\d+):\s*/.exec(text)
     const file = at ? resolve(at[1]) || at[1].replace(/^\.\//, '') : ''
