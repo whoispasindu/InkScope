@@ -33,6 +33,6 @@ def text_of(tables: list[ResultTable], separator: str) -> str:
     return "\r\n".join(table.text(separator) for table in tables)
 
 
-def write_tables(path: Path, tables: list[ResultTable]) -> int:
-    path.write_bytes((BOM + text_of(tables, ",")).encode())
+def write_tables(path: Path, tables: list[ResultTable], separator: str = ",") -> int:
+    path.write_bytes((BOM + text_of(tables, separator)).encode())
     return sum(len(table.rows) for table in tables)

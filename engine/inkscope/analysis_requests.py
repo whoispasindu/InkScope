@@ -99,7 +99,7 @@ class AnalysisRequests:
         from .csv_files import save_table
         from .plain_table import write_tables
         tables = self._results(request["analysis"])
-        return {"rows": save_table(Path(request["path"]), lambda path: write_tables(path, tables))}
+        return {"rows": save_table(Path(request["path"]), lambda path, separator: write_tables(path, tables, separator))}
 
     def _sheet_from_results(self, request: Request) -> dict[str, Any]:
         """The numbers as they are now. The CSV file with them becomes the original file of the new sheet."""
