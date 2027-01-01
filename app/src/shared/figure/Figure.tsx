@@ -5,12 +5,15 @@ import type { FigureLayout } from './figureLayout.ts'
 import { figureMarks, type MarkLines } from './figureMarks.ts'
 import { MarkTexts } from './MarkTexts.tsx'
 import { paintCurves } from './paintCurves.ts'
+import { LIGHT } from './paintGroups.ts'
 import { plainText } from './richText.ts'
 import { symbolPath } from './symbols.ts'
 import { DASH_SVG, INK, PT, round2 } from './units.ts'
-import { hasLine, hasSymbol } from './curves.ts'
+import { hasLine, hasSymbol, isSpread } from './curves.ts'
 
 const MAX_CANVAS_PX = 8000
+/** A box in the legend, in millimetres, as in `final_figure.py` */
+const KEY_BOX = { width: 4.5, height: 2.4 }
 
 export interface FigureProps {
   settings: GraphSettings
@@ -128,6 +131,7 @@ export function Figure({ settings, drawing, layout, zoom, selectedKey = null, ma
         style={{ position: 'absolute', inset: 0, display: 'block', letterSpacing: 0 }}
       >
         <path d={linePath(marks.frame)} fill="none" stroke={marks.frame.color} strokeWidth={marks.frame.width} strokeLinecap="square" />
+        <path d={linePath(marks.marks)} fill="none" stroke={marks.marks.color} strokeWidth={marks.marks.width} strokeLinecap="square" />
         <MarkTexts texts={marks.texts} />
 
         {legend && (
@@ -144,6 +148,9 @@ export function Figure({ settings, drawing, layout, zoom, selectedKey = null, ma
                 const r = (style.size * PT) / 2
                 return (
                   <g key={key.curve}>
+                    {isSpread(settings.kind) && (
+                      <rect x={(key.left + key.right) / 2 - KEY_BOX.width / 2} y={key.y - KEY_BOX.height / 2} {...KEY_BOX} fill={style.color} fillOpacity={LIGHT} stroke={style.color} strokeWidth={round2(style.width * PT)} />
+                    )}
                     {showLine && (
                       <path d={`M${key.left} ${key.y}H${key.right}`} fill="none" stroke={style.color} strokeWidth={round2(style.width * PT)} strokeDasharray={DASH_SVG[style.dash]} />
                     )}

@@ -2,7 +2,7 @@ import { useMemo, useState, type KeyboardEvent } from 'react'
 import { useApp } from '../../shared/app.ts'
 import type { DrawnCurve } from '../../shared/engine.ts'
 import { ExcludeDialog } from '../../shared/ExcludeDialog.tsx'
-import { isXY } from '../../shared/figure/curves.ts'
+import { isSpread, isXY } from '../../shared/figure/curves.ts'
 import { describePoint } from '../../shared/graph/describePoint.ts'
 import { useGraph } from '../../shared/graph/editor.ts'
 import { PointTip } from '../../shared/graph/PointTip.tsx'
@@ -81,7 +81,7 @@ function Page({ stage, point, place, desk, view, onShowData }: PageProps) {
   const { plot } = layout
   const inside = mark && mark.x >= plot.left - 0.1 && mark.x <= plot.left + plot.width + 0.1 && mark.y >= plot.top - 0.1 && mark.y <= plot.top + plot.height + 0.1
   const text = hit && describePoint(settings, drawing, table, hit)
-  const showsTip = mouse.tip && !(point.hit && mouse.tip.curve === point.hit.curve && mouse.tip.point === point.hit.point && mouse.tip.excluded === point.hit.excluded)
+  const showsTip = mouse.tip && !(point.hit && mouse.tip.curve === point.hit.curve && mouse.tip.point === point.hit.point && mouse.tip.excluded === point.hit.excluded && mouse.tip.group === point.hit.group)
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.target !== event.currentTarget) return
@@ -93,6 +93,7 @@ function Page({ stage, point, place, desk, view, onShowData }: PageProps) {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key]
     if (!step || event.ctrlKey || event.metaKey || !layout.shown.length) return
     event.preventDefault()
+    if (isSpread(settings.kind)) return pickGroup(step)
     const index = drawing.curves.findIndex((item) => item.key === (point.hit ? drawing.curves[point.hit.curve].key : curve?.key))
     const order = layout.shown.map((item) => drawing.curves.indexOf(item))
     const now = point.hit ? { ...point.hit, point: placeInCurve(drawing.curves[point.hit.curve], point.hit, step) } : { curve: order.includes(index) ? index : order[0], point: -1 }
@@ -105,9 +106,17 @@ function Page({ stage, point, place, desk, view, onShowData }: PageProps) {
     void point.pick({ curve: now.curve, point: Math.max(0, Math.min(last, now.point + step)) })
   }
 
+  /** In a graph of groups, the arrow keys go from one group to the next. */
+  const pickGroup = (step: number) => {
+    const all = drawing.curves.flatMap((item, place) => (layout.styleOf(item).show ? item.groups.map(({ at }, i) => ({ curve: place, point: i, at })) : [])).toSorted((a, b) => a.at - b.at)
+    const now = all.findIndex((one) => point.hit?.group && one.curve === point.hit.curve && one.point === point.hit.point)
+    const next = all[(now + step + all.length) % all.length] ?? all[0]
+    if (next) void point.pick({ curve: next.curve, point: next.point, group: true })
+  }
+
   const hitCurve = point.hit && drawing.curves[point.hit.curve]
   const gone = point.hit?.excluded ? hitCurve?.excluded[point.hit.point] : undefined
-  const row = gone?.row ?? hitCurve?.row_id[point.hit!.point]
+  const row = gone?.row ?? (point.hit?.group ? undefined : hitCurve?.row_id[point.hit!.point])
   const putBack = async () => {
     if (await send('put_back_values', { table: table.id, cells: gone!.columns.map((column) => ({ row: gone!.row, column })) })) say('The point is back in every graph and analysis.')
   }

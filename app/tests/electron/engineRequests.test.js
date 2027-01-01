@@ -72,8 +72,9 @@ test('the answer is a new object', () => {
 const axis = { title: null, low: null, high: null, step: null, log: false }
 const style = { color: '#087aff', shape: 'circle', size: 4, width: 1.5, dash: 'solid', hollow: false, show: true, name: '' }
 const graph = {
-  kind: 'line', table, x: '', ys: ['c2'], right: [], group: '', same_x: 'each', offset: 60, bins: 0, bands: [['c2', '=Gel B']],
-  errors: { show: 'none', band: false, cap: 1.5, width: 0.75 }, x_axis: axis, y_axis: axis, right_axis: axis, connect: 'straight', grid: false, legend: true,
+  kind: 'line', table, x: '', ys: ['c2'], right: [], group: '', second: '', same_x: 'each', offset: 60, bins: 0, bands: [['c2', '=Gel B']],
+  errors: { show: 'none', band: false, cap: 1.5, width: 0.75 }, boxes: { reach: 'near', width: 60, mean: false, points: 'all', inside: 'box' }, marks: { show: 'chosen', chosen: [['=Gel A', '=Gel B']], text: 'stars' },
+  x_axis: axis, y_axis: axis, right_axis: axis, connect: 'straight', grid: false, legend: true,
   legend_at: null, frame: true, small_ticks: true, ticks: 'inside', page: { width: 120, height: 84, font: 'Arial', size: 9 }, notes: [], styles: { c2: style, '=Gel B': style }, excluded: true, fits: [],
 }
 
@@ -87,7 +88,7 @@ test('a graph needs every setting, and a change can have only one', () => {
 
 test('strange graph settings are refused', () => {
   for (const wrong of [
-    { kind: 'pie' }, { ys: ['../x'] }, { styles: { c2: { color: 'url(x)' } } }, { styles: { evil: style } }, { styles: { c2: { ...style, path: 1 } } }, { page: { width: Infinity } },
+    { kind: 'pie' }, { boxes: { reach: 'far' } }, { boxes: { width: 101 } }, { marks: { chosen: [['c2']] } }, { marks: { chosen: [['c2', 'evil']] } }, { marks: { text: '***' } }, { second: '../x' }, { ys: ['../x'] }, { styles: { c2: { color: 'url(x)' } } }, { styles: { evil: style } }, { styles: { c2: { ...style, path: 1 } } }, { page: { width: Infinity } },
     { x_axis: { low: NaN } }, { x_axis: { low: '1' } }, { bands: [['c2']] }, { legend_at: [0, 2] }, { notes: [{ x: 0, y: 0, text: 5 }] }, { folder: 'C:/' }, { styles: [] }, null,
   ]) refuses('change_graph', { graph: table, changes: wrong })
 })
@@ -166,7 +167,7 @@ const lines = { color: '#000000', width: 0.5, ends: [[10, 12, 60, 12]] }
 const markText = { x: 12, y: 14, text: 'Time (s)', size: 9, color: '#111111', bold: false, align: 'middle', turn: 'none' }
 const legend = { box: { left: 40, top: 15, width: 18, height: 10 }, keys: [{ curve: 'c2', left: 41, right: 46, y: 18 }], texts: [markText] }
 const marks = {
-  panels: [{ place: 0, plot: box, bar_width: 3, grid: lines, frame: lines, legend, texts: [markText] }],
+  panels: [{ place: 0, plot: box, bar_width: 3, grid: lines, frame: lines, marks: lines, legend, texts: [markText] }],
   texts: [markText],
 }
 
@@ -174,6 +175,9 @@ test('good page, export and style requests pass and keep their values', () => {
   assert.deepEqual(check('add_figure', { name: 'Fig 1', changes: figureChanges }), { name: 'Fig 1', changes: figureChanges })
   const renamed = { figure, changes: { ...figureChanges, name: 'Renamed' } }
   assert.deepEqual(check('change_figure', renamed), renamed)
+  const boxEdit = { figure, place: 2, changes: { kind: 'violin', boxes: { mean: true }, marks: { text: 'p' } } }
+  assert.deepEqual(check('change_panel', boxEdit), boxEdit)
+  refuses('change_panel', { figure, place: 2, changes: { second: 'c2' } })
   const panelEdit = { figure, place: 2, changes: { legend: false, y_axis: { low: 0 } } }
   assert.deepEqual(check('change_panel', panelEdit), panelEdit)
   assert.deepEqual(check('change_panel', { figure, place: 5, changes: null }), { figure, place: 5, changes: null })

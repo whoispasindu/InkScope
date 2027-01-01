@@ -7,7 +7,7 @@ import { calculatedPart, useGraph } from '../shared/graph/editor.ts'
 import { CurvesOnly } from '../shared/figure/CurvesOnly.tsx'
 import { useAnswer } from '../shared/useAnswer.ts'
 
-/** Six small pictures of a very large table would take too long. Then the cards show an icon. */
+/** Nine small pictures of a very large table would take too long. Then the cards show an icon. */
 const MOST_CELLS = 2_000_000
 
 /** The types of graph as cards, each with a small picture of the user's own data. */

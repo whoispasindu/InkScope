@@ -1,10 +1,10 @@
 import { Fold, Select } from '../../controls.tsx'
 import type { ErrorKind } from '../../engine.ts'
 import { useGraph } from '../editor.ts'
-import { useCopyText } from '../../useCopyText.ts'
-import { caption } from './caption.ts'
+import { GraphCaption } from './GraphCaption.tsx'
+import { MarksFolds } from './MarksFolds.tsx'
 import { withCurrentOption } from './units.ts'
-import { isXY } from '../../figure/curves.ts'
+import { canHaveMarks, isSpread, isXY } from '../../figure/curves.ts'
 
 const ERROR_OPTIONS: readonly (readonly [ErrorKind, string])[] = [
   ['none', 'None'],
@@ -33,11 +33,21 @@ const LINE_WIDTH_OPTIONS: readonly (readonly [string, string])[] = [
   ['1.5', '1.5 pt'],
 ]
 
-/** Errors tab of Plot Details: error bar type, style and a ready-to-copy caption sentence. */
+/** Errors tab of Plot Details: error bars, the marks of a test and a caption. Graphs that show every value have only marks. */
 export function ErrorPane() {
-  const copyText = useCopyText()
-  const { settings, drawing, change } = useGraph()
+  const { settings, drawing } = useGraph()
+  if (!drawing) return null
+  return (
+    <>
+      {!isSpread(settings.kind) && <ErrorBars />}
+      {canHaveMarks(settings.kind) && <MarksFolds />}
+      <GraphCaption />
+    </>
+  )
+}
 
+function ErrorBars() {
+  const { settings, drawing, change } = useGraph()
   if (!drawing) return null
 
   if (drawing.errors_from === 'nothing' || settings.kind === 'histogram' || settings.kind === 'stacked') {
@@ -55,66 +65,56 @@ export function ErrorPane() {
   const errBars = errOn && !(xy && settings.errors.band)
   const capOptions = withCurrentOption(CAP_OPTIONS, settings.errors.cap, (value) => `${value} mm`)
   const widthOptions = withCurrentOption(LINE_WIDTH_OPTIONS, settings.errors.width, (value) => `${value} pt`)
-  const captionText = caption(settings, drawing)
 
   return (
-    <>
-      <Fold title="Error bars">
-        <div className="rows">
+    <Fold title="Error bars">
+      <div className="rows">
+        <label className="row">
+          {fromColumns ? 'They are' : 'They show'}
+          <Select
+            value={settings.errors.show}
+            options={ERROR_OPTIONS}
+            label={fromColumns ? 'They are' : 'They show'}
+            onChange={(show) => change({ errors: { show } })}
+          />
+        </label>
+        {errOn && xy && (
           <label className="row">
-            {fromColumns ? 'They are' : 'They show'}
+            Drawn as
             <Select
-              value={settings.errors.show}
-              options={ERROR_OPTIONS}
-              label={fromColumns ? 'They are' : 'They show'}
-              onChange={(show) => change({ errors: { show } })}
+              value={settings.errors.band ? 'band' : 'bars'}
+              options={DRAWN_AS_OPTIONS}
+              label="Drawn as"
+              onChange={(value) => change({ errors: { band: value === 'band' } })}
             />
           </label>
-          {errOn && xy && (
+        )}
+        {errBars && (
+          <>
             <label className="row">
-              Drawn as
+              Cap width
               <Select
-                value={settings.errors.band ? 'band' : 'bars'}
-                options={DRAWN_AS_OPTIONS}
-                label="Drawn as"
-                onChange={(value) => change({ errors: { band: value === 'band' } })}
+                value={String(settings.errors.cap)}
+                options={capOptions}
+                label="Cap width"
+                onChange={(value) => change({ errors: { cap: Number(value) } })}
               />
             </label>
-          )}
-          {errBars && (
-            <>
-              <label className="row">
-                Cap width
-                <Select
-                  value={String(settings.errors.cap)}
-                  options={capOptions}
-                  label="Cap width"
-                  onChange={(value) => change({ errors: { cap: Number(value) } })}
-                />
-              </label>
-              <label className="row">
-                Line width
-                <Select
-                  value={String(settings.errors.width)}
-                  options={widthOptions}
-                  label="Line width"
-                  onChange={(value) => change({ errors: { width: Number(value) } })}
-                />
-              </label>
-            </>
-          )}
-        </div>
-        {fromColumns && (
-          <p className="hint">InkScope draws the numbers of the error columns as they are. Say here what they show, so your caption is right.</p>
+            <label className="row">
+              Line width
+              <Select
+                value={String(settings.errors.width)}
+                options={widthOptions}
+                label="Line width"
+                onChange={(value) => change({ errors: { width: Number(value) } })}
+              />
+            </label>
+          </>
         )}
-      </Fold>
-
-      <Fold title="For your caption">
-        <p className="plot-caption">{captionText}</p>
-        <button type="button" className="box" onClick={() => copyText(captionText)}>
-          Copy
-        </button>
-      </Fold>
-    </>
+      </div>
+      {fromColumns && (
+        <p className="hint">InkScope draws the numbers of the error columns as they are. Say here what they show, so your caption is right.</p>
+      )}
+    </Fold>
   )
 }

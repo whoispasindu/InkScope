@@ -93,7 +93,7 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
     const at = place(event)
     if (stage.tool === 'pan') return start(event, { kind: 'pan', left: view?.scrollLeft ?? 0, top: view?.scrollTop ?? 0 })
     if (stage.tool === 'region' || stage.tool === 'part') {
-      if (drawing.x_axis.kind === 'names') return say('This tool needs number axes. A column graph has names on its X axis.')
+      if (drawing.x_axis.kind === 'names') return say('This tool needs number axes. This graph has names on its X axis.')
       if (stage.tool === 'part' && drawing.bars) return say('This tool needs a curve. A histogram has none.')
       const hit = stage.tool === 'part' && find(at)
       if (hit) editor.pickCurve(drawing.curves[hit.curve].key)
@@ -104,7 +104,7 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
       stage.choose('pointer')
       return stage.setOpenNote(settings.notes.length)
     }
-    const part = partAt(settings, layout, at)
+    const part = partAt(settings, drawing, layout, at)
     if (typeof part === 'object') {
       const note = settings.notes[part.note]
       return start(event, { kind: 'note', note: part.note, dx: at.x - note.x, dy: at.y - note.y })
@@ -112,6 +112,10 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
     if (part === 'legend' && layout.legend) {
       const { x, y, rowHeight } = layout.legend
       return start(event, { kind: 'legend', dx: at.x - x, dy: at.y - y, row: Math.floor((at.y - y - 0.6) / rowHeight) })
+    }
+    if (part === 'marks') {
+      point.forget()
+      return editor.showPane('errors')
     }
     const hit = find(at)
     if (hit) {
@@ -157,7 +161,7 @@ export function useFigureMouse({ settings, drawing, layout, stage, point, scroll
     frame.current = requestAnimationFrame(() => {
       if (drag.current) return move(at, clientX, clientY)
       const next = stage.tool === 'pointer' || stage.tool === 'reader' ? find(at) : null
-      setTip((before) => (before?.curve === next?.curve && before?.point === next?.point && before?.excluded === next?.excluded ? before : next))
+      setTip((before) => (before?.curve === next?.curve && before?.point === next?.point && before?.excluded === next?.excluded && before?.group === next?.group ? before : next))
     })
   }
 

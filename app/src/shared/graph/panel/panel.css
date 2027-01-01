@@ -37,6 +37,11 @@
 .plot-axes-help strong { font-weight: 600; color: var(--text); }
 .plot-caption { margin: 0 0 9px; line-height: 1.5; }
 
+.plot-mark-rows { margin-top: 9px; }
+.plot-mark-report { margin-top: 9px; }
+.plot-mark-pair > .plot-check-text { flex: 1; min-width: 0; }
+.plot-mark-pair > .value { white-space: nowrap; }
+
 .plot-fit { grid-template-columns: minmax(0, 1fr) auto auto; }
 .plot-fit .box { height: 27px; font-size: 13px; }
 

@@ -1,6 +1,7 @@
 import type { CurveStyle, GraphKind } from '../engine.ts'
 import { symbolPath } from '../figure/symbols.ts'
-import { hasLine, hasSymbol, isXY } from '../figure/curves.ts'
+import { hasLine, hasSymbol, isSpread, isXY } from '../figure/curves.ts'
+import { LIGHT } from '../figure/paintGroups.ts'
 
 const KEY_DASH: Record<CurveStyle['dash'], string | undefined> = {
   solid: undefined,
@@ -13,7 +14,7 @@ export function CurveKey({ kind, style }: { kind: GraphKind; style: CurveStyle }
   const xy = isXY(kind)
   return (
     <svg className="plot-key" width={26} height={14} viewBox="0 0 26 14" aria-hidden="true">
-      {!xy && <path d="M6 2h14v10H6z" fill={style.color} />}
+      {!xy && <path d="M6 2h14v10H6z" fill={style.color} {...(isSpread(kind) && { fillOpacity: LIGHT, stroke: style.color, strokeWidth: 1.6 })} />}
       {xy && hasLine(kind) && (
         <path d="M1 7h24" fill="none" stroke={style.color} strokeWidth={2} strokeDasharray={KEY_DASH[style.dash]} />
       )}

@@ -1,4 +1,6 @@
 import { resultNumber } from '../analysisText.ts'
+import { pText } from '../compareWords.ts'
+import { markPlaces } from './markPlaces.ts'
 import type { Drawing, GraphSettings } from '../engine.ts'
 import type { FigureLayout, PlotArea } from './figureLayout.ts'
 import { textWidth } from './measure.ts'
@@ -35,6 +37,8 @@ export interface PanelMarks {
   bar_width: number
   grid: MarkLines
   frame: MarkLines
+  /** The lines between two groups below the stars of a test */
+  marks: MarkLines
   legend: { box: PlotArea; keys: { curve: string; left: number; right: number; y: number }[]; texts: MarkText[] } | null
   texts: MarkText[]
 }
@@ -153,17 +157,34 @@ function peakNames(drawing: Drawing, layout: FigureLayout): MarkText[] {
     })
 }
 
+interface PairMark {
+  ends: Ends[]
+  text: MarkText
+}
+
+/** A line between two groups with stars or p above it, for each pair that has a mark */
+export function pairMarks(settings: GraphSettings, drawing: Drawing, layout: FigureLayout): PairMark[] {
+  const { fontSize: size, font } = layout
+  return markPlaces(drawing, layout).map(({ left, right, y, pair: { mark, p } }) => {
+    const stars = settings.marks.text === 'stars' && mark.startsWith('*') // Stars stand high in their line already.
+    const text = plainMark(settings.marks.text === 'stars' ? mark : pText(p), { x: (left + right) / 2, y: y + size * (stars ? 0.12 : -0.28), size, font, align: 'middle' })
+    return { ends: [[left, y + 1.3, left, y], [left, y, right, y], [right, y, right, y + 1.3]], text }
+  })
+}
+
 /** Used by the screen and by the final figure, so both show the same lines and texts in the same places. */
 export function figureMarks(settings: GraphSettings, drawing: Drawing, layout: FigureLayout): PanelMarks {
   const { fontSize: size, font, titles } = layout
   const lower = size * 0.35
   const rounded = (ends: Ends[]) => ends.map((line) => line.map(round2) as Ends)
   const named = drawing.x_axis.kind === 'names'
+  const pairs = pairMarks(settings, drawing, layout)
   return {
     plot: layout.plot,
     bar_width: layout.barWidth,
     grid: { color: GRID, width: 0.18, ends: rounded(gridEnds(settings, drawing, layout)) },
     frame: { color: INK, width: 0.26, ends: rounded(frameEnds(settings, drawing, layout)) },
+    marks: { color: INK, width: 0.25, ends: rounded(pairs.flatMap(({ ends }) => ends)) },
     legend: legendMarks(layout),
     texts: [
       ...layout.xTicks.flatMap((tick) => {
@@ -176,6 +197,7 @@ export function figureMarks(settings: GraphSettings, drawing: Drawing, layout: F
       ...richMarks(titles.y, { ...layout.yTitlePos, size, font, align: 'middle', turn: 'up' }),
       ...(layout.rightTitlePos ? richMarks(titles.right, { ...layout.rightTitlePos, size, font, align: 'middle', turn: 'down' }) : []),
       ...peakNames(drawing, layout),
+      ...pairs.map(({ text }) => text),
       ...settings.notes.flatMap((note) => richMarks(note.text, { x: note.x, y: note.y, size, font })),
     ],
   }
@@ -191,6 +213,7 @@ export function movedMarks(marks: PanelMarks, dx: number, dy: number): PanelMark
     plot: box(marks.plot),
     grid: lines(marks.grid),
     frame: lines(marks.frame),
+    marks: lines(marks.marks),
     legend: marks.legend && {
       box: box(marks.legend.box),
       keys: marks.legend.keys.map((key) => ({ ...key, left: round2(key.left + dx), right: round2(key.right + dx), y: round2(key.y + dy) })),

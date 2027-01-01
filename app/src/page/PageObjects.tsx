@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../shared/app.ts'
-import { curveName, curveStyle, isXY } from '../shared/figure/curves.ts'
+import { curveName, curveStyle, canHaveLegend } from '../shared/figure/curves.ts'
 import { CurveKey } from '../shared/graph/CurveKey.tsx'
 import { looksToSend } from '../shared/graph/editor.ts'
 import '../shared/graph/panel/panel.css'
@@ -119,7 +119,7 @@ export function PageObjects({ onPick }: { onPick?: () => void }) {
                   <Icon name="axes" size={17} color="var(--text-sidebar)" />
                   Axes
                 </button>
-                {isXY(panelSettings.kind) && (
+                {canHaveLegend(panelSettings) && (
                   <button
                     type="button"
                     className="leaf plot-obj-part"

@@ -2,7 +2,8 @@ import type { CurveStyle, DrawnAxis, DrawnCurve, Drawing, GraphSettings } from '
 import { fitText } from './fitText.ts'
 import { textWidth } from './measure.ts'
 import { clamp, fontFamily, PT, round2 } from './units.ts'
-import { curveStyle, isXY } from './curves.ts'
+import { canHaveLegend, curveStyle } from './curves.ts'
+import { markPlaces, type MarkPlace } from './markPlaces.ts'
 
 export interface PlotArea {
   left: number
@@ -293,8 +294,9 @@ function placeLegend(
   fontSize: number,
   mapX: (value: number) => number,
   mapY: (value: number, right?: boolean) => number,
+  marked: MarkPlace[],
 ): { legend: LegendBox | null; legendCovers: number } {
-  if (!settings.legend || !isXY(settings.kind) || shown.length === 0) {
+  if (!settings.legend || !canHaveLegend(settings) || shown.length === 0) {
     return { legend: null, legendCovers: 0 }
   }
 
@@ -316,6 +318,7 @@ function placeLegend(
   }
 
   const { points, stride } = samplePoints(shown, plot, mapX, mapY)
+  for (const { left, right, y } of marked) for (let x = left; x < right + 1; x++) points.push([Math.min(x, right), y], [Math.min(x, right), y - fontSize * 0.6])
   const pointsIn = (box: LegendBox, around = 0) =>
     points.filter(([x, y]) => x >= box.x - around && x <= box.x + box.width + around && y >= box.y - around && y <= box.y + box.height + around).length
 
@@ -358,6 +361,9 @@ function samplePoints(
       const x = mapX(curve.x[i])
       const y = mapY(curve.y[i], curve.right)
       if (x >= left - 0.1 && x <= left + width + 0.1 && y >= top - 0.1 && y <= top + height + 0.1) points.push([x, y])
+    }
+    for (const { at, half, box } of curve.groups) {
+      for (const x of [at - half, at, at + half]) for (const y of [box.low, box.q1, box.median, box.q3, box.high]) points.push([mapX(x), mapY(y)])
     }
   }
   return { points, stride }
@@ -428,7 +434,7 @@ export function layoutFigure(settings: GraphSettings, drawing: Drawing, { margin
     return scale.fromUnit(1 - (mm - plot.top) / plot.height)
   }
 
-  const keepAllX = settings.kind === 'column' || drawing.x_axis.kind === 'names'
+  const keepAllX = drawing.x_axis.kind === 'names'
   const { labels, crowded } = thinHorizontalTicks(drawing.x_axis, mapX, plot, fontSize, font, keepAllX)
   const yTicks = thinVerticalTicks(drawing.y_axis, (v) => mapY(v, false), plot, fontSize)
   const rightTicks = drawing.right_axis
@@ -456,7 +462,7 @@ export function layoutFigure(settings: GraphSettings, drawing: Drawing, { margin
     : null
 
   const barWidth = computeBarWidth(settings, drawing, plot, mapX, shown.length)
-  const { legend, legendCovers } = placeLegend(settings, shown, nameOf, plot, page, fontSize, mapX, mapY)
+  const { legend, legendCovers } = placeLegend(settings, shown, nameOf, plot, page, fontSize, mapX, mapY, markPlaces(drawing, { plot, fontSize, x: mapX, y: mapY }))
 
   return {
     page,

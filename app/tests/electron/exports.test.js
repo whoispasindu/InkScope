@@ -10,7 +10,7 @@ const figure = 'fedcba987654'
 const lines = { color: '#000000', width: 0.5, ends: [] }
 const box = { left: 0, top: 0, width: 50, height: 40 }
 const marks = {
-  panels: [{ place: 0, plot: box, bar_width: 2, grid: lines, frame: lines, legend: null, texts: [] }],
+  panels: [{ place: 0, plot: box, bar_width: 2, grid: lines, frame: lines, marks: lines, legend: null, texts: [] }],
   texts: [],
 }
 const figureExport = {

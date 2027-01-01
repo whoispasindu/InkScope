@@ -21,8 +21,8 @@
 .graph-reader > .box { justify-content: center; margin: 4px 5px 0 0; }
 
 /* Types of graph: buttons below a graph, cards for a new one */
-.graph-kinds { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 9px 12px; background: var(--bar); border-bottom: 1px solid var(--line); }
-.graph-kinds button { display: block; height: auto; min-width: 0; padding: 7px 9px 8px; text-align: left; white-space: normal; background: var(--surface); border: 1px solid var(--line-control); border-radius: 9px; }
+.graph-kinds { flex: none; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 7px; padding: 9px 12px; background: var(--bar); border-bottom: 1px solid var(--line); }
+.graph-kinds button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; height: auto; min-width: 0; padding: 7px 9px 8px; text-align: left; white-space: normal; background: var(--surface); border: 1px solid var(--line-control); border-radius: 9px; }
 .graph-kinds button:hover:not(:disabled) { background: var(--surface-hover); }
 .graph-kinds button[aria-pressed='true'] { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
 .graph-kinds button:disabled { opacity: 1; background: var(--surface-off); }

@@ -2,7 +2,7 @@ import { useApp } from '../../shared/app.ts'
 import { dateText, formatNumber } from '../../shared/cells.ts'
 import { Fold, MenuButton, Select, Switch, type MenuItem } from '../../shared/controls.tsx'
 import type { DrawnAxis, GraphKind } from '../../shared/engine.ts'
-import { curveStyle, isXY } from '../../shared/figure/curves.ts'
+import { canHaveLegend, curveStyle, isSpread } from '../../shared/figure/curves.ts'
 import { round2 } from '../../shared/figure/units.ts'
 import { kindInfo } from '../../shared/graphKinds.ts'
 import { Icon } from '../../shared/Icon.tsx'
@@ -11,15 +11,8 @@ import { whole } from '../../shared/text.ts'
 import { panelTag } from '../layouts.ts'
 import { usePage } from '../pageContext.ts'
 
-type SimpleXYKind = 'both' | 'line' | 'scatter'
-
-const DRAWN_AS_OPTIONS: readonly (readonly [SimpleXYKind, string])[] = [
-  ['both', 'Line and symbol'],
-  ['line', 'Line'],
-  ['scatter', 'Scatter'],
-]
-
-const isSimpleXY = (kind: GraphKind): kind is SimpleXYKind => kind === 'both' || kind === 'line' || kind === 'scatter'
+/** A panel can show its graph as another kind, if that kind needs the same data. */
+const SAME_DATA: readonly (readonly GraphKind[])[] = [['both', 'line', 'scatter'], ['box', 'violin', 'values']]
 
 function axisRange(axis: DrawnAxis): string {
   const show = (value: number) =>
@@ -64,8 +57,8 @@ export function PanelPane() {
 
   const settings = editor?.settings ?? null
   const drawing = editor?.drawing ?? null
-  const xy = settings ? isXY(settings.kind) : false
-  const canChooseDrawnAs = graph !== null && settings !== null && isSimpleXY(graph.kind) && isSimpleXY(settings.kind)
+  const legend = settings !== null && canHaveLegend(settings)
+  const drawnAs = graph && settings ? SAME_DATA.find((kinds) => kinds.includes(graph.kind) && kinds.includes(settings.kind)) : undefined
 
   const facts: [string, string][] = []
   if (drawnPanel && panelLayout && settings && drawing) {
@@ -83,8 +76,9 @@ export function PanelPane() {
     if (drawing.x_axis.kind !== 'names') facts.push(['X axis', axisRange(drawing.x_axis)])
     facts.push(['Y axis', axisRange(drawing.y_axis)])
     if (drawing.right_axis) facts.push(['Right Y axis', axisRange(drawing.right_axis)])
-    facts.push([settings.kind === 'column' ? 'Columns' : 'Curves', countText])
-    facts.push([settings.kind === 'histogram' ? 'Rows' : 'Points', whole(pointCount)])
+    if (isSpread(settings.kind)) facts.push(['Groups', String(shownCurves.reduce((sum, curve) => sum + curve.groups.length, 0))])
+    else facts.push([settings.kind === 'column' ? 'Columns' : 'Curves', countText])
+    facts.push([settings.kind === 'histogram' ? 'Rows' : isSpread(settings.kind) ? 'Values' : 'Points', whole(pointCount)])
   }
 
   return (
@@ -108,18 +102,18 @@ export function PanelPane() {
 
           {editor && settings && (
             <>
-              {canChooseDrawnAs && (
+              {drawnAs && (
                 <label className="row">
                   Drawn as
                   <Select
-                    value={settings.kind as SimpleXYKind}
-                    options={DRAWN_AS_OPTIONS}
+                    value={settings.kind}
+                    options={drawnAs.map((kind) => [kind, kindInfo(kind).name] as const)}
                     label="Drawn as"
                     onChange={(kind) => editor.change({ kind })}
                   />
                 </label>
               )}
-              {xy && (
+              {legend && (
                 <div className="row">
                   <span>Show legend</span>
                   <Switch on={settings.legend} label="Legend in this panel" onChange={(legend) => editor.change({ legend })} />

@@ -3,7 +3,8 @@ import { many, whole } from '../../text.ts'
 import { resultNumber } from '../../analysisText.ts'
 import { curveWords, parameterList } from '../../curveWords.ts'
 import { SHAPE_NAMES, signalText } from '../../signalWords.ts'
-import { curveName, curveStyle, isXY } from '../../figure/curves.ts'
+import { curveName, curveStyle, isSpread, isXY } from '../../figure/curves.ts'
+import { groupText, marksText } from './groupCaption.ts'
 
 const ERROR_TEXT: Record<Exclude<ErrorKind, 'none'>, string> = {
   sd: 'the standard deviation',
@@ -70,7 +71,7 @@ function addedText(settings: GraphSettings, drawing: Drawing): string {
 }
 
 /** A ready-to-paste caption that describes the points, the error bars and what analyses add. */
-export const caption = (settings: GraphSettings, drawing: Drawing) => dataText(settings, drawing) + addedText(settings, drawing)
+export const caption = (settings: GraphSettings, drawing: Drawing) => dataText(settings, drawing) + marksText(settings, drawing.marks) + addedText(settings, drawing)
 
 function dataText(settings: GraphSettings, drawing: Drawing): string {
   if (settings.kind === 'histogram') {
@@ -79,6 +80,8 @@ function dataText(settings: GraphSettings, drawing: Drawing): string {
       : drawing.curves.reduce((sum, curve) => sum + curve.points, 0)
     return total > 0 ? `Bars show the number of rows in each range (n = ${whole(total)}).` : 'Bars show the number of rows in each range.'
   }
+
+  if (isSpread(settings.kind)) return groupText(settings, drawing)
 
   const show = settings.errors.show
   const range = sampleRange(settings, drawing)

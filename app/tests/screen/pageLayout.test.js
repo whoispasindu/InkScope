@@ -190,7 +190,7 @@ test('checkPage reports nothing for a good page and each warning for one, two an
   ])
 
   for (const [what, makeBad, sentence] of [
-    ['touching', crowdedPanel, 'The names under the columns touch in '],
+    ['touching', crowdedPanel, 'The names under the groups touch in '],
     ['small', smallPanel, 'Little space is left for the data in '],
     ['legend', coveredLegendPanel, 'The legend covers data in '],
   ]) {

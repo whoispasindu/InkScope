@@ -6,18 +6,19 @@ import { kindInfo } from '../shared/graphKinds.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { useAnswer } from '../shared/useAnswer.ts'
 import { useReport } from './report.ts'
-import { GRAPH_USES } from './uses.ts'
+import { linkMarks } from '../shared/graph/linkMarks.ts'
+import { graphUse } from './uses.ts'
 
 /** Chooses the graph that shows what this report found: a line, a curve or the names of peaks. */
 export function ShowInGraphDialog({ onClose }: { onClose: () => void }) {
   const { project, analysis, table } = useReport()
-  const use = GRAPH_USES[analysis.kind]!
+  const use = graphUse(analysis)!
   const { change, showGraph } = useApp()
   const { value, problem } = useAnswer(JSON.stringify([analysis, table.version]), (signal) => askEngine('graphs_for_line', { analysis: analysis.id }, { signal }))
 
   const show = async (id: string, shown: boolean) => {
     const graph = project.graphs.find((item) => item.id === id)
-    if (!graph || (!shown && !(await change('change_graph', { graph: id, changes: { fits: [...graph.fits, analysis.id] } })))) return
+    if (!graph || (!shown && !(await change('change_graph', { graph: id, changes: analysis.kind === 'compare' ? linkMarks(graph.fits, project.analyses, analysis.id) : { fits: [...graph.fits, analysis.id] } })))) return
     showGraph(id)
   }
   const make = async () => {

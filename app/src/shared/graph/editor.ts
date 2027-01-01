@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { canHaveMarks } from '../figure/curves.ts'
 import type { CurveStyle, DrawnCurve, Drawing, GraphChanges, GraphKind, GraphSettings, PageStyle, Table } from '../engine.ts'
 
 export type Pane = 'data' | 'plot' | 'axes' | 'errors' | 'page'
@@ -54,7 +55,7 @@ export function useGraph(): GraphEditor {
   return editor
 }
 
-const PARTS = ['errors', 'x_axis', 'y_axis', 'right_axis', 'page'] as const
+const PARTS = ['errors', 'boxes', 'marks', 'x_axis', 'y_axis', 'right_axis', 'page'] as const
 
 /** Puts changes into settings, as `with_changes` in the engine does. */
 export function mergeChanges(settings: GraphSettings, changes: GraphChanges): GraphSettings {
@@ -75,9 +76,10 @@ export function looksToSend(saved: Record<string, unknown>, drawing: Drawing | n
 
 /** The settings that change the calculation. All others only change the look, so the drawing can stay. */
 export function calculatedPart(settings: GraphSettings): string {
-  const { kind, table, x, ys, right, group, same_x, offset, bins, bands, errors, x_axis, y_axis, right_axis, excluded, fits } = settings
+  const { kind, table, x, ys, right, group, second, same_x, offset, bins, bands, errors, boxes, marks, x_axis, y_axis, right_axis, excluded, fits, page } = settings
   const hidden = Object.keys(settings.styles).filter((key) => !settings.styles[key].show)
-  return JSON.stringify([kind, table, x, ys, right, group, same_x, offset, bins, bands, errors.show, x_axis, y_axis, right_axis, excluded, fits, hidden])
+  const forMarks = canHaveMarks(kind) ? [second, boxes, marks, page.height, page.size] : [] // The axis makes room for marks.
+  return JSON.stringify([kind, table, x, ys, right, group, same_x, offset, bins, bands, errors.show, x_axis, y_axis, right_axis, excluded, fits, hidden, forMarks])
 }
 
 /** Gives the range of an axis back to the engine. */

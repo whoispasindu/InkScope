@@ -8,13 +8,14 @@ import { ErrorPane } from '../../shared/graph/panel/ErrorPane.tsx'
 import { PagePane } from './PagePane.tsx'
 import '../../shared/graph/panel/panel.css'
 import { PlotPane } from '../../shared/graph/panel/PlotPane.tsx'
-import { curveName, curveStyle } from '../../shared/figure/curves.ts'
+import type { GraphKind } from '../../shared/engine.ts'
+import { curveName, curveStyle, isSpread } from '../../shared/figure/curves.ts'
 
-const PANES: readonly (readonly [Pane, string])[] = [
+const panesFor = (kind: GraphKind): readonly (readonly [Pane, string])[] => [
   ['data', 'Data'],
   ['plot', 'Plot'],
   ['axes', 'Axes'],
-  ['errors', 'Errors'],
+  ['errors', isSpread(kind) ? 'Marks' : 'Errors'],
   ['page', 'Page'],
 ]
 
@@ -52,7 +53,7 @@ export function PlotDetails() {
         </div>
       )}
       <div className="plot-tabs">
-        <Segments value={pane} options={PANES} label="Settings for" onChange={showPane} />
+        <Segments value={pane} options={panesFor(settings.kind)} label="Settings for" onChange={showPane} />
       </div>
       <div className="plot-panel-scroll">
         {pane === 'data' && <DataPane />}

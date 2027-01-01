@@ -32,7 +32,7 @@ export function checkPage(figure: DrawnFigure, layout: PageLayout): PageCheck[] 
   }
   for (const place of found((i) => panels[i].problem !== '')) add('problem', [place], (words) => `Nothing can be drawn in ${words}. ${panels[place].problem}`)
   if (figure.size < 6) checks.push({ what: 'text', places: [], text: `Text is ${figure.size} pt. Many journals ask for 6 pt or more.` })
-  add('touching', found((place) => layout.panels[place]?.warnings.crowded === true), (words) => `The names under the columns touch in ${words}.`)
+  add('touching', found((place) => layout.panels[place]?.warnings.crowded === true), (words) => `The names under the groups touch in ${words}.`)
   add('small', found((place) => layout.panels[place]?.warnings.tooSmall === true), (words) => `Little space is left for the data in ${words}.`)
   add('legend', found((place) => (layout.panels[place]?.warnings.legendCovers ?? 0) > FEW_POINTS), (words) => `The legend covers data in ${words}.`)
   if (figure.height > PAPER_HEIGHT) checks.push({ what: 'high', places: [], text: `The page is ${figure.height} mm high. Most journal pages have room for about ${PAPER_HEIGHT} mm.` })

@@ -27,7 +27,7 @@ import { RunDialog } from './RunDialog.tsx'
 import { sectionsOf } from './sections.ts'
 import { ShowInGraphDialog } from './ShowInGraphDialog.tsx'
 import { withKnot, withoutPeak, withPeak } from './signalChanges.ts'
-import { GRAPH_USES, sheetUse } from './uses.ts'
+import { graphUse, sheetUse } from './uses.ts'
 
 /** One report with everything around it: menus, tools, data, settings and the windows that it opens. */
 export function ReportFrame({ project, analysis }: { project: Project; analysis: Analysis }) {
@@ -54,7 +54,7 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
   // A mode ends when its settings are gone.
   const mode = (chosenMode === 'peak' && settings.kind !== 'peaks') || (chosenMode === 'baseline' && settings.signal.baseline !== 'points') ? 'look' : chosenMode
   const sections = sectionsOf(settings, result, place, mode)
-  const graphUse = GRAPH_USES[settings.kind]
+  const use = graphUse(settings)
   const flipIn = (list: ReadonlySet<string>, item: string): ReadonlySet<string> => new Set(list.has(item) ? [...list].filter((other) => other !== item) : [...list, item])
 
   const sendChanges: Report['change'] = (changes) => void change('change_analysis', { analysis: id, changes })
@@ -131,7 +131,7 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
     { text: 'Copy the results', run: () => void copy() },
     { text: 'Save as CSV', run: () => void save() },
     { text: sheetUse(settings.kind), run: () => void makeSheet() },
-    { text: graphUse?.title ?? 'Show in a graph', off: !graphUse, run: () => setDialog('graph') },
+    { text: use?.title ?? 'Show in a graph', off: !use, run: () => setDialog('graph') },
   ]
   const fold = (section: string) => setFolded((now) => flipIn(now, section))
   const allFolded = sections.every((section) => folded.has(section.id))

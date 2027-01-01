@@ -96,17 +96,20 @@ const curveStyle = object({
 })
 /** The same parts as `GraphSettings` in `engine/inkscope/graph_records.py`. The engine explains wrong numbers to the user. */
 const settings = {
-  kind: oneOf('line', 'scatter', 'both', 'stacked', 'column', 'histogram'),
+  kind: oneOf('line', 'scatter', 'both', 'stacked', 'column', 'histogram', 'box', 'violin', 'values'),
   table,
   x: columnOrNone,
   ys: list(column, 1000),
   right: list(column, 1000),
   group: columnOrNone,
+  second: columnOrNone,
   same_x: oneOf('each', 'mean'),
   offset: number(0, 1000),
   bins: whole(0, 1_000_000),
   bands: list(pair(curve), 10),
   errors: object({ show: oneOf('none', 'sd', 'se', 'ci95'), band: yesOrNo, cap: number(0, 10), width: number(0.1, 10) }),
+  boxes: object({ reach: oneOf('near', 'all', 'most'), width: number(10, 100), mean: yesOrNo, points: oneOf('all', 'outside', 'none'), inside: oneOf('box', 'lines', 'none') }),
+  marks: object({ show: oneOf('auto', 'all', 'clear', 'chosen'), chosen: list(pair(curve), 200), text: oneOf('stars', 'p') }),
   x_axis: axis,
   y_axis: axis,
   right_axis: axis,
@@ -127,7 +130,7 @@ const graphChanges = partly(object({ ...settings, name: text(1000), styles: name
 
 /** The same parts as `FigureSettings` and `OWN_IN_PANEL` in `engine/inkscope/figure_records.py`. */
 const figure = matches(/^[0-9a-f]{12}$/)
-const { page: _page, notes: _notes, table: _table, x: _x, ys: _ys, right: _right, group: _group, same_x: _sameX, offset: _offset, bands: _bands, excluded: _excluded, fits: _fits, ...inPanel } = settings
+const { page: _page, notes: _notes, table: _table, x: _x, ys: _ys, right: _right, group: _group, second: _second, same_x: _sameX, offset: _offset, bands: _bands, excluded: _excluded, fits: _fits, ...inPanel } = settings
 const panelChanges = partly(object({ ...inPanel, styles: namedBy(curve, partly(curveStyle), 1000) }))
 const pageStyle = {
   font: oneOf('Arial', 'Times New Roman'),
@@ -226,7 +229,7 @@ const markTexts = list(
 )
 const legend = object({ box, keys: list(object({ curve, left: mm, right: mm, y: mm }), 1000), texts: markTexts })
 const marks = object({
-  panels: list(object({ place: whole(0, 5), plot: box, bar_width: length, grid: lines, frame: lines, legend: orNull(legend), texts: markTexts }), 6),
+  panels: list(object({ place: whole(0, 5), plot: box, bar_width: length, grid: lines, frame: lines, marks: lines, legend: orNull(legend), texts: markTexts }), 6),
   texts: markTexts,
 })
 

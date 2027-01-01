@@ -3,13 +3,14 @@ import type { IconName } from '../../shared/Icon.tsx'
 import { ToolButton } from '../../shared/stage/ToolButton.tsx'
 import { useGraph, type Pane } from '../../shared/graph/editor.ts'
 import type { Stage, Tool } from './useStage.ts'
-import { isXY } from '../../shared/figure/curves.ts'
+import { canHaveLegend, canHaveMarks, isSpread } from '../../shared/figure/curves.ts'
 
 /** The buttons on the left of the page. */
 export function GraphTools({ stage, onPane }: { stage: Stage; onPane: (pane: Pane) => void }) {
   const { say } = useApp()
   const { settings, change } = useGraph()
-  const xy = isXY(settings.kind)
+  const spread = isSpread(settings.kind)
+  const canLegend = canHaveLegend(settings)
 
   const tool = (name: Tool, text: string, icon: IconName) => <ToolButton text={text} icon={icon} on={stage.tool === name} run={() => stage.choose(name)} />
   return (
@@ -29,12 +30,12 @@ export function GraphTools({ stage, onPane }: { stage: Stage; onPane: (pane: Pan
       <ToolButton
         text="Legend"
         icon="legend"
-        on={xy && settings.legend}
-        run={() => (xy ? change({ legend: !settings.legend }) : say(settings.kind === 'column' ? 'The names are already under the columns, so this graph needs no legend.' : 'This graph shows one thing, so it needs no legend.'))}
+        on={canLegend && settings.legend}
+        run={() => (canLegend ? change({ legend: !settings.legend }) : say(canHaveMarks(settings.kind) ? 'The names are already under the groups, so this graph needs no legend.' : 'This graph shows one thing, so it needs no legend.'))}
       />
       <span />
       <ToolButton text="Axes" icon="axes" run={() => onPane('axes')} />
-      <ToolButton text="Error bars" icon="errorBars" run={() => onPane('errors')} />
+      <ToolButton text={spread ? 'Marks of a test' : 'Error bars'} icon={spread ? 'marks' : 'errorBars'} run={() => onPane('errors')} />
     </div>
   )
 }

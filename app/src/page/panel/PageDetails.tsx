@@ -1,5 +1,5 @@
 import { MenuButton, Segments, type MenuItem } from '../../shared/controls.tsx'
-import { curveName, curveStyle } from '../../shared/figure/curves.ts'
+import { curveName, curveStyle, isSpread } from '../../shared/figure/curves.ts'
 import { CurveKey } from '../../shared/graph/CurveKey.tsx'
 import { AxesPane } from '../../shared/graph/panel/AxesPane.tsx'
 import { ErrorPane } from '../../shared/graph/panel/ErrorPane.tsx'
@@ -51,9 +51,7 @@ export function PageDetails() {
   const showErrors =
     drawing !== null &&
     settings !== null &&
-    drawing.errors_from !== 'nothing' &&
-    settings.kind !== 'histogram' &&
-    settings.kind !== 'stacked'
+    (isSpread(settings.kind) || (drawing.errors_from !== 'nothing' && settings.kind !== 'histogram' && settings.kind !== 'stacked'))
 
   return (
     <aside className="panel" aria-label="Page details">

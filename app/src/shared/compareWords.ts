@@ -70,6 +70,9 @@ export const SQUARES = [
   ['1', 'Type I', 'In the order of the factors. R’s aov uses this one.'],
 ] as const
 
+/** What each mark above a pair means */
+export const MARK_WORDS: Record<string, string> = { '***': '*** p < 0.001', '**': '** p < 0.01', '*': '* p < 0.05', 'n.s.': 'n.s. not significant' }
+
 export const STARS = '* p < 0.05, ** p < 0.01, *** p < 0.001'
 
 /** In a sentence: “p = 0.012” */
