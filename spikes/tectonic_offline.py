@@ -1,0 +1,131 @@
+"""Phase 10 test, not app code: does Tectonic work with no network, and can a paper reach other files?
+
+Run: python tectonic_offline.py <path of the tectonic program> <new empty folder>
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+PROGRAM, WORK = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+DEAD = "http://127.0.0.1:9"  # Nothing listens here, so every web request fails.
+
+BODY = r"""\title{Strength of two batches}\author{A. Author}
+\begin{document}\maketitle
+\section{Results}\label{sec:r} Batch B was stronger (\meanB{} and \meanA{} MPa), see Section~\ref{sec:r}.
+\begin{equation} \sigma = E\varepsilon + \int_0^1 x\,dx \end{equation}
+"""
+NUMBERS = "\\newcommand{\\meanA}{13.0}\n\\newcommand{\\meanB}{17.5}\n"
+BIB = "@article{Sun2012, author={Sun, J.-Y. and Zhao, X.}, title={Highly stretchable and tough hydrogels}, journal={Nature}, year={2012}, volume={489}, pages={133--136}}\n"
+COMMON = r"\usepackage{amsmath,amssymb,graphicx,booktabs,siunitx,xcolor}\usepackage{hyperref}" + "\n\\input{generated/results}\n"
+TABLE = r"\begin{table}\caption{Means}\begin{tabular}{lr}\toprule Batch & MPa\\ \midrule A & \meanA\\ B & \meanB\\ \bottomrule\end{tabular}\end{table}" + "\n"
+
+PAPERS = {
+    "article": "\\documentclass{article}\n" + COMMON + BODY + TABLE + "\\cite{Sun2012}\\bibliographystyle{plain}\\bibliography{refs}\n\\end{document}\n",
+    "elsarticle": "\\documentclass[review]{elsarticle}\n" + COMMON + BODY + TABLE + "\\cite{Sun2012}\\bibliographystyle{elsarticle-num}\\bibliography{refs}\n\\end{document}\n",
+    "ieeetran": "\\documentclass[journal]{IEEEtran}\n" + COMMON + BODY + TABLE + "\\cite{Sun2012}\\bibliographystyle{IEEEtran}\\bibliography{refs}\n\\end{document}\n",
+    "revtex": "\\documentclass[aps,prl,reprint]{revtex4-2}\n" + COMMON + BODY.replace("\\maketitle", "\\begin{abstract}Short.\\end{abstract}\\maketitle") + "\\cite{Sun2012}\\bibliography{refs}\n\\end{document}\n",
+    "tikz_microtype": "\\documentclass{article}\\usepackage[T1]{fontenc}\\usepackage{lmodern,microtype,geometry,caption,subcaption,tikz,pgfplots,cleveref,natbib,multirow,longtable,enumitem,fancyhdr,setspace,lineno}\n" + COMMON + BODY + "\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n\\end{document}\n",
+    "biblatex_bibtex": "\\documentclass{article}\\usepackage[backend=bibtex]{biblatex}\\addbibresource{refs.bib}\n" + COMMON + BODY + "\\cite{Sun2012}\\printbibliography\n\\end{document}\n",
+    "biblatex_biber": "\\documentclass{article}\\usepackage{biblatex}\\addbibresource{refs.bib}\n" + COMMON + BODY + "\\cite{Sun2012}\\printbibliography\n\\end{document}\n",
+}
+report = {"system": sys.platform}
+
+
+def write_paper(folder, text):
+    (folder / "generated").mkdir(parents=True, exist_ok=True)
+    (folder / "main.tex").write_text(text, encoding="utf-8")
+    (folder / "refs.bib").write_text(BIB, encoding="utf-8")
+    (folder / "generated/results.tex").write_text(NUMBERS, encoding="utf-8")
+    return folder
+
+
+def compile_paper(folder, cache, *options, offline=True):
+    environment = {**os.environ, "TECTONIC_CACHE_DIR": str(cache)}
+    if offline:
+        environment |= {name: DEAD for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")}
+    pdf = folder / "main.pdf"
+    pdf.unlink(missing_ok=True)
+    start = time.perf_counter()
+    done = subprocess.run([PROGRAM, "-X", "compile", "--untrusted", "--keep-logs", *options, "main.tex"], cwd=folder, env=environment, capture_output=True, timeout=900)
+    words = (done.stdout + done.stderr).decode("utf-8", "replace")
+    return {"ok": done.returncode == 0 and pdf.exists(), "seconds": round(time.perf_counter() - start, 1)}, words
+
+
+def size_of(folder):
+    files = [path for path in folder.rglob("*") if path.is_file()]
+    return {"files": len(files), "MB": round(sum(path.stat().st_size for path in files) / 1e6, 1)}
+
+
+def last_lines(words, count=6):
+    return [line for line in words.splitlines() if line.strip()][-count:]
+
+
+shutil.rmtree(WORK, ignore_errors=True)
+WORK.mkdir(parents=True)
+cache = WORK / "cache"
+
+answer, words = compile_paper(write_paper(WORK / "cold", PAPERS["article"]), WORK / "empty", "--only-cached")
+report["1 offline with an empty cache"] = {**answer, "words": last_lines(words)}
+
+report["2 online, filling the cache"] = {}
+for name, text in PAPERS.items():
+    answer, words = compile_paper(write_paper(WORK / name, text), cache, offline=False)
+    report["2 online, filling the cache"][name] = {**answer, "cache": size_of(cache), **({} if answer["ok"] else {"words": last_lines(words)})}
+
+moved = WORK / "moved cache é"
+shutil.copytree(cache, moved)
+report["3 offline with a copied cache"] = {}
+for name, text in PAPERS.items():
+    answer, words = compile_paper(write_paper(WORK / f"offline {name}", text), moved, "--only-cached")
+    again, _ = compile_paper(WORK / f"offline {name}", moved, "--only-cached")
+    report["3 offline with a copied cache"][name] = {**answer, "again": again["seconds"], **({} if answer["ok"] else {"words": last_lines(words)})}
+
+# A plain folder of LaTeX files, as an installer could carry it. The formats are made again on the first use.
+bundle = WORK / "bundle"
+data = [path for path in cache.rglob("data/*") if path.is_dir()]
+report["4 folder that ships with the app"] = {"data folders": len(data)}
+if data:
+    shutil.copytree(data[0], bundle)
+    report["4 folder that ships with the app"]["size"] = size_of(bundle)
+    zipped = shutil.make_archive(str(WORK / "bundle-zip"), "zip", bundle)
+    report["4 folder that ships with the app"]["zip MB"] = round(Path(zipped).stat().st_size / 1e6, 1)
+    for kind, place in (("folder", bundle), ("zip", zipped)):
+        fresh = WORK / f"cache for {kind}"
+        for turn in ("first", "second"):
+            answer, words = compile_paper(write_paper(WORK / f"{kind} bundle", PAPERS["elsarticle"]), fresh, "--bundle", str(place))
+            report["4 folder that ships with the app"][f"{kind} {turn}"] = {**answer, **({} if answer["ok"] else {"words": last_lines(words)})}
+
+# What can a paper from a stranger reach?
+secret = WORK / "private/secret.txt"
+secret.parent.mkdir()
+secret.write_text("TOPSECRET\n", encoding="utf-8")
+START = "\\documentclass{article}\\begin{document}Text. "
+ATTACKS = {
+    "read by full path": START + "\\input{" + secret.as_posix().replace("~", "\\string~") + "}\\end{document}",
+    "read with two dots": START + "\\input{../private/secret.txt}\\end{document}",
+    "write with two dots": START + "\\newwrite\\f\\immediate\\openout\\f=../private/written.txt \\immediate\\write\\f{x}\\immediate\\closeout\\f\\end{document}",
+    "run a program": START + "\\immediate\\write18{echo x > ran.txt}\\end{document}",
+}
+if os.name == "nt":
+    ATTACKS["read by network path"] = START + "\\input{//localhost/" + secret.as_posix().replace(":", "$", 1) + "}\\end{document}"
+report["5 what a paper can reach"] = {}
+for name, text in ATTACKS.items():
+    folder = write_paper(WORK / "attack" / name.replace(" ", "-"), text)
+    shutil.copytree(secret.parent, folder.parent / "private", dirs_exist_ok=True)
+    answer, words = compile_paper(folder, moved, "--only-cached", "--keep-intermediates", "--print")
+    log = (folder / "main.log").read_text(encoding="utf-8", errors="replace") if (folder / "main.log").exists() else ""
+    reached = {"read": "secret.txt" in log and "(" in log and answer["ok"], "write": (folder.parent / "private/written.txt").exists(), "run": any(folder.rglob("ran.txt"))}
+    report["5 what a paper can reach"][name] = {**answer, "reached": reached[name.split()[0]], "words": [line for line in words.splitlines() if "secret" in line or "18" in line or "rror" in line][:4]}
+
+broken = write_paper(WORK / "broken", PAPERS["article"].replace("\\section{Results}", "\n\\badcommand\n\\section{Results}"))
+answer, words = compile_paper(broken, moved, "--only-cached")
+report["6 a mistake in the paper"] = {**answer, "words": last_lines(words, 10)}
+
+text = json.dumps(report, indent=1, ensure_ascii=False)
+(WORK / "report.json").write_text(text, encoding="utf-8")
+sys.stdout.reconfigure(encoding="utf-8")
+print(text)

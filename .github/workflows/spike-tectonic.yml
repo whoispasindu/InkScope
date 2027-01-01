@@ -1,0 +1,42 @@
+name: Phase 10 test of Tectonic
+# A short experiment for Phase 10. It is deleted when the result is written in spikes/README.md.
+on:
+  push:
+    branches: [phase-10-paper-editor]
+    paths: [spikes/tectonic_offline.py, .github/workflows/spike-tectonic.yml]
+permissions:
+  contents: read
+jobs:
+  tectonic:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            file: tectonic-0.17.0-x86_64-pc-windows-msvc.zip
+            sha256: f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f
+          - os: macos-latest
+            file: tectonic-0.17.0-aarch64-apple-darwin.tar.gz
+            sha256: a3f1cac7c5678f01661a92212f58480ae3b0634115d880dbc59e2953ded45667
+          - os: ubuntu-latest
+            file: tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz
+            sha256: 8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get Tectonic and check that it is the expected file
+        run: |
+          mkdir program
+          curl -fsSL -o "$FILE" "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/$FILE"
+          python3 -c "import hashlib,sys; assert hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest() == sys.argv[2]" "$FILE" "$SHA256" || python -c "import hashlib,sys; assert hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest() == sys.argv[2]" "$FILE" "$SHA256"
+          python3 -m tarfile -e "$FILE" program 2>/dev/null || python -m zipfile -e "$FILE" program
+          ls -l program
+          chmod +x program/tectonic*
+        env:
+          FILE: ${{ matrix.file }}
+          SHA256: ${{ matrix.sha256 }}
+      - run: if [ "$RUNNER_OS" = Windows ]; then python -X utf8 spikes/tectonic_offline.py program/tectonic.exe ../work; else python3 spikes/tectonic_offline.py program/tectonic ../work; fi
