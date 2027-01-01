@@ -112,6 +112,7 @@ step('the last words are saved when the window closes', async (page, window) => 
   writeFileSync(file('extra.tex'), 'From another program.')
   window.close()
   await page.until('the window stays', () => document.querySelector('.write-note')?.innerText.includes('another program'))
+  while (!asked.length) await new Promise((done) => setTimeout(done, 20)) // A second close before this question would do nothing.
   await openFile(page, 'refs.bib')
   await page.click('.cm-line', 'Sun2012')
   await page.press('Ctrl+End')

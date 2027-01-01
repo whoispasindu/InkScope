@@ -1,9 +1,9 @@
 /**
  * Runs every part of the real-app test, each in an app of its own. Used by `pnpm test:app`.
- * One part for each processor runs at the same time. With more, the apps of a small computer wait for each other and run out of time.
+ * One part for each processor and each 4 GB of memory runs at the same time. With more, the apps wait for each other and run out of time.
  */
 import { spawn } from 'node:child_process'
-import { availableParallelism } from 'node:os'
+import { availableParallelism, totalmem } from 'node:os'
 import electron from 'electron'
 
 const more = process.argv.slice(2)
@@ -24,5 +24,6 @@ const codes = []
 const runWaiting = async () => {
   while (waiting.length) codes.push(await run(waiting.shift()))
 }
-await Promise.all(Array.from({ length: availableParallelism() }, runWaiting))
+const atOnce = Math.min(availableParallelism(), Math.max(3, Math.floor(totalmem() / 4e9)))
+await Promise.all(Array.from({ length: atOnce }, runWaiting))
 process.exitCode = codes.every((code) => code === 0) ? 0 : 1

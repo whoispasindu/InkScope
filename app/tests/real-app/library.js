@@ -1,9 +1,10 @@
 /** References in the real app: the story of Phase 11 in Plan.md. */
+import { BrowserWindow } from 'electron'
 import assert from 'node:assert/strict'
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { answerDialog } from './driver.js'
-import { compiled, newPaper, read, saved, typeAt } from './paperSteps.js'
+import { compiled, file, newPaper, read, saved, typeAt } from './paperSteps.js'
 import { chooseMenu, everySize, fixtures, runSteps, step } from './steps.js'
 
 const KEY = 'sun_highly_2012'
@@ -82,7 +83,8 @@ step('take one citation away and keep the other', async (page) => {
   assert.equal(count(read('main.tex'), `\\cite{${KEY}}`), 1)
   assert.equal(count(read('refs.bib'), `{${KEY},`), 1)
   await page.click('.action-bar button', 'Undo')
-  await saved(page, 'main.tex', `Gels are tough \\cite{${KEY}}`)
+  await page.see('2 places', '.library-details')
+  assert.equal(count(read('main.tex'), `\\cite{${KEY}}`), 2)
   await page.click('.action-bar button', 'Redo')
   await page.until('one place again', () => !document.querySelector('.library-details').innerText.includes('2 places'))
   assert.equal(count(read('main.tex'), `\\cite{${KEY}}`), 1)
@@ -135,6 +137,29 @@ step('every size, in light and in dark', async (page) => {
   await page.click('.sidebar button', 'My library')
   await page.click('[role=row]', 'Highly stretchable')
   await everySize(page)
+})
+
+step('a private note is saved with every word, also when the window closes', async (page, window) => {
+  const keepsRunning = new BrowserWindow({ show: false }) // Without a window, the app would end before the check.
+  const note = 'textarea[aria-label="Private notes"]'
+  const isIn = (folder, words) => readdirSync(folder, { recursive: true, withFileTypes: true }).some((one) => one.name.endsWith('.json') && readFileSync(path.join(one.parentPath, one.name), 'utf8').includes(words))
+  await page.resize(1440, 900)
+  await page.click('[role=row]', 'Hydrogels for soft machines')
+  await page.click(note)
+  await page.type('Read chapter two')
+  await page.click('.library-search input') // Here the note is saved, and the next words come before the answer.
+  await page.click(note)
+  await page.press('Ctrl+End')
+  await page.type(' and three')
+  await page.picture('note')
+  const closedWindow = new Promise((done) => window.once('closed', done))
+  window.close()
+  await closedWindow
+  const isSaved = () => isIn(path.resolve(file('main.tex'), '../../..'), 'Read chapter two and three')
+  for (let tries = 0; tries < 200 && !isSaved(); tries++) await new Promise((done) => setTimeout(done, 50)) // The engine writes the project a few seconds after the last change.
+  assert.ok(isSaved())
+  assert.ok(!read('main.tex').includes('Read chapter') && !read('refs.bib').includes('Read chapter'))
+  keepsRunning.destroy()
 })
 
 runSteps()
