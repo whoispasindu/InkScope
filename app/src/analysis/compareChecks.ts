@@ -1,7 +1,7 @@
 import { resultNumber } from '../shared/analysisText.ts'
 import { pText, usesRanks } from '../shared/compareWords.ts'
 import type { AnalysisSettings, CompareResult, GroupTest } from '../shared/engine.ts'
-import type { IconName } from '../shared/Icon.tsx'
+import type { IconName } from '../shared/iconPaths.ts'
 import { many, whole } from '../shared/text.ts'
 
 /** `you`: InkScope cannot check it. */

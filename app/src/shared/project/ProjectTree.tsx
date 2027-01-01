@@ -3,7 +3,8 @@ import { useApp } from '../app.ts'
 import { analysisInfo } from '../analysisKinds.ts'
 import { askApp, type Project } from '../engine.ts'
 import { kindInfo } from '../graphKinds.ts'
-import { Icon, type IconName } from '../Icon.tsx'
+import { Icon } from '../Icon.tsx'
+import type { IconName } from '../iconPaths.ts'
 import { many } from '../text.ts'
 
 interface ProjectTreeProps {
