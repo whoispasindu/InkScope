@@ -83,6 +83,13 @@ def read_bibtex(text: str) -> BibFile:
     return _Reader(text).read()
 
 
+def _keywords(value: str, written: str) -> str:
+    """EndNote writes each keyword on a line of its own, with no sign between them."""
+    if "\n" not in written or any(sign in written for sign in ",;#"):
+        return value
+    return "; ".join(words for line in written[1:-1].split("\n") if (words := SPACES.sub(" ", line).strip())) or value
+
+
 class _Reader:
     def __init__(self, text: str) -> None:
         self._text = text
@@ -154,6 +161,8 @@ class _Reader:
             value, end = self._value(name.end())
             if len(value) > LONGEST_VALUE or len(fields) >= MOST_FIELDS:
                 raise _Mistake(f"The text in line {self._line(place)} is too long", place)
+            if name[1].lower() == "keywords":
+                value = _keywords(value, self._text[name.end():end])
             fields.append(BibField(name[1].lower(), value, name.start(1), name.end(), end))
             place = end
         return BibEntry(kind, key, tuple(fields), found.start(), place, self._line(found.start()), self._line(place - 1))

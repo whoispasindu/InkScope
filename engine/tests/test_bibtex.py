@@ -151,3 +151,12 @@ def test_entries_come_and_go():
     assert more == f"{REFS}\n{entry}\n"
     assert without_entry(more, read_bibtex(more).entries[1]) == REFS.partition("@Book")[0] + entry + "\n"
     assert with_entry("", entry) == entry + "\n"
+
+
+@pytest.mark.parametrize("written, value", [("{rubber\n   stress}", "rubber; stress"), ("{rubber, soft\n gels}", "rubber, soft gels"), ("{one thing}", "one thing"), ("rubber", "rubber"), ("{}", ""), ('"a" # "b"', "ab")])
+def test_keywords_on_lines_of_their_own(written, value):
+    assert only(f"@misc{{k, keywords = {written}, note = {{a\nb}}}}").fields == {"keywords": value, "note": "a b"}
+
+
+def test_many_spaces_in_keywords_are_quick():
+    assert only(f"@misc{{k, keywords = {{{' ' * 400_000}x\n{' ' * 400_000}y}}}}").fields["keywords"] == "x; y"

@@ -47,7 +47,7 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Done |
 | 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Done |
 | **Release 0.3** | **Paper** | | Published, 1 January 2027 |
-| 11. References | Import a library and cite from the app | M | Not started |
+| 11. References | Import a library and cite from the app | M | Done |
 | 12. Version 1.0 | Locked copies, submission check, security review, all three systems | L | Not started |
 | **Release 1.0** | **All five parts on Windows, Mac and Linux** | | |
 
@@ -408,11 +408,11 @@ Repeat the release checks. Ask testers to correct a real paper. If they do not f
 
 ### Phase 11. References
 
-- [ ] Design and approve the screens for this phase.
-- [ ] Import BibTeX from Zotero, Mendeley and others.
-- [ ] Search, sort, tag, edit and keep private notes.
-- [ ] Cite at the cursor, and list what is cited and where.
-- [ ] Never change a citation key already used in a paper.
+- [x] Design and approve the screens for this phase.
+- [x] Import BibTeX from Zotero, Mendeley and others.
+- [x] Search, sort, tag, edit and keep private notes.
+- [x] Cite at the cursor, and list what is cited and where.
+- [x] Never change a citation key already used in a paper.
 
 **Done when:** you cite Sun2012 twice, remove one use and keep the other. Importing again changes no cited key.
 
