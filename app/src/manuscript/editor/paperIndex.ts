@@ -182,20 +182,54 @@ export function labelsOf(files: readonly NamedText[]): string[] {
   return [...labels]
 }
 
+/** Letters between \cite and the cursor */
+const LONGEST_CITATION = 3000
 const CITES = /^(?:no|[Cc]|paren|text|auto|foot|super|full)?cite[a-z]*\*?$/
 
-/** The keys of all sources that the text uses. “*” means every one. */
-export function citedKeys(files: readonly NamedText[]): Set<string> {
-  const keys = new Set<string>()
-  for (const { name, text } of files) {
-    if (!name.endsWith('.tex')) continue
-    const latex = readLatex(text)
-    for (const token of latex.tokens) {
-      const argument = token.kind === 'command' && CITES.test(token.name) ? latex.argument(token) : null
-      for (const key of argument ? text.slice(argument.from, argument.to).split(',') : []) keys.add(key.trim())
-    }
+/** One key in a \cite{…}. `from` and `to` are around the key. */
+export interface CitedKey extends Span {
+  key: string
+  file: string
+  line: number
+}
+
+/** The brackets with the keys. \citep[see][p. 3]{…} has two options before them. */
+const citeArgument = (latex: Latex, token: Token) => (token.kind === 'command' && CITES.test(token.name) ? latex.argument(token, token.to, 2) : null)
+
+/** The keys of this command with their places, or nothing if it is no citation */
+function keysOf(latex: Latex, token: Token): (Span & { key: string })[] {
+  const argument = citeArgument(latex, token)
+  if (!argument) return []
+  const keys: (Span & { key: string })[] = []
+  let at = argument.from
+  for (const part of latex.text.slice(argument.from, argument.to).split(',')) {
+    const key = part.trim()
+    const from = at + part.length - part.trimStart().length
+    if (key) keys.push({ key, from, to: from + key.length })
+    at += part.length + 1
   }
   return keys
+}
+
+/** Every citation of the text, in the order of the files. The key “*” means every source. */
+export function citationsOf(files: readonly NamedText[]): CitedKey[] {
+  return files.flatMap(({ name: file, text }) => {
+    if (!file.endsWith('.tex')) return []
+    const latex = readLatex(text)
+    const line = lineCounter(text)
+    return latex.tokens.flatMap((token) => keysOf(latex, token).map((cited) => ({ ...cited, file, line: line(token.from) })))
+  })
+}
+
+/** The key at the cursor. Between two keys it is the one before. Null outside of a citation */
+export function citationAt(latex: Latex, at: number): (Span & { key: string }) | null {
+  for (let number = latex.tokenAt(at + 1) - 1; number >= 0; number--) {
+    const token = latex.tokens[number]
+    const keys = keysOf(latex, token)
+    if (keys.length) return at <= citeArgument(latex, token)!.end ? (keys.findLast(({ from }) => from <= at) ?? keys[0]) : null
+    if ((token.kind === 'gap' && token.from < at) || token.to < at - LONGEST_CITATION) return null
+  }
+  return null
 }
 
 /** Every place where a command such as \meanA is used */

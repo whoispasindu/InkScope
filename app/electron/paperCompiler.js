@@ -17,6 +17,8 @@ export class PaperCompiler {
   #start
   #minutes
   #running = null
+  /** Ends when no file of the paper is written any more */
+  #writing = Promise.resolve()
 
   /** `own` is the folder of the LaTeX program in the app, `data` is a folder for the packages that the user downloads. */
   constructor({ own, data, start = spawn, minutes = { offline: 2, download: 10 } }) {
@@ -30,8 +32,8 @@ export class PaperCompiler {
   async compile({ file, download = false, signal }) {
     this.#running?.stop.abort()
     const stop = new AbortController()
-    const before = this.#running?.done
-    const done = Promise.resolve(before).then(() => this.#compile(file, download, signal ? AbortSignal.any([stop.signal, signal]) : stop.signal))
+    const before = Promise.all([this.#running?.done, this.#writing])
+    const done = before.then(() => this.#compile(file, download, signal ? AbortSignal.any([stop.signal, signal]) : stop.signal))
     const running = { stop, done: done.then(() => {}, () => {}) }
     this.#running = running
     try {
@@ -39,6 +41,14 @@ export class PaperCompiler {
     } finally {
       if (this.#running === running) this.#running = null
     }
+  }
+
+  /** Stops LaTeX, and keeps it from starting until `write` is done. Windows does not replace a file that another program reads. */
+  async stopFor(write) {
+    this.#running?.stop.abort()
+    const done = Promise.resolve(this.#running?.done).then(write)
+    this.#writing = Promise.all([this.#writing, done.then(() => {}, () => {})])
+    return done
   }
 
   close() {

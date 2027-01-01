@@ -18,6 +18,7 @@ from typing import Any, BinaryIO
 from .analysis_requests import AnalysisRequests
 from .figure_requests import FigureRequests
 from .graph_requests import GraphRequests
+from .library_requests import LibraryRequests
 from .paper_requests import PaperRequests
 from .problems import Cancelled, Problem
 from .sheet_requests import SheetRequests
@@ -67,7 +68,8 @@ class Worker:
         self._operations |= GraphRequests(self._opened, self._cancelled).operations
         self._operations |= AnalysisRequests(self._opened, self._cancelled).operations
         self._operations |= FigureRequests(self._opened, self._cancelled, self._tell).operations
-        self._operations |= PaperRequests(self._opened, self._cancelled).operations
+        papers = PaperRequests(self._opened, self._cancelled)
+        self._operations |= papers.operations | LibraryRequests(self._opened, papers).operations
 
     def cancel(self, request_id: int) -> None:
         """Called from the reading thread while a job runs, or before it starts."""

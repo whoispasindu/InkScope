@@ -858,6 +858,8 @@ export interface Project {
   analyses: Analysis[]
   /** `figures` are the IDs of the linked graphs and pages. `problem` says why the list of linked numbers cannot be read. */
   paper: { linked: boolean; problem: string; numbers: number; figures: string[] }
+  /** The references. `stamp` is another number after every change, and `items` does not count the Trash. */
+  library: { stamp: number; items: number }
   can_undo: boolean
   can_redo: boolean
   saved: boolean
@@ -1000,6 +1002,7 @@ export interface Requests {
   /** The graphs that have a curve of this fit, and the settings for a new one */
   graphs_for_line: [{ analysis: string }, { graphs: { id: string; name: string; shown: boolean }[]; new: GraphSettings }]
   sheet_from_results: [{ analysis: string }, { table: string; project: Project }]
+  /** Both also change the text of the paper back, if the step changed it. The note says if that was not possible. */
   undo: [object, WentBack]
   redo: [object, WentBack]
 }
@@ -1056,6 +1059,15 @@ interface Bridge {
   lastPaperPdf(): Asks<{ pdf: Uint8Array; at: string } | null>
   /** Shows the window for a file name and copies the last PDF there. Answers with the name, or null if the user cancels. */
   savePaperPdf(): Asks<string | null>
+  askLibrary(operation: string, values: object, job: number): Asks<unknown>
+  /** Shows a window of the computer. Null if the user cancels. */
+  chooseReferences(): Asks<ChosenFile | null>
+  /** The .bib file that was imported before under this name. Null if it is not on this computer. */
+  lastReferences(name: string): Asks<ChosenFile | null>
+  /** Shows the window for a file name, then saves these items for another program. Null if the user cancels. */
+  saveReferences(values: { items: string[] }): Asks<{ items: number; file: string } | null>
+  /** Asks the user first, and then shows the page of a source in the browser. */
+  openDoi(doi: string): Asks<void>
   savedStyles(): Asks<NamedStyle[]>
   /** Both answer with the new list. */
   saveStyle(style: NamedStyle): Asks<NamedStyle[]>
@@ -1093,7 +1105,7 @@ function open<T>(answer: Answer<T>): T {
   return answer.result
 }
 
-type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'compilePaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'onProgress' | 'onEngineEvent'>
+type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'askLibrary' | 'compilePaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'onProgress' | 'onEngineEvent'>
 type Result<F> = F extends (...values: never[]) => Asks<infer T> ? T : never
 
 /** Asks the app for something outside the engine: `await askApp('chooseFiles')`. */

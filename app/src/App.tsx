@@ -7,8 +7,13 @@ import { NewGraphScreen } from './graph/NewGraphScreen.tsx'
 import { PageScreen } from './page/PageScreen.tsx'
 import { openWriting } from './manuscript/editor/openWriting.ts'
 import { ManuscriptScreen } from './manuscript/ManuscriptScreen.tsx'
+import { LibraryScreen } from './library/LibraryScreen.tsx'
 import { AppContext, EMPTY_REVIEW, type AppState, type NewGraph, type PaperView, type ScreenName } from './shared/app.ts'
 import { askApp, askEngine, EngineProblem, type AnalysisSettings, type ChosenFile, type Project } from './shared/engine.ts'
+import { askLibrary } from './shared/library/libraryEngine.ts'
+import { FIRST_VIEW, isReferenceFile, type LibraryStart } from './shared/library/libraryView.ts'
+import { saveTextsFirst } from './shared/library/paperEntries.ts'
+import { useLibrary } from './shared/library/useLibrary.ts'
 import { askPaper } from './shared/manuscript/paperEngine.ts'
 import { usePaper } from './shared/manuscript/usePaper.ts'
 import { useWriting } from './shared/manuscript/useWriting.ts'
@@ -41,6 +46,9 @@ export default function App() {
   const [linking, setLinking] = useState<AppState['linking']>(null)
   const { paper, paperRead, paperProblem, paperBusy, readPaper } = usePaper(project)
   const writing = useWriting(project)
+  const { library, libraryProblem, libraryBusy, readLibrary } = useLibrary(project, writing, screen, setProject)
+  const [libraryView, setLibraryView] = useState(FIRST_VIEW)
+  const [libraryStart, setLibraryStart] = useState<LibraryStart | null>(null)
   const [waiting, setWaiting] = useState(0)
   const [saveFailed, setSaveFailed] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
@@ -53,6 +61,8 @@ export default function App() {
     setPaperView('write')
     setReview(EMPTY_REVIEW)
     setLinking(null)
+    setLibraryView(FIRST_VIEW)
+    setLibraryStart(null)
   }
 
   const say = useCallback((text: string, action?: Message['action']) => {
@@ -73,28 +83,58 @@ export default function App() {
     [say],
   )
 
+  /** Runs one change. The window does not close before the last one is done. */
+  const lastChange = useRef<Promise<unknown>>(Promise.resolve())
+  const waitFor = useCallback(
+    async <T,>(work: () => Promise<T>) => {
+      setWaiting((now) => now + 1)
+      const answer = attempt(work)
+      lastChange.current = answer
+      await answer
+      setWaiting((now) => now - 1)
+      return answer
+    },
+    [attempt],
+  )
+
   const change = useCallback<AppState['change']>(
     async (operation, values) => {
-      setWaiting((now) => now + 1)
-      const answer = await attempt(() => askEngine(operation, values))
-      setWaiting((now) => now - 1)
+      const answer = await waitFor(() => askEngine(operation, values))
       if (answer) setProject(answer.project)
       if (answer?.note) say(answer.note)
       return answer
     },
-    [attempt, say],
+    [waitFor, say],
   )
   const changePaper = useCallback<AppState['changePaper']>(
     async (operation, values) => {
-      setWaiting((now) => now + 1)
-      const answer = await attempt(() => askPaper(operation, values))
-      setWaiting((now) => now - 1)
+      const answer = await waitFor(() => askPaper(operation, values))
       if (answer) setProject(answer.project)
       readPaper() // Also after a failure, because then the files are often not the same any more.
       return answer
     },
-    [attempt, readPaper],
+    [waitFor, readPaper],
   )
+  const changeLibrary = useCallback<AppState['changeLibrary']>(
+    async (operation, values) => {
+      const answer = await waitFor(async () => {
+        if (writing) await saveTextsFirst(writing.texts)
+        return askLibrary(operation, values)
+      })
+      if (answer) setProject(answer.project) // The editor then reads the files again.
+      if (answer?.note) say(answer.note)
+      if (answer?.wrote.length) readPaper()
+      readLibrary()
+      return answer
+    },
+    [waitFor, readLibrary, readPaper, say, writing],
+  )
+  const showLibrary = useCallback((start?: LibraryStart) => {
+    setLibraryStart(start ?? null)
+    show('library')
+  }, [])
+  const libraryStarted = useCallback(() => setLibraryStart(null), [])
+  const paperCursor = useCallback(() => (writing ? openWriting(writing).editor.place() : null), [writing])
   const showPaper = useCallback((view: PaperView) => {
     setPaperView(view)
     show('manuscript')
@@ -148,9 +188,11 @@ export default function App() {
   /** If the step belongs to another page, a message says so, because nothing changes on this one. */
   const goBack = useCallback(
     async (way: 'undo' | 'redo') => {
+      await writing?.texts.save() // One step back can also change the text of the paper.
       const answer = await change(way, {})
+      readLibrary()
       if (!answer) return
-      setMessage(null) // “Undo brings it back” is no longer true.
+      if (!answer.note) setMessage(null) // “Undo brings it back” is no longer true.
       const word = way === 'undo' ? 'Undone' : 'Done again'
       const graph = answer.project.graphs.find((item) => item.id === answer.graph)
       const figure = answer.project.figures.find((item) => item.id === answer.figure)
@@ -172,8 +214,9 @@ export default function App() {
         setOpenSheet(table.id)
         if (screen !== 'worksheet') say(`${word} in the sheet “${table.name}”.`, { text: 'Show', run: () => show('worksheet') })
       }
+      if (!answer.note && screen !== 'library' && answer.project.library.stamp !== project?.library.stamp) say(`${word} in the library.`, { text: 'Show', run: () => show('library') })
     },
-    [change, say, screen],
+    [change, project, readLibrary, say, screen, writing],
   )
   const undo = useCallback(() => goBack('undo'), [goBack])
   const redo = useCallback(() => goBack('redo'), [goBack])
@@ -181,9 +224,11 @@ export default function App() {
   /** New files join the ones that already wait. */
   const addFiles = useCallback((added: ChosenFile[] | undefined) => {
     if (!added?.length) return
+    const references = added.find((file) => isReferenceFile(file.name))
+    if (references && project) return showLibrary({ file: references })
     setFiles((now) => [...now, ...added.filter((file) => !now.some((other) => other.id === file.id))])
     show('import')
-  }, [])
+  }, [project, showLibrary])
   const chooseFiles = useCallback(async () => addFiles(await attempt(() => askApp('chooseFiles'))), [addFiles, attempt])
 
   useEffect(() => {
@@ -213,7 +258,15 @@ export default function App() {
   )
 
   const texts = writing?.texts
-  useEffect(() => window.inkscope.onLeaving(async () => void window.inkscope.hasLeft(texts ? await texts.leave() : 'saved')), [texts])
+  useEffect(
+    () =>
+      window.inkscope.onLeaving(async () => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // A field, such as a private note, saves when it loses the focus.
+        await lastChange.current
+        window.inkscope.hasLeft(texts ? await texts.leave() : 'saved')
+      }),
+    [texts],
+  )
   // On the start screen, the user can open another project.
   useEffect(() => {
     if (screen === 'start') void texts?.leave()
@@ -223,9 +276,10 @@ export default function App() {
     () => ({
       project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph,
       paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, writing, openPaperFile, review, setReview, linking, linkToPaper, changePaper,
+      library, libraryProblem, libraryBusy, readLibrary, changeLibrary, libraryView, setLibraryView, libraryStart, showLibrary, libraryStarted, paperCursor,
       saveFailed, files, setFiles, chooseFiles, say, attempt, change, waiting, undo, redo,
     }),
-    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph, paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, writing, openPaperFile, review, linking, linkToPaper, changePaper, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
+    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph, paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, writing, openPaperFile, review, linking, linkToPaper, changePaper, library, libraryProblem, libraryBusy, readLibrary, changeLibrary, libraryView, libraryStart, showLibrary, libraryStarted, paperCursor, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
   )
   return (
     <AppContext value={state}>
@@ -237,6 +291,7 @@ export default function App() {
       {screen === 'page' && project && project.figures.length > 0 && <PageScreen key={project.id} project={project} />}
       {screen === 'analysis' && project && project.tables.length > 0 && <AnalysisScreen key={project.id} project={project} />}
       {screen === 'manuscript' && project && <ManuscriptScreen key={project.id} project={project} />}
+      {screen === 'library' && project && <LibraryScreen key={project.id} project={project} />}
       {screen === 'export' && project && <ExportScreen key={project.id} project={project} />}
       <div className="toast" role="status">
         {message && (

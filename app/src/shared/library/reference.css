@@ -1,0 +1,8 @@
+/* A sentence of the paper with its citation, and keys. The Library and the Manuscript tab show them in the same way. */
+.cite-key { font-family: var(--mono); font-size: 13px; letter-spacing: 0; color: var(--text-tag); }
+.cite-sentence { line-height: 1.55; overflow-wrap: anywhere; }
+.cite-sentence .here { background: var(--chosen-cell); border-radius: 3px; padding: 1px 2px; }
+.cite-sentence .gone { background: var(--mistake); color: var(--text-bad); text-decoration: line-through; border-radius: 3px; padding: 1px 2px; }
+.cite-sentence .new { background: var(--good); color: var(--text-good); font-weight: 600; border-radius: 3px; padding: 1px 2px; }
+.cite-box { padding: 12px 15px; border: 1px solid var(--grid-line); border-radius: 9px; }
+.cite-entry { margin: 0; padding: 10px 12px; border-radius: 9px; background: var(--row-head); font-family: var(--mono); font-size: 13px; letter-spacing: 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }

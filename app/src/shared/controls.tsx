@@ -178,7 +178,7 @@ export function Dialog({ title, width, onClose, children }: { title: string; wid
     event.stopPropagation()
     if (event.key === 'Escape') onClose?.()
     if (event.key !== 'Tab') return
-    const parts = [...(box.current?.querySelectorAll<HTMLElement>('input, button:not(:disabled), select, [tabindex="0"]') ?? [])]
+    const parts = [...(box.current?.querySelectorAll<HTMLElement>('input, textarea, button:not(:disabled), select, [tabindex="0"]') ?? [])]
     const edge = event.shiftKey ? parts[0] : parts.at(-1)
     if (document.activeElement !== edge && box.current?.contains(document.activeElement)) return
     event.preventDefault()

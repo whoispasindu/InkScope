@@ -6,7 +6,7 @@ import { visualField } from '../../src/manuscript/editor/visual/visualField.ts'
 import { visualKeys } from '../../src/manuscript/editor/visual/visualKeys.ts'
 import { pastedText, visualRules } from '../../src/manuscript/editor/visual/visualRules.ts'
 
-export const FACTS = { numbers: { meanA: { value: '13.0', what: 'Mean of batch A' }, meanB: { value: '17.5', what: 'Mean of batch B' } }, graphs: {}, labels: ['tab:new'], sources: [], cited: [], isLatex: true }
+export const FACTS = { numbers: { meanA: { value: '13.0', what: 'Mean of batch A' }, meanB: { value: '17.5', what: 'Mean of batch B' } }, graphs: {}, labels: ['tab:new'], citable: [], cited: [], isLatex: true }
 
 /** An editor without a window. “|” is the cursor, and two of them choose the text between them. */
 export function open(text, kind = 'visual') {

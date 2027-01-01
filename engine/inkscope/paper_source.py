@@ -7,7 +7,7 @@ import re
 import shutil
 from collections import Counter
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .ids import new_id
 from .paper_files import RESULTS, file_mark
@@ -16,11 +16,31 @@ from .problems import Problem
 from .records import safe_name
 from .safe_files import place_new, read_at_most, replace, sync_file
 
+if TYPE_CHECKING:
+    from .paper_store import PaperStore
+
 ENDS = (".tex", ".bib")
 LINE_ENDS = re.compile(r"\r\n|\n|\r")
 PICTURES = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg"}
 PICTURE_ENDS = ("", ".pdf", ".png", ".jpg", ".jpeg")  # LaTeX looks in this order.
 MOST_PICTURE_BYTES = 20 * 1024 * 1024
+
+
+NO_FOLDER = "InkScope cannot find the folder of your paper. Choose it again on the Manuscript tab."
+
+
+def paper_folder(store: "PaperStore", chosen: str | None) -> Path:
+    """`chosen` is the folder that the user chose on this computer. The app knows it, and the project does not."""
+    folder = store.copy_folder if store.paper.source == "copy" else Path(chosen) if chosen else None
+    if folder is None or not folder.is_dir():
+        raise Problem(NO_FOLDER)
+    return folder
+
+
+def open_source(store: "PaperStore", chosen: str | None) -> "PaperSource":
+    if not store.paper.source:
+        raise Problem("Link your paper first.")
+    return PaperSource(paper_folder(store, chosen), store.paper.main)
 
 
 class PaperSource:
@@ -50,6 +70,11 @@ class PaperSource:
             mark = file_mark(name, data)
             files.append({"name": name, "mark": mark, "text": None if known.get(name) == mark else _plain(data), "locked": name == self.results})
         return files
+
+    def text(self, name: str) -> tuple[str, str] | None:
+        """The text of one file and its mark. None if it is not there."""
+        data = self._data(name)
+        return None if data is None else (_plain(data), file_mark(name, data))
 
     def _data(self, name: str) -> bytes | None:
         try:

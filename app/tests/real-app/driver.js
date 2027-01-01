@@ -66,6 +66,7 @@ export function catchCopies() {
 /** Uses the page like a person: with the mouse, the keyboard, and by reading what is on the screen. */
 class Page {
   #contents
+  #sent = new Set()
   problems = []
 
   constructor(window) {
@@ -76,14 +77,25 @@ class Page {
     this.resize(1440, 900)
   }
 
+  /** What the test waits for, for the message when its time is over */
+  get waits() {
+    return [...this.#sent, ...open].map(age).join(', ') || 'nothing'
+  }
+
+  #follow(name, answer) {
+    const asked = { name, start: Date.now() }
+    this.#sent.add(asked)
+    return answer.finally(() => this.#sent.delete(asked))
+  }
+
   #send(method, values) {
-    return this.#contents.debugger.sendCommand(method, values)
+    return this.#follow(method, this.#contents.debugger.sendCommand(method, values))
   }
 
   /** Runs a function in the page. It can only use its own arguments, and an argument can be a function too. */
   run(work, ...values) {
     const written = values.map((value) => (typeof value === 'function' ? `(${value})` : JSON.stringify(value)))
-    return this.#contents.executeJavaScript(`(${work})(${written.join(',')})`)
+    return this.#follow(String(work).slice(0, 150), this.#contents.executeJavaScript(`(${work})(${written.join(',')})`))
   }
 
   text(selector = 'body') {
@@ -103,7 +115,7 @@ class Page {
       if (found) return found
       if (Date.now() > end) {
         const place = await this.run(() => [document.activeElement?.className, document.querySelector('.sheet-place')?.innerText, document.querySelector('.toast')?.innerText, document.querySelector('.status-bar')?.innerText].join(' | '))
-        throw new Error(`Waited too long: ${what}\nNo answer yet: ${[...open].map(age).join(', ') || 'nothing'}\nFocus | cell | message | status: ${place}\n${(await this.text()).slice(0, 300)}`)
+        throw new Error(`Waited too long: ${what}\nNo answer yet: ${this.waits}\nFocus | cell | message | status: ${place}\n${(await this.text()).slice(0, 300)}`)
       }
       await wait(15)
     }
@@ -136,8 +148,9 @@ class Page {
   }
 
   async click(selector, text) {
-    const { x, y } = await this.middleOf(selector, text)
-    await this.clickAt(x, y)
+    let place = await this.middleOf(selector, text)
+    for (let before; !before || before.x !== place.x || before.y !== place.y; place = await this.middleOf(selector, text)) before = place // Not while it moves
+    await this.clickAt(place.x, place.y)
   }
 
   /** “Ctrl+Shift+ArrowDown”, “F2”, “a” */

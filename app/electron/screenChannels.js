@@ -2,6 +2,7 @@ import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'e
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { checkCopy, checkRequest, checkResultsCopy, checkTextCopy } from './engineRequests.js'
+import { doiAddress } from './libraryRequests.js'
 
 const DATA_FILES = [
   { name: 'Data files', extensions: ['csv', 'txt', 'tsv', 'dat', 'asc', 'xlsx', 'xlsm'] },
@@ -13,10 +14,11 @@ const SHEET_FILES = [
   { name: 'Tab-separated file', extensions: ['tsv'] },
 ]
 
+const REFERENCE_FILES = [{ name: 'BibTeX file', extensions: ['bib', 'bibtex'] }]
 const PAPER_FILES = [{ name: 'ZIP file', extensions: ['zip'] }]
 
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, engine, files, projects, exports, papers, settings, showTheme, licencesFolder, closing }) {
+export function openScreenChannels({ page, ask, files, projects, exports, papers, library, settings, showTheme, licencesFolder, closing }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -61,13 +63,15 @@ export function openScreenChannels({ page, engine, files, projects, exports, pap
 
   allow('engine:ask', async (event, operation, values, job) => {
     const checked = checkRequest(operation, values, (id) => files.path(id))
-    const answer = await runJob(event, job, (follow) => engine.ask(operation, checked, follow))
+    // One step back can also be a step in the text of the paper.
+    const all = operation === 'undo' || operation === 'redo' ? { ...checked, folder: papers.folder } : checked
+    const answer = await runJob(event, job, (follow) => ask(operation, all, follow))
     if (operation === 'import_files' || operation === 'sheet_from_results') projects.changed(answer.project)
     return answer
   })
   allow('engine:cancel', (_event, job) => jobs.get(job)?.abort())
   const copy = async (operation, values) => {
-    const { text, rows, columns } = await engine.ask(operation, values)
+    const { text, rows, columns } = await ask(operation, values)
     await clipboard.writeText(text)
     return { rows, columns }
   }
@@ -146,6 +150,36 @@ export function openScreenChannels({ page, engine, files, projects, exports, pap
   allow('paper:open-file', async (_event, name) => {
     const problem = await shell.openPath(await papers.fileToOpen(name))
     if (problem) throw new Error('This computer has no program for this file. Choose one in the settings of your computer.')
+  })
+
+  allow('library:ask', (event, operation, values, job) => runJob(event, job, (follow) => library.ask(operation, values, follow)))
+  allow('library:choose-file', async (event) => {
+    const chosen = await choose(event, { title: 'Choose a .bib file', filters: REFERENCE_FILES, properties: ['openFile'] })
+    return (await files.add(chosen))[0] ?? null
+  })
+  allow('library:last-file', (_event, name) => library.lastFile(name))
+  allow('library:save-file', (event, values) =>
+    library.save(values, async (name) => {
+      const chosen = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+        title: 'Save a .bib file',
+        defaultPath: name,
+        filters: REFERENCE_FILES,
+        properties: ['showOverwriteConfirmation', 'createDirectory'],
+      })
+      return chosen.canceled ? null : chosen.filePath
+    }),
+  )
+  allow('library:open-doi', async (event, doi) => {
+    const address = doiAddress(doi)
+    const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender), {
+      type: 'question',
+      message: 'Open this page in your browser?',
+      detail: `${address}\n\nInkScope itself does not use the internet.`,
+      buttons: ['Open', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+    })
+    if (response === 0) await shell.openExternal(address)
   })
 
   allow('styles:list', () => settings.styles)

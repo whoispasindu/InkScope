@@ -30,7 +30,9 @@ interface ProjectFrameProps {
   view?: MenuItem[]
   menus: Menu[]
   /** Below the sheets and graphs in the project list. `done` closes the list if it covers the page. */
-  side: (done: () => void) => ReactNode
+  side?: (done: () => void) => ReactNode
+  /** A page with a left bar of its own, in the place of the project list */
+  left?: { name: string; bar: (bar: { hide: () => void; done: () => void }) => ReactNode }
   panelName: string
   panel: ReactNode
   status: ReactNode
@@ -47,11 +49,12 @@ interface ProjectFrameProps {
 type OpenDialog = 'search' | 'guide' | 'shortcuts' | 'about' | null
 
 /** Everything around a page of a project: menus, project list, tabs, undo, side panel and the line at the bottom. */
-export function ProjectFrame({ project, sheet, graph, figure, analysis, text, wrongText, onSheet, file = [], edit = [], view = [], menus, side, panelName, panel, status, busy, unsaved, action, history, children }: ProjectFrameProps) {
+export function ProjectFrame({ project, sheet, graph, figure, analysis, text, wrongText, onSheet, file = [], edit = [], view = [], menus, side, left, panelName, panel, status, busy, unsaved, action, history, children }: ProjectFrameProps) {
   const { chooseFiles, show, attempt, undo, redo, waiting, saveFailed, exportFigure, screen, paper, paperView, showPaper } = useApp()
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const { showLeft, showRight, leftCovers, setLeft, toggleLeft, toggleRight } = useSidePanels()
 
+  const leftName = left?.name ?? 'project list'
   const importData = { text: 'Import data', keys: keys('Ctrl+I'), run: () => void chooseFiles() }
   const otherProject = { text: 'Open another project', keys: keys('Ctrl+O'), run: () => show('start') }
   const showFolder = { text: 'Show the project folder', run: () => void attempt(() => askApp('showProjectFolder')) }
@@ -66,7 +69,7 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, text, wr
     {
       name: 'View',
       items: [
-        { text: `${showLeft ? 'Hide' : 'Show'} project list`, run: toggleLeft },
+        { text: `${showLeft ? 'Hide' : 'Show'} ${leftName}`, run: toggleLeft },
         { text: `${showRight ? 'Hide' : 'Show'} ${panelName}`, off: !panel, run: toggleRight },
         ...view,
       ],
@@ -103,7 +106,8 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, text, wr
     <div className="screen">
       <TitleBar menus={allMenus} />
       <div className="body">
-        {showLeft && (
+        {showLeft && left && left.bar({ hide: toggleLeft, done: afterPick })}
+        {showLeft && !left && (
           <nav className="sidebar" aria-label="Project">
             <div className="sidebar-head">
               <h2>Project Explorer</h2>
@@ -111,12 +115,12 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, text, wr
               <button className="tool" title="Hide project list" aria-label="Hide project list" onClick={toggleLeft}><Icon name="leftPanel" /></button>
             </div>
             <ProjectTree project={project} sheet={sheet} graph={graph} figure={figure} analysis={analysis} text={text} wrongText={wrongText} onSheet={onSheet} onPick={afterPick} />
-            {side(afterPick)}
+            {side?.(afterPick)}
           </nav>
         )}
         <div className="project-work">
           <div className="action-bar">
-            {!showLeft && <button className="tool" title="Show project list" aria-label="Show project list" onClick={toggleLeft}><Icon name="leftPanel" /></button>}
+            {!showLeft && <button className="tool" title={`Show ${leftName}`} aria-label={`Show ${leftName}`} onClick={toggleLeft}><Icon name="leftPanel" /></button>}
             <MenuButton className="project-name" items={[otherProject, showFolder]}>
               <span className="cut">{project.name}</span>
               <Icon name="down" size={16} />
@@ -158,13 +162,14 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, text, wr
   )
 }
 
-/** The pages of a project. Library follows when it works. */
+/** The pages of a project */
 function PageTabs({ project }: { project: Project }) {
   const { screen, show, openSheet, makeGraph } = useApp()
   const onSheet = screen === 'worksheet'
   const onAnalysis = screen === 'analysis'
   const onManuscript = screen === 'manuscript'
-  const onGraph = !onSheet && !onAnalysis && !onManuscript
+  const onLibrary = screen === 'library'
+  const onGraph = !onSheet && !onAnalysis && !onManuscript && !onLibrary
   const openGraphs = () => (project.graphs.length ? show('graph') : makeGraph({ table: openSheet ?? project.tables[0].id }))
   return (
     <div className="page-tabs">
@@ -172,6 +177,7 @@ function PageTabs({ project }: { project: Project }) {
       <button aria-current={onGraph ? 'page' : undefined} onClick={() => !onGraph && openGraphs()}><Icon name="graph" />Graph</button>
       <button aria-current={onAnalysis ? 'page' : undefined} onClick={() => show('analysis')}><Icon name="analysis" />Analysis</button>
       <button aria-current={onManuscript ? 'page' : undefined} onClick={() => show('manuscript')}><Icon name="manuscript" />Manuscript</button>
+      <button aria-current={onLibrary ? 'page' : undefined} onClick={() => show('library')}><Icon name="library" />Library</button>
     </div>
   )
 }

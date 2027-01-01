@@ -6,6 +6,8 @@ import type { Project } from '../engine.ts'
 import { kindInfo } from '../graphKinds.ts'
 import { Icon } from '../Icon.tsx'
 import type { IconName } from '../iconPaths.ts'
+import { REFERENCE_KINDS } from '../library/referenceKinds.ts'
+import { aboutItem, FIRST_VIEW, hasWords } from '../library/libraryView.ts'
 import { whole } from '../text.ts'
 import './project.css'
 import { useOpenSheet } from '../sheet/useOpenSheet.ts'
@@ -21,9 +23,9 @@ interface SearchResult {
   run: () => void
 }
 
-/** Quick project-wide search for sheets, graphs, pages, reports, columns and commands, opened with Ctrl+K. */
+/** Quick project-wide search for sheets, graphs, pages, reports, columns, references and commands, opened with Ctrl+K. */
 export function SearchDialog({ project, commands, onClose }: { project: Project; commands: MenuItem[]; onClose: () => void }) {
-  const { showGraph, showFigure, showAnalysis } = useApp()
+  const { showGraph, showFigure, showAnalysis, library, setLibraryView, showLibrary } = useApp()
   const openTable = useOpenSheet()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -69,13 +71,21 @@ export function SearchDialog({ project, commands, onClose }: { project: Project;
           })),
         )
       }
+      for (const item of library?.items ?? []) {
+        if (item.trashed || !hasWords(item, lower)) continue
+        const run = () => {
+          setLibraryView({ ...FIRST_VIEW, picked: [item.id] })
+          showLibrary()
+        }
+        others.push({ id: item.id, icon: REFERENCE_KINDS[item.kind].icon, title: item.title, meta: aboutItem(item), run })
+      }
     }
     for (const command of commands) {
       if (!command.off) offer(command.text, '', () => ({ id: command.text, icon: 'next', title: command.text, meta: command.keys, run: command.run }))
     }
     const found = [...starts, ...others]
     return { items: found.slice(0, MAX_RESULTS), extra: Math.max(0, found.length - MAX_RESULTS) }
-  }, [commands, openTable, project, showGraph, showFigure, showAnalysis, trimmed])
+  }, [commands, openTable, project, showGraph, showFigure, showAnalysis, library, setLibraryView, showLibrary, trimmed])
   const choose = (item: SearchResult) => {
     onClose()
     item.run()
@@ -111,7 +121,7 @@ export function SearchDialog({ project, commands, onClose }: { project: Project;
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={activeOptionId}
-          placeholder="Search sheets, graphs, pages, reports, columns and commands"
+          placeholder="Search sheets, graphs, pages, reports, references and commands"
           spellCheck={false}
           value={query}
           onChange={(event) => {

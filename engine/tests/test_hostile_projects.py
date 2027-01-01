@@ -14,6 +14,7 @@ from inkscope.figure_requests import FigureRequests
 from inkscope.fit_settings import CurveSettings, Knot, ParameterSettings, Place, SignalSettings
 from inkscope.graph_records import GraphSettings, Note
 from inkscope.importing import import_files
+from inkscope.library_records import Collection, Library, LibraryItem
 from inkscope.problems import Problem
 from inkscope.project import LOCK, MANIFEST, Project, _check_tables
 from inkscope.records import ProjectState
@@ -29,7 +30,7 @@ STRANGE = {
 
 @pytest.fixture(scope="module")
 def rich(tmp_path_factory):
-    """A project that uses everything: a formula, an edit, all kinds of graphs, and pages with their own changes."""
+    """A project that uses everything: a formula, an edit, all kinds of graphs, pages with their own changes, and references."""
     folder = tmp_path_factory.mktemp("hostile")
     source = folder / "data.csv"
     source.write_text("time (s),force (N),gel,error\n" + "".join(f"{i},{i * 2.5},{'AB'[i % 2]},0.5\n" for i in range(12)), "utf-8")
@@ -48,6 +49,7 @@ def rich(tmp_path_factory):
     style = drawn["panels"][0]["settings"]["styles"]["c2"]
     changes = {"grid": True, "x_axis": {"low": 1.0}, "styles": {"c2": {**style, "dash": "dashed"}}}
     work.add_figure("Page", FigureSettings(layout="four", caption="Text", panels=panels_of(Panel(line, changes), Panel(column), Panel(bars))))
+    work.change_library(Library((LibraryItem("a1b2c3d4e5f6", "Sun2012", "article", {"title": "Tough gels"}, collections=("0123456789ab",)),), (Collection("0123456789ab", "Gels"),)))
     work.save()
     yield project
     project.close()
@@ -170,4 +172,25 @@ def test_every_file_can_be_damaged(rich, tmp_path, damage):
         manifest.write_bytes(good[manifest])
     project = Project.open(folder)
     assert project.state == rich.state
+    project.close()
+
+
+def test_a_project_of_release_0_3_has_an_empty_library(rich, tmp_path):
+    folder = tmp_path / "Older"
+    shutil.copytree(rich.folder, folder, ignore=shutil.ignore_patterns(LOCK))
+    for file in (folder / MANIFEST, *(folder / "history").glob("*.json")):
+        saved = json.loads(file.read_text("utf-8")) | {"format": 6}
+        for state in (saved, saved.get("state")):
+            if isinstance(state, dict):
+                state.pop("library", None)
+        file.write_text(json.dumps(saved), "utf-8")
+    shutil.rmtree(folder / "data" / "library")
+    project = Project.open(folder)
+    work = Workspace(project)
+    assert work.library.items == () and len(work.describe()["graphs"]) == 3
+    work.change_library(Library(collections=(Collection("0123456789ab", "Gels"),)))
+    work.save()
+    project.close()
+    project = Project.open(folder)
+    assert Workspace(project).library.collections[0].name == "Gels"
     project.close()

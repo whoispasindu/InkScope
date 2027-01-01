@@ -46,8 +46,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | **Release 0.2** | **Analysis** | | Published, 1 January 2027 |
 | 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Done |
 | 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Done |
-| **Release 0.3** | **Paper** | | Being prepared |
-| 11. References | Import a library and cite from the app | M | Not started |
+| **Release 0.3** | **Paper** | | Published, 1 January 2027 |
+| 11. References | Import a library and cite from the app | M | Done |
 | 12. Version 1.0 | Locked copies, submission check, security review, all three systems | L | Not started |
 | **Release 1.0** | **All five parts on Windows, Mac and Linux** | | |
 
@@ -400,18 +400,19 @@ Repeat the release checks. Ask testers to correct a real paper. If they do not f
 - [x] The app contains the licence texts of everything inside, now also of LaTeX.
 - [x] Check the security warnings of the parts we use. Only the one for Pillow is open, and it has no repaired version yet. It needs a calculation on a picture from a stranger. The paper editor shows pictures, but the engine never opens them.
 - [x] Say what is new and what it cannot do yet, in the [release notes](RELEASE_NOTES.md) and in the app under Help.
-- [ ] Installers for all three systems, installed and used on GitHub's computers.
+- [x] Installers for all three systems, installed and used on GitHub's computers.
 - [ ] Ask testers to make a figure and a result, and at least two of them to correct a real paper. The task is in [researcher-test.md](design/researcher-test.md). That page was empty in 0.2.0 by mistake.
 - [ ] Try it once with a real Overleaf account. Only the owner can do this.
-- [ ] A tag `v0.3.0` makes the draft, and the owner publishes it.
+- [ ] Download a missing LaTeX package once for real. The tests check only the question and the refusal.
+- [x] A tag `v0.3.0` makes the draft, and the owner publishes it. Published on 1 January 2027, before the tests with a real paper and with Overleaf. They are still needed.
 
 ### Phase 11. References
 
-- [ ] Design and approve the screens for this phase.
-- [ ] Import BibTeX from Zotero, Mendeley and others.
-- [ ] Search, sort, tag, edit and keep private notes.
-- [ ] Cite at the cursor, and list what is cited and where.
-- [ ] Never change a citation key already used in a paper.
+- [x] Design and approve the screens for this phase.
+- [x] Import BibTeX from Zotero, Mendeley and others.
+- [x] Search, sort, tag, edit and keep private notes.
+- [x] Cite at the cursor, and list what is cited and where.
+- [x] Never change a citation key already used in a paper.
 
 **Done when:** you cite Sun2012 twice, remove one use and keep the other. Importing again changes no cited key.
 

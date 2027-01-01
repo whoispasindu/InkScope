@@ -63,6 +63,14 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
       body: 'Press Number in the editor to put a result into a sentence. In LaTeX it is a name, such as \\meanA{}. When your data changes, “Review changes” shows the old and the new numbers. The paper gets the new ones only after you approve.',
     },
     {
+      title: 'Keep your references',
+      body: 'On the Library tab, press “Import references” and choose a .bib file from Zotero, Mendeley or another program. InkScope shows every entry before anything changes. Import the same file again later: a citation key that your paper uses never changes.',
+    },
+    {
+      title: 'Cite in your paper',
+      body: 'Click the place in the text, then press the button “Cite from your library”, or type \\cite{ and choose from the list. The entry goes into the .bib file of your paper by itself. The Library tab shows every place where a work is cited.',
+    },
+    {
       title: 'Saved on this computer',
       body: 'Everything is saved by itself in your project folder on this computer. You can copy, back up or move that folder at any time.',
     },
@@ -92,7 +100,7 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Reference list of keyboard shortcuts for the worksheet and the paper. */
+/** Reference list of keyboard shortcuts for the worksheet, the library and the paper. */
 export function ShortcutList({ onClose }: { onClose: () => void }) {
   const shortcuts: [string, string][] = [
     ['Move', 'Arrow keys'],
@@ -114,6 +122,8 @@ export function ShortcutList({ onClose }: { onClose: () => void }) {
     ['Export a graph or a page', keys('Ctrl+E')],
     ['Open another project', keys('Ctrl+O')],
     ['Rename a sheet', 'F2 on its tab'],
+    ['Library: new item', keys('Ctrl+N')],
+    ['Library: edit, move to the Trash', 'Enter, Delete'],
     ['Paper: make the PDF again', keys('Ctrl+Enter')],
     ['Paper: bold, italic', `${keys('Ctrl+B')}, ${keys('Ctrl+I')}`],
     ['Paper: find and replace', keys('Ctrl+F')],

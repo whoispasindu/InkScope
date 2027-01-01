@@ -194,6 +194,12 @@ export const insertShort = (code: string): Command => ({ state, dispatch }) => {
   return true
 }
 
+/** A change that the engine worked out, such as one more key in a citation. */
+export const replacePart = ({ from, to, insert }: Span & { insert: string }): Command => ({ state, dispatch }) => {
+  dispatch(state.update(done({ from, to, insert }, from + insert.length)))
+  return true
+}
+
 /** A sign by the name of its command. Outside of a formula it gets its own small formula. */
 export const insertSign = (name: string): Command => (view) => insertShort(isInFormula(view.state) ? `\\${name} ` : `$\\${name}$`)(view)
 

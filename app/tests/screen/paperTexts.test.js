@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { EngineProblem } from '../../src/shared/engine.ts'
 import { PaperPdf } from '../../src/shared/manuscript/paperPdf.ts'
 import { PaperTexts } from '../../src/shared/manuscript/paperTexts.ts'
 
@@ -126,6 +127,19 @@ test('the texts are saved before LaTeX starts, and a new start stops the old one
   await Promise.all([first, pdf.compile()])
   assert.deepEqual(steps, ['save', 'compile', 'stopped', 'save', 'compile'])
   assert.equal(pdf.now().made.log, 'new')
+})
+
+test('a compile that had to stop for a change starts again by itself', async () => {
+  let count = 0
+  const compile = async () => {
+    if (++count === 1) throw new EngineProblem('Stopped.', true)
+    return answer({ pdf: PDF, at: '2027-01-01T10:42:00Z' })
+  }
+  const pdf = new PaperPdf({ compile, last: async () => null, save: async () => {} }, 5)
+  await pdf.compile()
+  assert.deepEqual([pdf.now().busy, pdf.now().problem, pdf.now().pdf], [false, '', null])
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  assert.deepEqual([count, pdf.now().pdf], [2, PDF])
 })
 
 test('it compiles after a rest, but only if the user wants it', async () => {

@@ -7,7 +7,8 @@ import { ToolButton } from '../../shared/stage/ToolButton.tsx'
 import { keys } from '../../shared/text.ts'
 import { useStore } from '../../shared/useStore.ts'
 import { EQUATION, figureIn, insertLines, insertShort, insertSign, NUMBERED, POINTS, setLevel, tableIn, toggleStyle, type TextLevel } from './editorCommands.ts'
-import { CiteButtons, GraphButton, NumberButton, SignButton } from './InsertButtons.tsx'
+import { CiteButton } from './CiteButton.tsx'
+import { GraphButton, LabelButton, NumberButton, SignButton } from './InsertButtons.tsx'
 import type { EditorKind, PaperEditor } from './paperEditor.ts'
 import type { PaperFacts } from './paperFacts.ts'
 
@@ -47,10 +48,14 @@ interface FormatBarProps {
   /** True for a file that InkScope writes, and for a file that is not LaTeX */
   off: boolean
   onLink: (kind: 'number' | 'graph') => void
+  /** How often each key stands in the text */
+  cited: ReadonlyMap<string, number>
+  /** Cites these items of the library at the cursor. */
+  onCite: (items: string[]) => void
 }
 
 /** Formats the text and puts things into it. It does the same in both editors. */
-export function FormatBar({ editor, facts, figures, titles, off, onLink }: FormatBarProps) {
+export function FormatBar({ editor, facts, figures, titles, off, onLink, cited, onCite }: FormatBarProps) {
   const { level } = useStore(editor)
   const insert = (code: string) => editor.run(insertShort(code))
   const insertGraph = ({ name, figure }: PaperFigure) => editor.run((view) => insertLines(figureIn(view.state, name, titles.get(figure) ?? name))(view))
@@ -67,7 +72,8 @@ export function FormatBar({ editor, facts, figures, titles, off, onLink }: Forma
       {SHAPES.map(([text, icon, command]) => <button key={text} className="tool" title={text} aria-label={text} disabled={off} onClick={() => editor.run(command)}><Icon name={icon} size={17} /></button>)}
       <SignButton off={off} onInsert={(name) => editor.run(insertSign(name))} />
       <span className="project-line" />
-      <CiteButtons facts={facts} off={off} onInsert={insert} />
+      <CiteButton editor={editor} cited={cited} off={off} onCite={onCite} />
+      <LabelButton labels={facts.labels} off={off} onInsert={insert} />
     </div>
   )
 }

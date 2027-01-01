@@ -3,7 +3,6 @@ import base64
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from .problems import Problem
 from .sheet_requests import Request
 
 if TYPE_CHECKING:
@@ -26,11 +25,8 @@ class PaperEditorRequests:
         }
 
     def _source(self, request: Request) -> "PaperSource":
-        from .paper_source import PaperSource
-        store = self._opened().paper
-        if not store.paper.source:
-            raise Problem("Link your paper first.")
-        return PaperSource(self._papers.root(store, request), store.paper.main)
+        from .paper_source import open_source
+        return open_source(self._opened().paper, request.get("folder"))
 
     def _paper_place(self, _request: Request) -> dict[str, Any]:
         """Is the paper a folder or a copy in the project, and which file is its main file? Only the app asks this, before it opens a file."""

@@ -17,6 +17,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Box and violin plots | Same artifact, the frame called Box and violin | Approved, 1 January 2027 |
 | Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Approved, 1 January 2027 |
 | Paper editor | Same artifact, the frames called Write the paper, Visual Editor, A mistake in the paper, A package is missing, File changed outside, and Start a new paper | Approved, 1 January 2027 |
+| References | Same artifact, the frames called Library, Cite in the paper, Import references, Import the same file again, Edit an item that is cited, and Repair citations | Approved, 2 January 2027 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -326,6 +327,25 @@ What the six frames decide. The second version follows two Overleaf videos from 
 | **Add** | Import BibTeX from Zotero, Mendeley and others. The original can only add items by hand. |
 | **Remove** | "Related". It only shows other items from the same collection. |
 | **Remove for now** | PDF attachments and DOI lookup. They are in the "Later" list. |
+
+What the frames add to this:
+
+| Part | Decision |
+| --- | --- |
+| **Where it is** | The library belongs to the project folder, works offline and moves with the project. |
+| **The paper** | The entries that the paper uses are in its own `refs.bib`. When an item is cited, InkScope adds its entry. It changes only that one entry and leaves all other text as it is, letter by letter. |
+| **Private** | Private notes, tags and collections never go into `refs.bib` or the paper. |
+| **Places** | The details of an item show every sentence that cites it, with Show and Remove. Remove shows the sentence first and changes only that place. |
+| **Cite** | From the Write view: a panel that searches the library and cites one or several items. A blue mark shows the place. Typing `\cite{` suggests items too. From the Library: a window shows the sentence first. A place that already has a citation gets one more key in the same brackets. |
+| **In a citation** | With the cursor in a citation, a line under the text shows the work, its places and "Remove here". |
+| **Import** | A review comes first: please check, new, already in the library, cannot be read. Nothing is imported before the button is pressed. An import never changes the paper, and a first import never changes `refs.bib`. |
+| **The same work** | The same DOI means the same work. Without a DOI, InkScope asks when title and year are the same. |
+| **The same key** | If two works have the same key, the new one gets another key, such as Student1908b. The item in the library keeps its key. |
+| **Import again** | InkScope compares with the last import. If the user and the file both changed a field, InkScope asks and keeps the user's text until they choose. No key changes. An item that is no longer in the file stays. |
+| **Edit** | The key of a cited item is locked. If a change also changes `refs.bib`, the form shows the lines first. |
+| **Repair** | A citation without an item, a key that is nearly right, and a key that is twice in `refs.bib` are listed with their places. InkScope never guesses. |
+| **Added while building** | The repair list has one more kind: the item is in the library, but `refs.bib` does not have its entry. One button adds it. |
+| **Added while building** | Entries that are already in the `refs.bib` of a linked paper come into the library by themselves. A search with Ctrl+K also finds items of the library. |
 
 ### Small windows, menus and the window itself
 

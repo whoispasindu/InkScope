@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
 import { PaperCompiler } from '../../electron/paperCompiler.js'
+import { askWithoutLatex } from '../../electron/paperWrites.js'
 
 // Stands in for Tectonic. The text of the paper says what it does. `latex/tests` tests the real one.
 const FAKE = `
@@ -102,4 +103,30 @@ test('a missing program says what to do', async () => {
   await assert.rejects(() => makeCompiler().compile({ file: write('hello') }), /Install InkScope again/)
   writeFileSync(path.join(own, 'bundle.txt'), 'x')
   await assert.rejects(() => new PaperCompiler({ own, data }).compile({ file: write('hello') }), /Install InkScope again/)
+})
+
+test('LaTeX stops before a file of the paper is written, and waits until it is there', async () => {
+  const compiler = makeCompiler()
+  const file = write('endless')
+  const first = compiler.compile({ file })
+  while (!existsSync(path.join(own, 'asked.json'))) await new Promise((done) => setTimeout(done, 10))
+  let second
+  const answer = await compiler.stopFor(async () => {
+    await assert.rejects(first, { cancelled: true })
+    second = compiler.compile({ file })
+    await new Promise((done) => setTimeout(done, 30))
+    write('better')
+    return 'written'
+  })
+  assert.equal(answer, 'written')
+  assert.equal((await second).pdf.toString(), '%PDF-1.5 better')
+  await assert.rejects(compiler.stopFor(async () => Promise.reject(new Error('The disk is full.'))), /full/)
+  assert.equal((await compiler.compile({ file })).log, 'log of better')
+})
+
+test('only requests that write files of the paper stop LaTeX', async () => {
+  const steps = []
+  const ask = askWithoutLatex(async (operation) => steps.push(operation), { stopFor: (act) => steps.push('stop') && act() })
+  for (const operation of ['library', 'paper_source', 'cite_items', 'save_paper_text']) await ask(operation, {})
+  assert.deepEqual(steps, ['library', 'paper_source', 'stop', 'cite_items', 'stop', 'save_paper_text'])
 })

@@ -6,7 +6,9 @@ import { ChosenFiles } from './chosenFiles.js'
 import { Closing } from './closing.js'
 import { startEngine } from './engine.js'
 import { Exports } from './exports.js'
+import { Library } from './library.js'
 import { PaperCompiler } from './paperCompiler.js'
+import { askWithoutLatex } from './paperWrites.js'
 import { Papers } from './papers.js'
 import { Projects } from './projects.js'
 import { openScreenChannels } from './screenChannels.js'
@@ -95,7 +97,7 @@ function start() {
   const settings = new AppSettings(app.getPath('userData'))
   nativeTheme.themeSource = settings.appearance
   nativeTheme.on('updated', showTheme)
-  const ask = (operation, values, job) => engine.ask(operation, values, job)
+  const ask = askWithoutLatex((operation, values, job) => engine.ask(operation, values, job), compiler)
   const projects = new Projects({
     settings,
     examplesFolder,
@@ -103,17 +105,20 @@ function start() {
     // Not in Documents: Windows can block new apps there, and OneDrive or iCloud would copy the data to the internet.
     defaultParent: path.join(app.getPath('home'), 'InkScope'),
   })
+  const files = new ChosenFiles()
+  const papers = new Papers({ ask, compiler, projects, settings })
   openScreenChannels({
     page,
-    engine,
+    ask,
     settings,
     showTheme,
     licencesFolder,
     closing,
-    files: new ChosenFiles(),
+    files,
     projects,
     exports: new Exports({ ask, projects }),
-    papers: new Papers({ ask, compiler, projects, settings }),
+    papers,
+    library: new Library({ ask, files, papers, projects, settings }),
   })
 
   const window = createWindow()

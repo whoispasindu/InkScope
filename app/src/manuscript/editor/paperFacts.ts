@@ -9,6 +9,13 @@ export interface NumberFact {
   what: string
 }
 
+/** A work that can be cited. `item` is its ID in the library as long as the .bib file of the paper has no entry of it, or else empty. */
+export interface Citable {
+  key: string
+  title: string
+  item: string
+}
+
 /** What both editors know about the whole paper */
 export interface PaperFacts {
   /** By the name of the command, without the backslash */
@@ -16,7 +23,8 @@ export interface PaperFacts {
   /** The pictures of InkScope by the name of their file, such as generated/figures/strength.pdf. The text changes with the picture. */
   graphs: Record<string, string>
   labels: readonly string[]
-  sources: readonly Source[]
+  /** What \cite can have: the library, and entries of a .bib file that are not in it */
+  citable: readonly Citable[]
   /** The sources that the text uses */
   cited: readonly Source[]
   /** False for a file such as refs.bib */
@@ -31,10 +39,12 @@ export interface PaperActions {
   /** The address of a picture for <img>. It fails with a sentence for the user. */
   readPicture: (picture: string) => Promise<string>
   showCode: () => void
+  /** Puts an item of the library into the .bib file of the paper. */
+  addEntry: (item: string) => void
   say: (words: string) => void
 }
 
-const NO_FACTS: PaperFacts = { numbers: {}, graphs: {}, labels: [], sources: [], cited: [], isLatex: true }
+const NO_FACTS: PaperFacts = { numbers: {}, graphs: {}, labels: [], citable: [], cited: [], isLatex: true }
 
 export const setFacts = StateEffect.define<PaperFacts>()
 export const factsField = StateField.define<PaperFacts>({

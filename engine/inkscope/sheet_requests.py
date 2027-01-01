@@ -34,8 +34,8 @@ class SheetRequests:
             "change_column": self._change_column,
             "remove_column": self._remove_column,
             "rename_table": self._rename_table,
-            "undo": lambda _: self._go("undo"),
-            "redo": lambda _: self._go("redo"),
+            "undo": lambda request: self._go(request, "undo"),
+            "redo": lambda request: self._go(request, "redo"),
         }
 
     def _sheet(self, request: Request):
@@ -139,6 +139,14 @@ class SheetRequests:
         self._opened().rename(request["table"], request["name"])
         return self._done()
 
-    def _go(self, way: str) -> dict[str, Any]:
-        changed = getattr(self._opened(), way)()
+    def _go(self, request: Request, way: str) -> dict[str, Any]:
+        """The app adds the folder of the paper, because a step can also have changed its text."""
+        def rewrite(edits: tuple[Any, ...], back: bool) -> bool:
+            from .paper_change import go_through_again
+            from .paper_source import open_source
+            try:
+                return go_through_again(open_source(self._opened().paper, request.get("folder")), edits, back)
+            except (Problem, OSError):
+                return False
+        changed = getattr(self._opened(), way)(rewrite)
         return {**self._done(), **changed}

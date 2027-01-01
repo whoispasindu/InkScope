@@ -10,8 +10,10 @@ import { answerDialog, slowRequests, startApp } from './driver.js'
 
 const pictures = process.argv.slice(2).find((value) => !value.startsWith('-') && !value.endsWith('.js'))
 const steps = []
+const begin = Date.now()
 /** What the test is doing now, for the message when its time is over */
 let now = 'the start of the app'
+let openPage
 
 export const fixtures = path.join(import.meta.dirname, '../../../fixtures')
 export const step = (name, work) => steps.push({ name, work })
@@ -77,6 +79,8 @@ export async function everySize(page) {
 
 async function main() {
   const { page, window } = await startApp()
+  openPage = page
+  console.log(`the app is open (${Date.now() - begin} ms)`)
   const take = page.picture.bind(page)
   const part = path.basename(process.argv.find((value) => value.endsWith('.js')) ?? 'test', '.js')
   let number = 0
@@ -108,7 +112,7 @@ const end = (code) => {
 /** Electron opens only after the test file is read, so nothing here may wait at the top level. */
 export function runSteps() {
   setTimeout(() => {
-    writeSync(1, `FAIL the 90 seconds are over, during: ${now}\n`)
+    writeSync(1, `FAIL the 90 seconds are over, during: ${now}\nIt waits for: ${openPage?.waits}\n`)
     process.exit(3)
   }, 90_000).unref()
   main().then(

@@ -5,6 +5,7 @@ from conftest import FIXTURES, go_on
 from inkscope.analysis_records import AnalysisSettings
 from inkscope.compare_settings import CompareSettings
 from inkscope.graph_records import GraphSettings
+from inkscope.library_requests import LibraryRequests
 from inkscope.paper_requests import PaperRequests
 from inkscope.sheet_requests import SheetRequests
 
@@ -23,7 +24,8 @@ class Author:
     def __init__(self, workspace: Any, folder: Any) -> None:
         self.workspace, self.folder = workspace, folder
         self.table = workspace.describe()["tables"][0]["id"]
-        self._ask = PaperRequests(lambda: workspace, go_on).operations
+        papers = PaperRequests(lambda: workspace, go_on)
+        self._ask = papers.operations | LibraryRequests(lambda: workspace, papers).operations
         self._sheet = SheetRequests(lambda: workspace, go_on).operations
 
     def ask(self, operation: str, **values: Any) -> Any:
@@ -36,6 +38,10 @@ class Author:
 
     def link(self) -> None:
         self.ask("link_paper", source="folder", main="main.tex")
+
+    def go(self, way: str) -> Any:
+        """Undo or redo"""
+        return self._sheet[way]({"folder": str(self.folder)})
 
     def reports(self) -> None:
         """The means of both batches, and a test between them"""

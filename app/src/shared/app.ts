@@ -1,11 +1,14 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
 import type { AnalysisSettings, Changed, ChosenFile, GraphKind, Project, Requests } from './engine.ts'
+import type { LibraryChange, LibraryRequests } from './library/libraryEngine.ts'
+import type { LibraryStart, LibraryView } from './library/libraryView.ts'
+import type { useLibrary } from './library/useLibrary.ts'
 import type { PaperChange, PaperRequests } from './manuscript/paperEngine.ts'
 import type { usePaper } from './manuscript/usePaper.ts'
 import type { Writing } from './manuscript/useWriting.ts'
 import type { Selection } from './sheet/sheet.ts'
 
-export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph' | 'page' | 'analysis' | 'manuscript' | 'export'
+export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph' | 'page' | 'analysis' | 'manuscript' | 'library' | 'export'
 
 /** Where the page for a new graph starts. What is left out is suggested by the engine. */
 export interface NewGraph {
@@ -32,7 +35,7 @@ export const EMPTY_REVIEW: ReviewDraft = { later: [], read: [], note: '' }
 export type ProjectChange = { [K in keyof Requests]: Requests[K][1] extends Changed ? K : never }[keyof Requests]
 
 /** What every screen can use from the app around it. */
-export interface AppState extends ReturnType<typeof usePaper> {
+export interface AppState extends ReturnType<typeof usePaper>, ReturnType<typeof useLibrary> {
   /** The open project, or null */
   project: Project | null
   setProject: (project: Project | null) => void
@@ -78,6 +81,19 @@ export interface AppState extends ReturnType<typeof usePaper> {
   linkToPaper: (start: AppState['linking']) => void
   /** The same as `change`, for the linked numbers and the files of the paper */
   changePaper: <K extends PaperChange>(operation: K, values: PaperRequests[K][0]) => Promise<PaperRequests[K][1] | undefined>
+  /** The same as `change`, for the library and the citations. It saves the text of the paper first, and the editor reads it again after. */
+  changeLibrary: <K extends LibraryChange>(operation: K, values: LibraryRequests[K][0]) => Promise<LibraryRequests[K][1] | undefined>
+  /** What the Library tab shows. It stays while the user looks at another page. */
+  libraryView: LibraryView
+  setLibraryView: Dispatch<SetStateAction<LibraryView>>
+  /** What the Library tab opens at once. Null if nothing waits */
+  libraryStart: LibraryStart | null
+  /** Shows the Library tab, and opens a window there if there is something to start. */
+  showLibrary: (start?: LibraryStart) => void
+  /** The library opened what was waiting. */
+  libraryStarted: () => void
+  /** Where the cursor of the paper editor is. Null without a paper */
+  paperCursor: () => { file: string; at: number } | null
   /** True after the last changes could not be saved */
   saveFailed: boolean
   /** Files that wait on the import screen */
