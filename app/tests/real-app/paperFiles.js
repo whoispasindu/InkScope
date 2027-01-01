@@ -75,16 +75,16 @@ step('a second text file, and a source', async (page) => {
 })
 
 step('a missing package is offered and never downloaded without a yes, and the PDF can be saved', async (page) => {
-  const pdf = path.join(app.getPath('home'), 'My paper.pdf')
-  const save = async (act) => {
+  const save = async (name, act) => { // The message of the last save can still be there, so each save has its own name.
+    const pdf = path.join(app.getPath('home'), name)
     answerDialog(pdf)
     await act()
-    await page.see('The PDF is saved as My paper.pdf', '.toast')
+    await page.see(`The PDF is saved as ${name}`, '.toast')
     assert.equal(readFileSync(pdf).subarray(0, 5).toString(), '%PDF-')
     rmSync(pdf)
   }
   await openEditor(page, 'Code Editor')
-  await save(() => chooseMenu(page, 'File', 'Save the PDF'))
+  await save('My paper.pdf', () => chooseMenu(page, 'File', 'Save the PDF'))
   await typeAt(page, '\\usepackage{hyperref}', '\\usepackage{tikz-feynman}')
   await compiled(page, false)
   await page.picture('missing')
@@ -94,7 +94,7 @@ step('a missing package is offered and never downloaded without a yes, and the P
   await page.click('.dialog button', 'Not now')
   await chooseMenu(page, 'File', 'Save the PDF')
   await page.see('Save the old PDF?', '.dialog')
-  await save(() => page.click('.dialog button.main', 'Save it'))
+  await save('My old paper.pdf', () => page.click('.dialog button.main', 'Save it'))
   await page.click('.action-bar button', 'Undo')
   await compiled(page)
 })

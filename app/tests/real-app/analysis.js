@@ -126,7 +126,7 @@ step('results can be copied, saved, made into a sheet, and drawn in a graph', as
   await page.see('Copied.', '.toast')
   assert.match(copied.text, /\d.+\.$/)
   await use('Copy the results')
-  await page.see('Copied.', '.toast')
+  await page.see('Copied. Paste the results', '.toast')
   assert.match(copied.text, /1\.6845/)
   const file = path.join(mkdtempSync(path.join(tmpdir(), 'inkscope-results-')), 'fit.csv')
   answerDialog(file)
