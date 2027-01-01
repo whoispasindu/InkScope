@@ -55,8 +55,12 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
       body: `Press ${keys('Ctrl+E')}. Choose the width that your journal asks for and the file types: PDF, SVG, PNG or TIFF. The picture shows the final figure, exactly as it is saved. To save a sheet, use File, Save this sheet as CSV.`,
     },
     {
-      title: 'Link your LaTeX paper',
-      body: 'On the Manuscript tab, choose the folder of your paper or a ZIP file from Overleaf. Link a result, and write its name, such as \\meanA{}, in your text. When your data changes, “Review changes” shows the old and the new numbers. The paper changes only after you approve.',
+      title: 'Write your LaTeX paper',
+      body: `On the Manuscript tab, start a new paper, or choose the folder of your paper or a ZIP file from Overleaf. Write in the Code Editor or in the Visual Editor: both show the same text, and the PDF is beside it. Press ${keys('Ctrl+Enter')} to make the PDF again. It works without the internet.`,
+    },
+    {
+      title: 'Link numbers and graphs',
+      body: 'Press Number in the editor to put a result into a sentence. In LaTeX it is a name, such as \\meanA{}. When your data changes, “Review changes” shows the old and the new numbers. The paper gets the new ones only after you approve.',
     },
     {
       title: 'Saved on this computer',
@@ -88,7 +92,7 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Reference list of keyboard shortcuts for the Worksheet screen. */
+/** Reference list of keyboard shortcuts for the worksheet and the paper. */
 export function ShortcutList({ onClose }: { onClose: () => void }) {
   const shortcuts: [string, string][] = [
     ['Move', 'Arrow keys'],
@@ -110,6 +114,9 @@ export function ShortcutList({ onClose }: { onClose: () => void }) {
     ['Export a graph or a page', keys('Ctrl+E')],
     ['Open another project', keys('Ctrl+O')],
     ['Rename a sheet', 'F2 on its tab'],
+    ['Paper: make the PDF again', keys('Ctrl+Enter')],
+    ['Paper: bold, italic', `${keys('Ctrl+B')}, ${keys('Ctrl+I')}`],
+    ['Paper: find and replace', keys('Ctrl+F')],
   ]
 
   return (
