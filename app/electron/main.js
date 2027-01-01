@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu, nativeTheme, session } from 'electron'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { AppSettings } from './appSettings.js'
 import { ChosenFiles } from './chosenFiles.js'
@@ -130,6 +131,19 @@ app.on('will-quit', () => {
   engine?.close()
 })
 
+/** “made” if the LaTeX program of the app makes a PDF on this computer, or else what it said */
+async function compileSample() {
+  const folder = await mkdtemp(path.join(app.getPath('temp'), 'inkscope-sample-'))
+  try {
+    const file = path.join(folder, 'sample.tex')
+    await writeFile(file, '\\documentclass{article}\\usepackage{amsmath}\\begin{document}$x = 1$\\end{document}')
+    const { pdf, said } = await compiler.compile({ file })
+    return pdf ? 'made' : said
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}
+
 async function runSmokeTest(window) {
   try {
     await new Promise((done) => window.webContents.once('did-finish-load', done))
@@ -139,7 +153,8 @@ async function runSmokeTest(window) {
     const answerMs = Date.now() - started
     const nodeHidden = await run('typeof require === "undefined" && typeof process === "undefined"')
     const text = await run('document.body.innerText')
-    console.log(JSON.stringify({ answer, nodeHidden, text, windowMs, answerMs, enginePid: engine.pid }))
+    const paper = await compileSample()
+    console.log(JSON.stringify({ answer, nodeHidden, text, windowMs, answerMs, paper, enginePid: engine.pid }))
   } catch (error) {
     console.log(JSON.stringify({ error: String(error) }))
   }

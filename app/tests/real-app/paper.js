@@ -149,7 +149,7 @@ step('going back restores 13.0', async (page) => {
   await page.see('Go back to version', '.dialog')
   await page.picture('go-back')
   await page.click('.dialog button.main', 'Go back')
-  await toast(page, 'again')
+  await toast(page, 'of version 1 again')
   assert.match(numbers(), /\\newcommand\{\\meanA\}\{13\.0/)
   await page.see('Back to version', '.paper-versions')
 })

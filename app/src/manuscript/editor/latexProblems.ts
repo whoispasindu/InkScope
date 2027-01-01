@@ -180,14 +180,15 @@ function locate(files: Map<string, string>, file: string, line: number, words: s
   return here === undefined ? null : { file, line }
 }
 
-function loadedAt(texts: Texts, database?: string): FilePlace | null {
+/** Where the paper loads a package, a layout or a file with sources */
+function loadedAt(texts: Texts, wanted: string, isDatabase = false): FilePlace | null {
   for (const { name: file, text } of texts) {
-    const load = /%[^\n]*|\\[\\%]|\\(usepackage|RequirePackage|bibliography|addbibresource)\s*(?:\[[^\]\\]*\]\s*)?\{([^{}\\]*)\}/g
+    const load = /%[^\n]*|\\[\\%]|\\(documentclass|usepackage|RequirePackage|bibliography|addbibresource)\s*(?:\[[^\]\\]*\]\s*)?\{([^{}\\]*)\}/g
     for (const match of text.matchAll(load)) {
-      if (!match[1] || (database === undefined) !== /package$/i.test(match[1])) continue
+      if (!match[1] || isDatabase !== /^(?:add)?bib/.test(match[1])) continue
       for (const [part] of match[2].matchAll(/[^,]+/g)) {
         const name = part.trim().replace(/^\.\//, '').replace(/\.bib$/, '')
-        if (name !== (database ?? 'biblatex')) continue
+        if (name !== wanted) continue
         let line = 1
         for (let i = 0; i < match.index; i++) if (text[i] === '\n') line++
         return { file, line }
@@ -204,7 +205,7 @@ function bibliography(message: string, texts: Texts, file: string, line?: number
     return {
       title: `BibTeX could not open “${name}”`,
       help: 'Check the name of the file and make sure it is in the paper’s folder.',
-      place: loadedAt(texts, name.slice(0, -4)),
+      place: loadedAt(texts, name.slice(0, -4), true),
     }
   }
   const at = /line (\d+) of file (.+?\.bib)\b/i.exec(message)
@@ -311,7 +312,7 @@ function tectonic(message: string, texts: Texts) {
     return {
       title: 'This paper needs the program biber',
       help: 'InkScope cannot run it. Use BibTeX: write \\usepackage[backend=bibtex]{biblatex}.',
-      place: loadedAt(texts),
+      place: loadedAt(texts, 'biblatex'),
     }
   }
   if (message.includes('the paper tried to write outside its folder')) {
@@ -345,9 +346,9 @@ export function paperProblems(made: Pick<CompiledPaper, 'log' | 'said' | 'late'>
   // Tectonic often repeats the log message with a file and line number.
   const logged = new Map<string, PaperProblem>()
   function add({ message, raw, file, line, words = '', command = '' }: Notice, said: boolean) {
-    message = message.replace(/^! /, '').replace(/^LaTeX Error:\s*/, '').trim()
+    message = message.replace(/^(?:! )+/, '').replace(/^LaTeX Error:\s*/, '').trim()
     if (!message) return
-    const key = message.replace(/\.$/, '') // Tectonic leaves out the full stop.
+    const key = message.replace(/\.+$/, '') // Tectonic leaves out the full stop.
     const earlier = said && logged.get(key)
     if (earlier) {
       if (file && line && !earlier.place) {
@@ -362,8 +363,10 @@ export function paperProblems(made: Pick<CompiledPaper, 'log' | 'said' | 'late'>
     } else {
       const explanation = explain(message, command, texts, linked)
       if (said && !explanation && !line) return
+      const { missing } = explanation ?? {}
+      if (missing && problems.some((problem) => problem.missing === missing)) return // LaTeX and Tectonic say it in other words.
       const input = /on input line (\d+)/.exec(message)
-      const place = said && file && line ? { file, line } : locate(files, file, line ?? Number(input?.[1]), words)
+      const place = (missing && loadedAt(texts, missing)) || (said && file && line ? { file, line } : locate(files, file, line ?? Number(input?.[1]), words))
       const title = message.replace(/\.{2,}$/, '.')
       const isEmptyLine = place && message.startsWith('Missing $ inserted') && !files.get(place.file)?.split('\n')[place.line - 1]?.trim()
       problems.push({ raw, place, ...((isEmptyLine ? EMPTY_LINE : explanation) ?? { title, help: place ? 'LaTeX stopped at this line.' : seeLog }) })

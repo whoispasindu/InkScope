@@ -30,7 +30,7 @@ const SIGNS: Record<string, string> = { '%': '%', '&': '&', '#': '#', _: '_', $:
 /** Commands for one letter. A space after them belongs to the command. */
 const LETTERS: Record<string, string> = {
   textbackslash: '\\', textasciitilde: '~', textasciicircum: '^', ldots: '…', dots: '…', textellipsis: '…', textendash: '–', textemdash: '—', textdegree: '°', degree: '°', textmu: 'µ', texttimes: '×', textpm: '±',
-  sep: ', ', LaTeX: 'LaTeX', TeX: 'TeX', S: '§', P: '¶', copyright: '©', pounds: '£', ss: 'ß', o: 'ø', O: 'Ø', ae: 'æ', AE: 'Æ', oe: 'œ', OE: 'Œ', aa: 'å', AA: 'Å', l: 'ł', L: 'Ł', i: 'ı', j: 'ȷ',
+  sep: '· ', LaTeX: 'LaTeX', TeX: 'TeX', S: '§', P: '¶', copyright: '©', pounds: '£', ss: 'ß', o: 'ø', O: 'Ø', ae: 'æ', AE: 'Æ', oe: 'œ', OE: 'Œ', aa: 'å', AA: 'Å', l: 'ł', L: 'Ł', i: 'ı', j: 'ȷ',
 }
 const ACCENTS: Record<string, string> = { '`': '\u0300', "'": '\u0301', '^': '\u0302', '~': '\u0303', '=': '\u0304', u: '\u0306', '.': '\u0307', '"': '\u0308', r: '\u030a', H: '\u030b', v: '\u030c', d: '\u0323', c: '\u0327', k: '\u0328', b: '\u0331' }
 const ACCENTED = /[ ]?(?:\{\s*(?:([A-Za-z])|\\([ij])(?![A-Za-z]))\s*\}|([A-Za-z])|\\([ij])(?![A-Za-z]))/y

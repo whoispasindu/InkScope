@@ -38,13 +38,15 @@ pnpm start
 
 Then open one of the four examples, or import your own CSV, text or Excel file. "First gravitational wave" opens with a finished page of six graphs. The short guide is in the Help menu.
 
+The paper editor also needs our LaTeX program in `latex/dist`. [latex/README.md](latex/README.md) says where to get it. Everything else works without it.
+
 ## Make an installer
 
 ```bash
 cd app && pnpm run package
 ```
 
-The installer for your own system is then in `app/release/`. GitHub makes and tests all three for every pull request that changes the app: open the run "Window test" and look under Artifacts.
+This also needs `latex/dist`. The installer for your own system is then in `app/release/`. GitHub makes and tests all three for every pull request that changes the app: open the run "Window test" and look under Artifacts.
 
 A tag such as `v0.2.0` starts the workflow "Release", which puts the tested installers in a draft on the releases page.
 
@@ -62,6 +64,7 @@ GitHub runs the engine tests on Windows, Mac and Linux after every push that cha
 | `pnpm test:app` in `app/` | The real app: every step from importing a file to the exported figure. Add a folder at the end to get a picture of each screen. |
 | `pnpm test:speed <project folder>` in `app/` | How fast the app answers, best with a project of millions of rows |
 | `uv run pytest tests/test_paper_latex.py` in `engine/` | A linked paper in a real LaTeX program. Needs `pdflatex` and `pdftotext`; GitHub runs it after every push. |
+| `uv run pytest ../latex/tests --rootdir ../latex` in `engine/` | Our LaTeX program: papers of well-known journals without the internet, and papers that try to reach other files. Needs `latex/dist`. |
 | `INKSCOPE_WORKER=dist/inkscope-worker/inkscope-worker uv run pytest tests/test_worker.py` in `engine/` | The packed engine, after `package.sh` (Git Bash) |
 | `uv run python checks/large_import.py 1000000 200` in `engine/` | Time and memory for 1 million rows and 200 columns (Windows, about 4 GB of free disk space) |
 
@@ -71,6 +74,7 @@ GitHub runs the engine tests on Windows, Mac and Linux after every push that cha
 | --- | --- |
 | [app/](app) | The window and the screens: Electron, React and TypeScript |
 | [engine/](engine) | Reading files, storing data and calculations: Python |
+| [latex/](latex/README.md) | Our own build of the LaTeX program, and the LaTeX files that come with the app |
 | [design/](design/README.md) | The approved screens and the shared style |
 | [fixtures/](fixtures/real/README.md) | Test data, with real published datasets from four fields |
 | [spikes/](spikes/README.md) | Early speed and size tests |

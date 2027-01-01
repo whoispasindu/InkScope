@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Latex } from '../../src/manuscript/editor/latexReader.ts'
 import { findInFiles, labelsOf, lineOf, lineStart, outlineOf, plainWords, sourcesOf, usesOf } from '../../src/manuscript/editor/paperIndex.ts'
+import { processorTime } from './processorTime.js'
 
 const kinds = (text) => new Latex(text).tokens.map((token) => `${token.kind} ${text.slice(token.from, token.to)}`)
 
@@ -45,15 +46,16 @@ test('text that LaTeX prints as it is stays one piece', () => {
 })
 
 test('a strange text is read fast', () => {
-  const start = performance.now()
-  for (const piece of ['{', '$ ', '$$ $ ', '\\( ', '\\[x', '\\begin{a}', '\\end{a}', '\\begin{a}\\end{b}', '\n ', '\\x[', '%', '\\url{', '@a{', '\\verb']) {
-    const text = piece.repeat(300_000 / piece.length)
-    const latex = new Latex(text)
-    for (const token of latex.tokens.slice(0, 2000)) latex.argument(token)
-    outlineOf([{ name: 'a.tex', text }], 'a.tex')
-    sourcesOf(text)
-  }
-  assert.ok(performance.now() - start < 5000, `${performance.now() - start} ms`)
+  const elapsed = processorTime(() => {
+    for (const piece of ['{', '$ ', '$$ $ ', '\\( ', '\\[x', '\\begin{a}', '\\end{a}', '\\begin{a}\\end{b}', '\n ', '\\x[', '%', '\\url{', '@a{', '\\verb']) {
+      const text = piece.repeat(300_000 / piece.length)
+      const latex = new Latex(text)
+      for (const token of latex.tokens.slice(0, 2000)) latex.argument(token)
+      outlineOf([{ name: 'a.tex', text }], 'a.tex')
+      sourcesOf(text)
+    }
+  })
+  assert.ok(elapsed < 5000, `${elapsed} ms`)
 })
 
 const files = [
