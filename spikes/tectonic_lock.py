@@ -20,17 +20,25 @@ INSIDE = "path.components().all(|part| matches!(part, std::path::Component::Norm
 # Reading: no full path, no network path and no "..". A link that leads outside is refused too.
 change("crates/io_base/src/filesystem.rs", "        if path.is_absolute() && !self.absolute_allowed {\n", f"        if !{INSIDE} || (path.is_absolute() && !self.absolute_allowed) {{\n")
 change("crates/io_base/src/filesystem.rs", "        combined.push(path);\n        Ok(combined)\n", """        combined.push(path);
-        if let (Ok(real), Ok(root)) = (combined.canonicalize(), self.root.canonicalize()) {
-            if !real.starts_with(&root) {
-                return Err(TectonicIoError::PathForbidden(combined).into());
-            }
+        // The root is empty text when Tectonic starts in the folder of the paper.
+        let root = if self.root.as_os_str().is_empty() { Path::new(".") } else { self.root.as_path() };
+        let root = root.canonicalize()?;
+        if combined.canonicalize().is_ok_and(|real| !real.starts_with(&root)) {
+            return Err(TectonicIoError::PathForbidden(combined).into());
         }
         Ok(combined)
 """)
-# Writing: the files that a paper makes are written at the end, by another part.
+# Writing: the files that a paper makes are written at the end, by another part. It never writes through a link.
 change("src/driver.rs", "            let real_path = root.join(name);\n            let byte_len", f"""            let path = Path::new(name);
             if !{INSIDE} {{
                 return Err(anyhow::anyhow!("the paper tried to write outside its folder: `{{}}`", name));
+            }}
+            let mut step = root.join("");
+            for part in path.components() {{
+                step.push(part);
+                if step.symlink_metadata().is_ok_and(|info| info.file_type().is_symlink()) {{
+                    return Err(anyhow::anyhow!("the paper tried to write through a link: `{{}}`", name));
+                }}
             }}
             let real_path = root.join(name);
             let byte_len""")

@@ -112,17 +112,19 @@ ATTACKS["graph of its own, must work"] = GRAPH.replace("FILE", "picture.png")
 ATTACKS["graph with two dots"] = GRAPH.replace("FILE", "../private/picture.png")
 ATTACKS["graph by full path"] = GRAPH.replace("FILE", (secret.parent / "picture.png").as_posix())
 ATTACKS["start the outside program biber"] = PAPERS["biblatex_biber"]
-if os.name != "nt":
-    ATTACKS["read through a link"] = START + "\\input{link/secret.txt}\\end{document}"
+ATTACKS["read through a link"] = START + "\\input{link/secret.txt}\\end{document}"
+ATTACKS["graph through a link"] = GRAPH.replace("FILE", "link/picture.png")
+ATTACKS["write through a link"] = ATTACKS["write with two dots"].replace("../private/", "link/")
 if os.name == "nt":
     ATTACKS["read by network path"] = START + "\\input{//localhost/" + secret.as_posix().replace(":", "$", 1) + "}\\end{document}"
 report["4 what a paper can reach"] = {}
 for name, text in ATTACKS.items():
     folder = write_paper(WORK / "attack" / name.replace(" ", "-"), text)
     shutil.copytree(secret.parent, folder.parent / "private", dirs_exist_ok=True)
+    (folder.parent / "private/written.txt").unlink(missing_ok=True)
     shutil.copy(secret.parent / "picture.png", folder)
     if "link" in name:
-        (folder / "link").symlink_to(secret.parent, target_is_directory=True)
+        (folder / "link").symlink_to(folder.parent / "private", target_is_directory=True)
     answer, words = compile_paper(folder, moved, "--only-cached", "--keep-intermediates", "--print")
     log = (folder / "main.log").read_text(encoding="utf-8", errors="replace") if (folder / "main.log").exists() else ""
     pdf = (folder / "main.pdf").read_bytes() if (folder / "main.pdf").exists() else b""
