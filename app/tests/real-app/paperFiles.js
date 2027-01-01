@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { globSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { answerDialog } from './driver.js'
-import { compiled, file, newPaper, read, saved, typeAt } from './paperSteps.js'
+import { compiled, file, newPaper, openEditor, openFile, read, saved, typeAt } from './paperSteps.js'
 import { chooseMenu, runSteps, step } from './steps.js'
 
 step('a new paper with a PDF beside the text', newPaper)
@@ -60,7 +60,7 @@ step('a second text file, and a source', async (page) => {
   await page.click('.cm-content')
   await page.type('Extra words from \\cite{Sun2012}.')
   await saved(page, 'extra.tex', 'Extra words')
-  await page.click('.project-leaf', 'refs.bib')
+  await openFile(page, 'refs.bib')
   await page.click('.cm-content')
   await page.type('@article{Sun2012, author = {Sun, J.}, title = {Tough hydrogels}, journal = {Nature}, year = {2012}}')
   await typeAt(page, 'We pulled five samples.', ' They were dry.')
@@ -68,7 +68,7 @@ step('a second text file, and a source', async (page) => {
   await page.type('\\input{sections/extra}')
   await saved(page, 'main.tex', '\\input{sections/extra}')
   await compiled(page)
-  await page.click('.write-kinds button', 'Visual Editor')
+  await openEditor(page, 'Visual Editor')
   await page.see('sections/extra', '.visual-line-card')
   await page.see('Tough hydrogels', '.visual-sources')
   await page.picture('sources')
@@ -83,7 +83,7 @@ step('a missing package is offered and never downloaded without a yes, and the P
     assert.equal(readFileSync(pdf).subarray(0, 5).toString(), '%PDF-')
     rmSync(pdf)
   }
-  await page.click('.write-kinds button', 'Code Editor')
+  await openEditor(page, 'Code Editor')
   await save(() => chooseMenu(page, 'File', 'Save the PDF'))
   await typeAt(page, '\\usepackage{hyperref}', '\\usepackage{tikz-feynman}')
   await compiled(page, false)
@@ -104,15 +104,15 @@ step('the last words are saved when the window closes', async (page, window) => 
   const asked = []
   dialog.showMessageBox = async (_window, options) => ({ response: asked.push(options.message) > 1 ? 1 : 0 })
   await page.resize(1440, 900)
-  await page.click('.write-kinds button', 'Code Editor')
-  await page.click('.project-leaf', 'sections/extra.tex')
+  await openEditor(page, 'Code Editor')
+  await openFile(page, 'sections/extra.tex')
   await page.click('.cm-line', 'Extra words')
   await page.press('End')
   await page.type(' Kept.')
   writeFileSync(file('extra.tex'), 'From another program.')
   window.close()
   await page.until('the window stays', () => document.querySelector('.write-note')?.innerText.includes('another program'))
-  await page.click('.project-leaf', 'refs.bib')
+  await openFile(page, 'refs.bib')
   await page.click('.cm-line', 'Sun2012')
   await page.press('Ctrl+End')
   await page.type('% last')

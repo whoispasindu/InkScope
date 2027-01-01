@@ -26,9 +26,32 @@ export const saved = async (page, name, words) => {
   assert.ok(read(name).includes(words), read(name))
 }
 
+/** The editor scrolls to its old place one frame after it opens a file or changes its look. A click before that would hit another line. */
+const standsStill = (page) =>
+  page.until('a page that stands still', async () => {
+    const places = []
+    for (let frame = 0; frame < 4; frame++) {
+      await new Promise((next) => requestAnimationFrame(next))
+      places.push(document.querySelector('.cm-scroller').scrollTop)
+    }
+    return places.every((place) => place === places[0])
+  })
+
+export const openFile = async (page, name) => {
+  await page.click('.project-leaf', name)
+  await page.until(`the open file ${name}`, (wanted) => document.querySelector('.project-leaf[aria-current]')?.innerText === wanted, name)
+  await standsStill(page)
+}
+
+/** “Code Editor” or “Visual Editor” */
+export const openEditor = async (page, name) => {
+  await page.click('.write-kinds button', name)
+  await standsStill(page)
+}
+
 /** Puts the cursor at the end of a line of main.tex and types. */
 export const typeAt = async (page, line, words) => {
-  await page.click('.project-leaf', 'main.tex')
+  await openFile(page, 'main.tex')
   await page.click('.cm-line', line)
   await page.press('End')
   await page.type(words)

@@ -1,6 +1,6 @@
 /** Writes a LaTeX paper in the real app like a person: the story of Phase 10 in Plan.md. */
 import assert from 'node:assert/strict'
-import { compiled, newPaper, read, saved, typeAt } from './paperSteps.js'
+import { compiled, newPaper, openEditor, read, saved, typeAt } from './paperSteps.js'
 import { choose, chooseMenu, everySize, runSteps, seeIn, step } from './steps.js'
 
 step('a new paper with a PDF beside the text', newPaper)
@@ -41,7 +41,7 @@ step('a mistake is explained, and one click corrects it', async (page) => {
 
 step('the Visual Editor shows the same text', async (page) => {
   const before = read('main.tex')
-  await page.click('.write-kinds button', 'Visual Editor')
+  await openEditor(page, 'Visual Editor')
   await page.picture('visual')
   await page.click('.cm-line', 'Batch B reached')
   await page.press('End') // The end of this row on the screen
@@ -61,7 +61,7 @@ step('the Visual Editor shows the same text', async (page) => {
 })
 
 step('a number shows every place in the paper that uses it', async (page) => {
-  await page.click('.write-kinds button', 'Code Editor')
+  await openEditor(page, 'Code Editor')
   await page.click('.tex-number', '\\meanA')
   await page.click('.write-number button', 'In 1 place')
   await page.see('main.tex, 32', '.write-hits')
@@ -72,7 +72,7 @@ step('a number shows every place in the paper that uses it', async (page) => {
 step('every size, in light and in dark', async (page) => {
   await everySize(page)
   await page.resize(1440, 900)
-  await page.click('.write-kinds button', 'Code Editor')
+  await openEditor(page, 'Code Editor')
   await everySize(page)
 })
 
