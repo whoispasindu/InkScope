@@ -16,7 +16,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Tests | Same artifact, the frame called Tests | Approved, 1 January 2027 |
 | Box and violin plots | Same artifact, the frame called Box and violin | Approved, 1 January 2027 |
 | Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Approved, 1 January 2027 |
-| Paper editor | Same artifact, the frames called Write the paper, Visual Editor, A mistake in the paper, A package is missing, File changed outside, and Start a new paper | Waiting for approval |
+| Paper editor | Same artifact, the frames called Write the paper, Visual Editor, A mistake in the paper, A package is missing, File changed outside, and Start a new paper | Approved, 1 January 2027 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -290,7 +290,7 @@ How the new screens work. The owner approved these points together with the scre
 | **Keep** | The switch between Code Editor and Visual Editor, as in the original and in Overleaf |
 | **Remove for now** | The two arrows that jump between text and PDF. They are in the "Later" list too. |
 
-What the six frames decide. They wait for approval. The second version follows two Overleaf videos from the owner: a two-column paper on the right, and a Code Editor and a Visual Editor on the left.
+What the six frames decide. The second version follows two Overleaf videos from the owner: a two-column paper on the right, and a Code Editor and a Visual Editor on the left.
 
 | Part | Decision |
 | --- | --- |

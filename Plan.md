@@ -45,7 +45,7 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Built. A statistics review is still needed. |
 | **Release 0.2** | **Analysis** | | Published, 1 January 2027 |
 | 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Done |
-| 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Design waiting for approval |
+| 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Building |
 | **Release 0.3** | **Paper** | | |
 | 11. References | Import a library and cite from the app | M | Not started |
 | 12. Version 1.0 | Locked copies, submission check, security review, all three systems | L | Not started |
@@ -383,7 +383,7 @@ Repeat the release checks, with testers from all four fields.
 
 - [x] Test Tectonic offline with an empty cache first. It fails with an empty cache and works when the LaTeX files come with the app (`spikes/README.md`).
 - [ ] Build Tectonic ourselves, so a paper stays in its folder, and collect the LaTeX files that come with the app.
-- [ ] Design and approve the screens for this phase.
+- [x] Design and approve the screens for this phase.
 - [ ] Code Editor with files, outline and search, beside the PDF.
 - [ ] Visual Editor for the same files. It changes only the part that was edited, and it leaves LaTeX that it does not understand alone.
 - [ ] Insert linked numbers and figures at the cursor.
