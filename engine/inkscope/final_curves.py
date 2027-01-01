@@ -14,7 +14,7 @@ from matplotlib.patches import PathPatch
 from matplotlib.path import Path
 
 from .curve_colors import INK
-from .graph_records import XY_KINDS, GraphSettings, Style
+from .graph_records import GROUP_KINDS, XY_KINDS, GraphSettings, Style
 
 MM = 72 / 25.4  # Points in one mm
 DASHES = {"solid": (), "dashed": (2.4, 1.4), "dotted": (0.5, 1.1)}
@@ -25,6 +25,10 @@ CORNERS = {
     "diamond": ((0, -1.3), (1.15, 0), (0, 1.3), (-1.15, 0)),
 }
 EXCLUDED, CROSS = "#7c8594", 1.45  # The color of excluded points, and how far the cross reaches out of the circle
+LIGHT = 0.18  # How much of its color the inside of a box or a violin has
+MEDIAN = 1.8  # How much thicker than the other lines of a box
+CAP = 0.4  # The ends of the thin lines, as a part of the box
+SMALL = 1.3  # Half of the dark bar in a violin and of the plus sign of a mean, in mm
 SMOOTH_STEPS = 12  # Straight pieces for each smooth one, only for pictures made of pixels
 
 Put = Callable[[Artist], None]
@@ -64,6 +68,8 @@ class CurvePainter:
             self._columns()
         elif self._settings.kind == "histogram":
             self._bars()
+        elif self._settings.kind in GROUP_KINDS:
+            self._groups()
         elif self._settings.kind != "scatter":
             for curve in self._shown:
                 x, y = self._points(curve)
@@ -163,6 +169,59 @@ class CurvePainter:
         seen = counts > 0
         self._fill(self._boxes(edges[:-1][seen] + gap, edges[1:][seen] - gap, self._y(counts[seen], False), False), self._style(self._shown[0]).color)
 
+    def _groups(self) -> None:
+        """A box, a violin or a median for each group. Its lines lie over the points."""
+        everything = [(self._style(curve), group) for curve in self._shown for group in curve["groups"]]
+        outlines = [None if group["single"] else self._violin(group) if group["violin"] else self._box(group, 1.0) for _, group in everything]
+        for (style, _), outline in zip(everything, outlines, strict=True):
+            if outline:
+                self._fill(outline, style.color, LIGHT)
+        self._symbols()
+        for (style, group), outline in zip(everything, outlines, strict=True):
+            if outline:
+                self._put_clipped(line_patch(outline, replace(style, dash="solid")))
+            self._group_lines(style, group)
+
+    def _group_lines(self, style: Style, group: dict[str, Any]) -> None:
+        box, width = group["box"], style.width / MM
+        x, half = self._middle(group)
+        y = {name: float(self._y(value, False, True)) for name, value in box.items()}
+
+        def draw(ends: list[tuple[float, float, float, float]], color: str, wide: float) -> None:
+            self._put_clipped(lines_patch(np.array(ends), color, wide))
+
+        def across(name: str, reach: float) -> tuple[float, float, float, float]:
+            return x - reach, y[name], x + reach, y[name]
+
+        if group["single"]:
+            draw([across("median", half)], style.color, width * MEDIAN)
+        elif not group["violin"]:
+            draw([(x, y["q3"], x, y["high"]), (x, y["q1"], x, y["low"]), across("high", half * CAP), across("low", half * CAP)], style.color, width)
+            draw([across("median", half)], style.color, width * MEDIAN)
+        elif self._settings.boxes.inside == "box":
+            self._fill(self._box(group, SMALL / half), style.color)
+            draw([across("median", SMALL)], "#ffffff", width * MEDIAN)
+        elif self._settings.boxes.inside == "lines":
+            draw([across(name, half * float(np.interp(box[name], group["violin"]["y"], group["violin"]["x"]))) for name in ("q1", "median", "q3")], style.color, width)
+        if self._settings.boxes.mean:
+            draw([across("mean", SMALL), (x, y["mean"] - SMALL, x, y["mean"] + SMALL)], INK, width)
+
+    def _middle(self, group: dict[str, Any]) -> tuple[float, float]:
+        """The middle of a group and half of its width, in mm"""
+        axis = self._drawing["x_axis"]
+        return float(self._x(group["at"])), group["half"] / (axis["high"] - axis["low"]) * self._plot.width
+
+    def _box(self, group: dict[str, Any], part: float) -> Path:
+        x, half = self._middle(group)
+        low, high = (float(self._y(group["box"][name], False, True)) for name in ("q1", "q3"))
+        left, right = x - half * part, x + half * part
+        return _closed([[left, low], [left, high], [right, high], [right, low]])
+
+    def _violin(self, group: dict[str, Any]) -> Path:
+        x, half = self._middle(group)
+        y, wide = self._y(group["violin"]["y"], False, True), half * np.array(group["violin"]["x"])
+        return _closed(np.concatenate([np.stack([x + wide, y], axis=1), np.stack([x - wide, y], axis=1)[::-1]]))
+
     def _boxes(self, left: np.ndarray, right: np.ndarray, top: np.ndarray, on_right: bool) -> Path:
         base = np.full(left.size, float(np.clip(self._y(0.0, on_right), self._plot.top, self._plot.bottom)))
         corners = np.stack([left, base, left, top, right, top, right, base, left, base], axis=1).reshape(-1, 2)
@@ -226,6 +285,10 @@ def curve_path(x: np.ndarray, y: np.ndarray, connect: str, backwards: bool = Fal
         fine = a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t**2 * (1 - t) + d * t**3
         return Path(np.concatenate([points[:1], fine.reshape(-1, 2)]))
     return Path(np.concatenate([points[:1], np.stack([first, second, points[1:]], axis=1).reshape(-1, 2)]), [Path.MOVETO] + [Path.CURVE4] * (3 * len(across)))
+
+
+def _closed(corners: Any) -> Path:
+    return Path(np.concatenate([corners, corners[:1]]), closed=True)
 
 
 def _codes(path: Path) -> np.ndarray:

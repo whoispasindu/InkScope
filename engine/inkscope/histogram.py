@@ -7,7 +7,7 @@ import polars as pl
 
 from .drawn_graph import drawing, drawn_curve
 from .graph_axes import AxisRange, build_axis, ceil_step, clean_float, floor_step, nice_step
-from .graph_records import GraphSettings, symbol_size, with_styles
+from .graph_records import GraphSettings, with_styles
 from .graph_titles import column_title, spaced
 from .source_rows import Cancelled
 from .statistics import is_there
@@ -27,7 +27,7 @@ def draw_histogram(sheet: Worksheet, settings: GraphSettings, cancelled: Cancell
         for frame in sheet.run(lambda part: part.filter(is_there(sheet, name)).select(name), [name], cancelled=cancelled):
             counts += np.histogram(frame[name].to_numpy(), bins=edges)[0]
 
-    style = with_styles(settings, [name], symbol_size(sheet.rows)).styles[name]
+    style = with_styles(settings, [name], sheet.rows).styles[name]
     x_range = AxisRange(clean_float(edges[0]), clean_float(edges[-1])) if count else AxisRange()
     x_axis = build_axis(settings.x_axis, x_range, auto_title=column_title(column), exact_ends=True)
     y_axis = build_axis(settings.y_axis, AxisRange(0.0, float(counts.max())), auto_title="Number of rows", start_at_zero=True)

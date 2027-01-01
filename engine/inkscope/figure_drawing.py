@@ -8,7 +8,7 @@ from .analysis_records import AnalysisSettings
 from .curve_colors import looks
 from .figure_records import LAYOUTS, FigureRecord, FigureSettings, Panel, panel_settings
 from .graph_drawing import draw
-from .graph_records import ErrorSettings, GraphRecord, GraphSettings, Page, Style, symbol_size, with_styles
+from .graph_records import MARK_KINDS, ErrorSettings, GraphRecord, GraphSettings, Page, Style, with_styles
 from .problems import Problem
 from .source_rows import Cancelled
 from .workspace import Workspace
@@ -125,7 +125,7 @@ class FigureDrawer:
         except Problem as problem:
             panel.problem = str(problem)
         else:
-            panel.settings = _with_looks(settings, [curve["key"] for curve in panel.drawing["curves"]], symbol_size(panel.sheet.rows), changes, colors)
+            panel.settings = _with_looks(settings, [curve["key"] for curve in panel.drawing["curves"]], panel.sheet.rows, changes, colors)
 
     def _share_x(self, group: list[DrawnPanel], cancelled: Cancelled) -> None:
         """All panels get the range that shows the data of each. Only the last one shows the numbers."""
@@ -150,8 +150,9 @@ class FigureDrawer:
 def _calculated_part(settings: GraphSettings) -> GraphSettings:
     """The settings without everything that only changes the look."""
     return GraphSettings(
-        settings.kind, settings.table, settings.x, settings.ys, settings.right, settings.group, settings.same_x, settings.offset, settings.bins, settings.bands,
-        ErrorSettings(settings.errors.show), settings.x_axis, settings.y_axis, settings.right_axis, page=Page(settings.page.width, settings.page.height),
+        settings.kind, settings.table, settings.x, settings.ys, settings.right, settings.group, settings.second, settings.same_x, settings.offset, settings.bins, settings.bands,
+        ErrorSettings(settings.errors.show), settings.boxes, settings.marks, settings.x_axis, settings.y_axis, settings.right_axis,
+        page=Page(settings.page.width, settings.page.height, size=settings.page.size if settings.kind in MARK_KINDS else Page.size),  # Marks need room for their text.
         excluded=settings.excluded, fits=settings.fits,
         styles={key: Style("#111111", "circle", show=style.show, name=style.name) for key, style in settings.styles.items()},
     )
@@ -164,9 +165,9 @@ def _on_page(panel: DrawnPanel, record: Panel, settings: FigureSettings) -> Grap
     return replace(own, page=Page(place.width, place.height, settings.font, settings.size), notes=notes)
 
 
-def _with_looks(settings: GraphSettings, keys: list[str], size: float, changes: dict[str, Any], colors: str) -> GraphSettings:
+def _with_looks(settings: GraphSettings, keys: list[str], rows: int, changes: dict[str, Any], colors: str) -> GraphSettings:
     """Gives every curve a style. The colors of the page win, but a dash or a symbol that was chosen for this panel stays."""
-    settings = with_styles(settings, keys, size)
+    settings = with_styles(settings, keys, rows)
     if colors == "own":
         return settings
     styles = dict(settings.styles)

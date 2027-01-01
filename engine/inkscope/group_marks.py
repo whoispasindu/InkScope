@@ -1,5 +1,7 @@
 """Where the groups of a picture stand, and how the marks of a test above them find room."""
 
+SURE = 0.05
+FEW_PAIRS = 3  # With more pairs, only the ones that differ have a mark.
 PART = 0.84  # How much of one place on the axis the groups of a second factor share
 FREE = 0.02
 
@@ -9,6 +11,10 @@ def group_places(first: int, second: int) -> list[float]:
     if not second:
         return [float(i) for i in range(first)]
     return [i + (j - (second - 1) / 2) * PART / second for i in range(first) for j in range(second)]
+
+
+def has_mark(p: float, pairs: int) -> bool:
+    return pairs <= FEW_PAIRS or p < SURE
 
 
 def mark_levels(spans: list[tuple[float, float]]) -> list[int]:

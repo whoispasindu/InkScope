@@ -1,4 +1,4 @@
-"""Suggests a first graph for a table and converts settings between all six graph kinds."""
+"""Suggests a first graph for a table and converts settings between all kinds of graph."""
 from dataclasses import asdict, replace
 from typing import Any
 
@@ -6,17 +6,18 @@ import polars as pl
 
 from .error_bars import error_column, named_error
 from .graph_groups import curve_keys, group_names
-from .graph_records import AxisSettings, GraphSettings, symbol_size, with_styles
+from .graph_records import GROUP_KINDS, MARK_KINDS, AxisSettings, GraphSettings, first_sizes, with_styles
 from .problems import Problem
 from .quick_look import x_of as nearest_x
 from .source_rows import Cancelled
 from .worksheet import Worksheet
 
-KIND_ORDER = ("line", "scatter", "both", "column", "histogram", "stacked")
+KIND_ORDER = ("line", "scatter", "both", "column", "box", "violin", "values", "histogram", "stacked")
 SAMPLE_ROWS = 200_000
 MAX_TEXT_GROUPS = 12
 MAX_NUMBER_GROUPS = 5
 FEW_ROWS = 30
+MANY_VALUES = 1000  # A box plot of more values shows only the ones outside its lines.
 
 
 def usable_groups(sheet: Worksheet, cancelled: Cancelled) -> list[str]:
@@ -66,7 +67,7 @@ def suggest(sheet: Worksheet, cancelled: Cancelled) -> dict[str, Any]:
 
 
 def all_kinds(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -> list[dict[str, Any]]:
-    """Returns `settings` adapted to each of the six graph kinds, or None with `why` when it cannot work."""
+    """Returns `settings` adapted to each kind of graph, or None with `why` when it cannot work."""
     value_numbers = [col.id for col in sheet.record.columns if col.kind == "number" and col.role != "Y error"]
     if not value_numbers:
         return [{"kind": kind, "graph": None, "why": "Needs a column with numbers", "suggested": False} for kind in KIND_ORDER]
@@ -86,7 +87,7 @@ def all_kinds(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -
 
 
 def _styled(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -> GraphSettings:
-    return with_styles(settings, curve_keys(sheet, settings, cancelled), symbol_size(sheet.rows))
+    return with_styles(settings, curve_keys(sheet, settings, cancelled), sheet.rows)
 
 
 def _with_known_errors(sheet: Worksheet, settings: GraphSettings) -> GraphSettings:
@@ -99,7 +100,29 @@ def _with_known_errors(sheet: Worksheet, settings: GraphSettings) -> GraphSettin
 
 
 def _family(kind: str) -> str:
-    return "xy" if kind in ("line", "scatter", "both") else kind
+    return "xy" if kind in ("line", "scatter", "both") else "groups" if kind in GROUP_KINDS else kind
+
+
+def _as_groups(sheet: Worksheet, settings: GraphSettings, target: str, ys: list[str], value_numbers: list[str], group: str) -> GraphSettings:
+    """A group column with one column of values. Without groups, every column is a group."""
+    if settings.kind != target:
+        points = "none" if target == "violin" else "all" if sheet.rows <= MANY_VALUES else "outside"
+        settings = replace(settings, boxes=replace(settings.boxes, points=points))
+    if settings.kind in GROUP_KINDS and ys:
+        return replace(settings, kind=target, ys=tuple(ys))
+    chosen = ys or value_numbers
+    if group:
+        return replace(settings, kind=target, ys=(next((y for y in chosen if y != group), chosen[0]),), group=group, second="")
+    unit = sheet.columns[chosen[0]].unit
+    same = [y for y in value_numbers if sheet.columns[y].unit == unit and sheet.columns[y].role == sheet.columns[chosen[0]].role]
+    return replace(settings, kind=target, ys=tuple(ys if len(ys) > 1 else same), group="", second="")
+
+
+def _with_sizes(settings: GraphSettings, kind: str, rows: int) -> GraphSettings:
+    """Symbols beside a box are smaller than in a scatter graph. A size that the user chose stays."""
+    before, (size, width) = first_sizes(settings.kind, rows), first_sizes(kind, rows)
+    styles = {key: replace(style, size=size, width=width) if (style.size, style.width) == before else style for key, style in settings.styles.items()}
+    return replace(settings, styles=styles)
 
 
 def _is_x_ordered(sheet: Worksheet, col_id: str, cancelled: Cancelled) -> bool:
@@ -205,16 +228,21 @@ def _convert_kind(
 ) -> tuple[GraphSettings | None, str]:
     if _family(target) != _family(settings.kind):  # The old ranges and titles would not fit.
         settings = replace(settings, x_axis=AxisSettings(), y_axis=AxisSettings(), right_axis=AxisSettings())
+        settings = _with_sizes(settings, target, sheet.rows)
     ys = [y for y in settings.ys if y in sheet.columns and sheet.columns[y].kind == "number"]
     one_value = replace(settings, kind=target, ys=tuple(ys[:1] or value_numbers[:1]), y_axis=replace(settings.y_axis, low=None, log=False))
 
     if target == "histogram":
-        return one_value, ""
-    if target == "column":
+        return replace(one_value, second=""), ""
+    if target in MARK_KINDS:
         group = next((name for name in [settings.group, *groups] if _valid_group_count(sheet, name, cancelled)), "")
+        if target in GROUP_KINDS:
+            if group != settings.group and 2 * (_valid_group_count(sheet, group, cancelled) or 0) > sheet.rows:
+                group = ""  # A name for each row, such as a patient, is no group.
+            return _as_groups(sheet, settings, target, ys, value_numbers, group), ""
         if not group:
             return None, "Needs a column with group names"
-        changed = replace(one_value, group=group)
+        changed = replace(one_value, group=group, second="")
         return changed if settings.kind == "column" else _with_known_errors(sheet, changed), ""
 
     x_cols = [col.id for col in sheet.record.columns if col.role == "X" and col.kind != "text"]
@@ -263,4 +291,4 @@ def _convert_kind(
             else:
                 return None, "Needs two or more curves"
 
-    return replace(settings, kind=target, x=x, ys=tuple(ys), group=grp), ""
+    return replace(settings, kind=target, x=x, ys=tuple(ys), group=grp, second=""), ""

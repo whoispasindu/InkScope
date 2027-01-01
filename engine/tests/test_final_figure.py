@@ -38,6 +38,7 @@ def _marks(plot: dict | None = None, texts: list[dict] | None = None, legend: di
         "bar_width": 0.0,
         "grid": {"ends": [], "color": "#dfe2e7", "width": 0.2},
         "frame": {"ends": [], "color": "#111111", "width": 0.3},
+        "marks": {"ends": [], "color": "#111111", "width": 0.25},
         "legend": legend,
         "texts": [],
     }

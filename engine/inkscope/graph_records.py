@@ -14,8 +14,15 @@ from .problems import Problem
 
 MANY_POINTS = 150
 XY_KINDS = ("line", "scatter", "both", "stacked")
-KINDS = (*XY_KINDS, "column", "histogram")
+GROUP_KINDS = ("box", "violin", "values")  # They show how the values of each group are spread.
+MARK_KINDS = ("column", *GROUP_KINDS)  # They can show the marks of a test.
+KINDS = (*XY_KINDS, "column", "histogram", *GROUP_KINDS)
 ERRORS = ("none", "sd", "se", "ci95")
+REACHES = ("near", "all", "most")
+POINTS = ("all", "outside", "none")
+INSIDE = ("box", "lines", "none")
+MARKS = ("auto", "all", "clear", "chosen")
+MARK_TEXTS = ("stars", "p")
 SHAPES = ("circle", "square", "triangle", "diamond", "down")
 DASHES = ("solid", "dashed", "dotted")
 # Every two of these stay apart for people who do not see red, green or blue well, and all are dark enough for white paper.
@@ -25,6 +32,7 @@ MOST_CURVES = 50
 MOST_BANDS = 10
 MOST_NOTES = 100
 MOST_FITS = 20
+MOST_MARKS = 200
 MOST_STYLES = 1000  # Also of curves that are not in the graph now, so they come back as they were.
 MOST_NAME = 200
 
@@ -66,6 +74,26 @@ class ErrorSettings:
 
 
 @dataclass(frozen=True)
+class BoxSettings:
+    """For box and violin plots, and for graphs of every value"""
+
+    reach: str = "near"  # How far the thin lines of a box go: 1.5 times its height, to all values, or from 5 to 95 %
+    width: float = 60.0  # In percent of the place that a group has
+    mean: bool = False  # Shows a plus sign
+    points: str = "all"  # "outside" shows only the values that the thin lines do not reach.
+    inside: str = "box"  # What a violin shows inside
+
+
+@dataclass(frozen=True)
+class MarkSettings:
+    """Which pairs of a test have a mark above the groups. The test itself is a report, whose ID is in `fits`."""
+
+    show: str = "auto"  # All pairs if there are few, otherwise only the clear ones
+    chosen: tuple[tuple[str, str], ...] = ()  # For "chosen": the keys of both groups
+    text: str = "stars"
+
+
+@dataclass(frozen=True)
 class Page:
     width: float = 120.0  # mm
     height: float = 84.0
@@ -88,11 +116,14 @@ class GraphSettings:
     ys: tuple[str, ...] = ()
     right: tuple[str, ...] = ()  # The Y columns that use the axis on the right
     group: str = ""
+    second: str = ""  # A second column with groups. Its groups stand side by side and have the colors.
     same_x: str = "each"  # "mean" joins the rows with the same X
     offset: float = 60.0  # Of stacked curves, in percent of the largest curve
     bins: int = 0  # 0 chooses a good number
     bands: tuple[tuple[str, str], ...] = ()  # Shaded between two curves
     errors: ErrorSettings = field(default_factory=ErrorSettings)
+    boxes: BoxSettings = field(default_factory=BoxSettings)
+    marks: MarkSettings = field(default_factory=MarkSettings)
     x_axis: AxisSettings = field(default_factory=AxisSettings)
     y_axis: AxisSettings = field(default_factory=AxisSettings)
     right_axis: AxisSettings = field(default_factory=AxisSettings)
@@ -100,7 +131,7 @@ class GraphSettings:
     grid: bool = False
     legend: bool = True
     excluded: bool = True  # Shows excluded points as open gray symbols with a cross
-    fits: tuple[str, ...] = ()  # The IDs of linear fits. The line of each one is drawn over its curve.
+    fits: tuple[str, ...] = ()  # The IDs of reports whose lines, curves or marks the graph shows
     legend_at: tuple[float, float] | None = None  # From 0 to 1 inside the axes. None chooses the emptiest corner.
     frame: bool = True
     small_ticks: bool = True
@@ -111,7 +142,7 @@ class GraphSettings:
 
     def columns(self) -> set[str]:
         """Every column that this graph names."""
-        return {self.x, self.group, *self.ys, *self.right} - {""}
+        return {self.x, self.group, self.second, *self.ys, *self.right} - {""}
 
 
 @dataclass(frozen=True)
@@ -121,28 +152,29 @@ class GraphRecord:
     settings: GraphSettings
 
 
-def new_style(taken: Iterable[Style], size: float = 4.0) -> Style:
+def new_style(taken: Iterable[Style], size: float = 4.0, width: float = 1.5) -> Style:
     """The first color that is free. After the last color, the colors start again with other shapes and dashes."""
     used = {(style.color, style.shape) for style in taken}
     for turn in range(len(SHAPES)):
         for i, color in enumerate(COLORS):
             shape = SHAPES[(i + turn) % len(SHAPES)]
             if (color, shape) not in used and not (turn == 0 and any(color == other for other, _ in used)):
-                return Style(color, shape, size, dash=DASHES[turn % len(DASHES)])
-    return Style(COLORS[len(used) % len(COLORS)], SHAPES[0], size)
+                return Style(color, shape, size, width, dash=DASHES[turn % len(DASHES)])
+    return Style(COLORS[len(used) % len(COLORS)], SHAPES[0], size, width)
 
 
-def symbol_size(rows: int) -> float:
-    """Many points get smaller symbols."""
-    return 3.0 if rows > MANY_POINTS else 4.0
+def first_sizes(kind: str, rows: int) -> tuple[float, float]:
+    """Of symbols and lines. Many points get smaller symbols, and points beside a box are small too."""
+    return (2.0, 1.0) if kind in GROUP_KINDS else (3.0 if rows > MANY_POINTS else 4.0, 1.5)
 
 
-def with_styles(settings: GraphSettings, keys: Iterable[str], size: float = 4.0) -> GraphSettings:
+def with_styles(settings: GraphSettings, keys: Iterable[str], rows: int = 0) -> GraphSettings:
     """Gives each curve without a style its own one, which it keeps from now on."""
     styles = dict(settings.styles)
+    sizes = first_sizes(settings.kind, rows)
     for key in keys:
         if key not in styles:
-            styles[key] = new_style(styles.values(), size)
+            styles[key] = new_style(styles.values(), *sizes)
     return replace(settings, styles=styles)
 
 
@@ -173,10 +205,10 @@ def read_settings(value: Any) -> GraphSettings:
     ys = _columns(data["ys"])
     settings = GraphSettings(
         kind=one_of(data["kind"], KINDS), table=word(data["table"], ID),
-        x=column_or_none(data["x"]), ys=ys, right=_columns(data["right"]), group=column_or_none(data["group"]),
+        x=column_or_none(data["x"]), ys=ys, right=_columns(data["right"]), group=column_or_none(data["group"]), second=column_or_none(data["second"]),
         same_x=one_of(data["same_x"], ("each", "mean")), offset=number(data["offset"], 0, 1000), bins=_bins(data["bins"]),
         bands=tuple(_band(item) for item in list_of(data["bands"], MOST_BANDS)),
-        errors=_errors(data["errors"]), x_axis=_axis(data["x_axis"]), y_axis=_axis(data["y_axis"]), right_axis=_axis(data["right_axis"]),
+        errors=_errors(data["errors"]), boxes=_boxes(data["boxes"]), marks=_marks(data["marks"]), x_axis=_axis(data["x_axis"]), y_axis=_axis(data["y_axis"]), right_axis=_axis(data["right_axis"]),
         connect=one_of(data["connect"], ("straight", "smooth", "step")), grid=yes_no(data["grid"]), legend=yes_no(data["legend"]),
         excluded=yes_no(data["excluded"]), fits=_fits(data["fits"]),
         legend_at=None if data["legend_at"] is None else _pair(data["legend_at"]), frame=yes_no(data["frame"]),
@@ -186,6 +218,8 @@ def read_settings(value: Any) -> GraphSettings:
     if settings.kind in ("column", "histogram"):
         if settings.y_axis.log or settings.y_axis.low not in (None, 0):
             raise Problem("Columns must start at zero. Otherwise their heights would mislead the reader.")
+    if settings.second and settings.second in (settings.group, *settings.ys):
+        raise Problem("Choose three different columns: the values, the groups, and the second groups.")
     return settings
 
 
@@ -217,9 +251,14 @@ def _pair(value: Any) -> tuple[float, float]:
 
 
 def _band(value: Any) -> tuple[str, str]:
-    first, second = list_of(value, 2) if isinstance(value, (list, tuple)) and len(value) == 2 else refuse()
+    first, second = _two_keys(value)
     if first == second:
         raise Problem("Choose two different curves for the shaded band.")
+    return first, second
+
+
+def _two_keys(value: Any) -> tuple[str, str]:
+    first, second = list_of(value, 2) if isinstance(value, (list, tuple)) and len(value) == 2 else refuse()
     return word(first, KEY), word(second, KEY)
 
 
@@ -228,6 +267,16 @@ def _errors(value: Any) -> ErrorSettings:
     if data["show"] not in ERRORS:
         raise Problem("Say what the error bars show: standard deviation, standard error or 95% confidence interval.")
     return ErrorSettings(data["show"], yes_no(data["band"]), number(data["cap"], 0, 10), number(data["width"], 0.1, 10))
+
+
+def _boxes(value: Any) -> BoxSettings:
+    data = parts(value, BoxSettings)
+    return BoxSettings(one_of(data["reach"], REACHES), number(data["width"], 10, 100), yes_no(data["mean"]), one_of(data["points"], POINTS), one_of(data["inside"], INSIDE))
+
+
+def _marks(value: Any) -> MarkSettings:
+    data = parts(value, MarkSettings)
+    return MarkSettings(one_of(data["show"], MARKS), tuple(_two_keys(item) for item in list_of(data["chosen"], MOST_MARKS)), one_of(data["text"], MARK_TEXTS))
 
 
 def _axis(value: Any) -> AxisSettings:

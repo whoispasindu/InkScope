@@ -13,7 +13,7 @@ from .analysis_records import AnalysisRecord, AnalysisSettings
 from .curve_fit import fit_curve, numbers_of, parameters_of
 from .graph_curves import XyPlan
 from .graph_groups import curve_keys
-from .graph_records import XY_KINDS, GraphSettings, symbol_size, with_styles
+from .graph_records import XY_KINDS, GraphSettings, with_styles
 from .line_fit import fit_line
 from .problems import Problem
 from .quick_look import x_of as nearest_x
@@ -110,7 +110,7 @@ def graph_of_fit(sheet: Worksheet, fit: AnalysisRecord, cancelled: Cancelled) ->
     chosen = fit.settings
     of_points = chosen.kind in ("line", "curve")
     settings = GraphSettings("scatter" if of_points else "line", chosen.table, chosen.x, chosen.ys, group=chosen.group, fits=(fit.id,))
-    settings = with_styles(settings, curve_keys(sheet, settings, cancelled), symbol_size(sheet.rows))
+    settings = with_styles(settings, curve_keys(sheet, settings, cancelled), sheet.rows)
     if chosen.kind != "smooth" or len(settings.styles) > 1:
         return settings
     return replace(settings, styles={key: replace(style, color=PALE) for key, style in settings.styles.items()})

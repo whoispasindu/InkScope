@@ -74,16 +74,19 @@ class AnalysisRequests:
         return self._done()
 
     def _graphs_for_line(self, request: Request) -> dict[str, Any]:
-        """The graphs that have a curve of this fit, and the settings for a new one"""
-        from .fitted_lines import can_show, graph_of_fit
+        """The graphs that can show what this report adds, and the settings for a new one"""
         workspace = self._opened()
         fit = workspace.analysis(request["analysis"])
+        if fit.settings.kind == "compare":
+            from .graph_marks import can_show, graph_of_comparison as new_graph
+        else:
+            from .fitted_lines import can_show, graph_of_fit as new_graph
         sheet = workspace.sheet(fit.settings.table).used()
         graphs = [
             {"id": graph.id, "name": graph.name, "shown": fit.id in graph.settings.fits}
             for graph in workspace.graphs_by_id().values() if can_show(sheet, graph.settings, fit.settings)
         ]
-        return {"graphs": graphs, "new": asdict(graph_of_fit(sheet, fit, self._cancelled))}
+        return {"graphs": graphs, "new": asdict(new_graph(sheet, fit, self._cancelled))}
 
     def _results(self, analysis: str) -> list["ResultTable"]:
         from .result_table import result_tables

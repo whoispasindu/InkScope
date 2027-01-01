@@ -5,7 +5,6 @@ import numpy as np
 
 from .statistics import quartiles
 
-REACHES = ("near", "all", "most")
 NEAR = 1.5  # Times the height of the box, as Tukey (1977) drew it
 STEPS = 64  # Of a violin, from its lowest to its highest value
 SMALLEST_BOX = 5  # Fewer values are shown one by one.
@@ -19,6 +18,11 @@ class Box:
     q3: float
     high: float
     mean: float
+
+
+def spread_out(rows: np.ndarray) -> np.ndarray:
+    """A place from -0.5 to 0.5 beside the middle of a group. It is always the same for one row, so a point does not jump."""
+    return (rows * 0.618034) % 1 - 0.5
 
 
 def box_of(values: np.ndarray, reach: str) -> Box:

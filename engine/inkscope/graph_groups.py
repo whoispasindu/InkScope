@@ -5,7 +5,7 @@ from typing import Any
 
 import polars as pl
 
-from .graph_records import GraphSettings
+from .graph_records import GROUP_KINDS, GraphSettings
 from .problems import Problem
 from .source_rows import Cancelled
 from .worksheet import Worksheet
@@ -19,7 +19,10 @@ def group_names(sheet: Worksheet, column: str, cancelled: Cancelled) -> list[str
 
 
 def curve_keys(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -> list[str]:
-    """Curve keys: Y column IDs, or `=` + group name for column graphs and single-Y grouped XY graphs."""
+    """Curve keys: Y column IDs, or `=` + group name for graphs of groups and single-Y grouped XY graphs. Second groups have the colors."""
+    if settings.kind in GROUP_KINDS and settings.group:
+        names = settings.second or settings.group
+        return group_keys(group_values(sheet, names, cancelled)) if names in sheet.columns else []
     if settings.kind == "column":
         if not settings.group or settings.group not in sheet.columns:
             return []
