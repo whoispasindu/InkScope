@@ -39,6 +39,10 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
       body: 'Open the Analysis tab for statistics, areas, the highest value, a line or a curve through your points, peaks, or a smoother curve. A report follows its data: change a value and the numbers change too. In a graph, choose “Select a part of the curve” to analyze only that part.',
     },
     {
+      title: 'Compare groups',
+      body: 'In the Analysis tab, choose “Compare groups” and say your question. InkScope checks your data and shows what each test needs, and you choose the test. Then click “Use results” and “Show in a graph, with marks” to draw a box plot with the stars or p values of that test.',
+    },
+    {
       title: 'Leave out a bad value',
       body: 'Right-click a cell, or click a point in a graph or report, and choose Exclude. Write why. The value stays in the sheet in gray, and no graph or report uses it until you put it back.',
     },

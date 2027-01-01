@@ -1,0 +1,982 @@
+{
+ "rows": {
+  "row_id": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "cells": {
+   "c1": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0
+   ],
+   "c2": [
+    0.0,
+    7.0,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5
+   ],
+   "c3": [
+    "A",
+    "B",
+    "A",
+    "B",
+    "A",
+    "B",
+    "A",
+    "B",
+    "A",
+    "B",
+    "A",
+    "B"
+   ],
+   "c4": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "c5": [
+    0.0,
+    14.0,
+    10.0,
+    15.0,
+    20.0,
+    25.0,
+    30.0,
+    35.0,
+    40.0,
+    45.0,
+    50.0,
+    55.0
+   ]
+  },
+  "edited": [
+   {
+    "row": 1,
+    "column": "c2",
+    "before": 2.5
+   }
+  ]
+ },
+ "graphs": {
+  "Line": {
+   "curves": [
+    {
+     "key": "c2",
+     "name": "force",
+     "column": "c2",
+     "x_column": "c1",
+     "right": false,
+     "style": {
+      "color": "#2166d8",
+      "shape": "circle",
+      "size": 4.0,
+      "width": 1.5,
+      "dash": "solid",
+      "hollow": false,
+      "show": true,
+      "name": ""
+     },
+     "points": 12,
+     "ordered": true,
+     "lifted": 0.0,
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0
+     ],
+     "y": [
+      0.0,
+      7.0,
+      5.0,
+      7.5,
+      10.0,
+      12.5,
+      15.0,
+      17.5,
+      20.0,
+      22.5,
+      25.0,
+      27.5
+     ],
+     "row_id": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "error": null,
+     "n": null
+    },
+    {
+     "key": "c4",
+     "name": "error",
+     "column": "c4",
+     "x_column": "c1",
+     "right": false,
+     "style": {
+      "color": "#dd7711",
+      "shape": "square",
+      "size": 4.0,
+      "width": 1.5,
+      "dash": "solid",
+      "hollow": false,
+      "show": true,
+      "name": ""
+     },
+     "points": 12,
+     "ordered": true,
+     "lifted": 0.0,
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0
+     ],
+     "y": [
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "row_id": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "error": null,
+     "n": null
+    },
+    {
+     "key": "c5",
+     "name": "double",
+     "column": "c5",
+     "x_column": "c1",
+     "right": true,
+     "style": {
+      "color": "#4a1272",
+      "shape": "triangle",
+      "size": 4.0,
+      "width": 1.5,
+      "dash": "solid",
+      "hollow": false,
+      "show": true,
+      "name": ""
+     },
+     "points": 12,
+     "ordered": true,
+     "lifted": 0.0,
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0
+     ],
+     "y": [
+      0.0,
+      14.0,
+      10.0,
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      35.0,
+      40.0,
+      45.0,
+      50.0,
+      55.0
+     ],
+     "row_id": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "error": null,
+     "n": null
+    }
+   ],
+   "bars": null,
+   "x_axis": {
+    "title": "time (s)",
+    "auto_title": "time (s)",
+    "kind": "number",
+    "low": 0.0,
+    "high": 12.0,
+    "log": false,
+    "auto": {
+     "low": 0.0,
+     "high": 12.0,
+     "step": 2.0
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "0"
+     },
+     {
+      "at": 2.0,
+      "text": "2"
+     },
+     {
+      "at": 4.0,
+      "text": "4"
+     },
+     {
+      "at": 6.0,
+      "text": "6"
+     },
+     {
+      "at": 8.0,
+      "text": "8"
+     },
+     {
+      "at": 10.0,
+      "text": "10"
+     },
+     {
+      "at": 12.0,
+      "text": "12"
+     }
+    ],
+    "small_ticks": [
+     1.0,
+     3.0,
+     5.0,
+     7.0,
+     9.0,
+     11.0
+    ],
+    "not_shown": 0
+   },
+   "y_axis": {
+    "title": "Value",
+    "auto_title": "Value",
+    "kind": "number",
+    "low": 0.0,
+    "high": 30.0,
+    "log": false,
+    "auto": {
+     "low": 0.0,
+     "high": 30.0,
+     "step": 5.0
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "0"
+     },
+     {
+      "at": 5.0,
+      "text": "5"
+     },
+     {
+      "at": 10.0,
+      "text": "10"
+     },
+     {
+      "at": 15.0,
+      "text": "15"
+     },
+     {
+      "at": 20.0,
+      "text": "20"
+     },
+     {
+      "at": 25.0,
+      "text": "25"
+     },
+     {
+      "at": 30.0,
+      "text": "30"
+     }
+    ],
+    "small_ticks": [
+     2.5,
+     7.5,
+     12.5,
+     17.5,
+     22.5,
+     27.5
+    ],
+    "not_shown": 0
+   },
+   "right_axis": {
+    "title": "double",
+    "auto_title": "double",
+    "kind": "number",
+    "low": 0.0,
+    "high": 60.0,
+    "log": false,
+    "auto": {
+     "low": 0.0,
+     "high": 60.0,
+     "step": 10.0
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "0"
+     },
+     {
+      "at": 10.0,
+      "text": "10"
+     },
+     {
+      "at": 20.0,
+      "text": "20"
+     },
+     {
+      "at": 30.0,
+      "text": "30"
+     },
+     {
+      "at": 40.0,
+      "text": "40"
+     },
+     {
+      "at": 50.0,
+      "text": "50"
+     },
+     {
+      "at": 60.0,
+      "text": "60"
+     }
+    ],
+    "small_ticks": [
+     5.0,
+     15.0,
+     25.0,
+     35.0,
+     45.0,
+     55.0
+    ],
+    "not_shown": 0
+   },
+   "left_out": 0,
+   "mixed_units": [
+    "N",
+    "no unit"
+   ],
+   "errors_from": "nothing"
+  },
+  "Columns": {
+   "curves": [
+    {
+     "key": "=A",
+     "name": "A",
+     "column": "c2",
+     "x_column": "",
+     "right": false,
+     "style": {
+      "color": "#2166d8",
+      "shape": "circle",
+      "size": 4.0,
+      "width": 1.5,
+      "dash": "solid",
+      "hollow": false,
+      "show": true,
+      "name": ""
+     },
+     "points": 6,
+     "ordered": true,
+     "lifted": 0.0,
+     "x": [
+      0.0
+     ],
+     "y": [
+      12.5
+     ],
+     "row_id": [],
+     "error": null,
+     "n": [
+      6
+     ]
+    },
+    {
+     "key": "=B",
+     "name": "B",
+     "column": "c2",
+     "x_column": "",
+     "right": false,
+     "style": {
+      "color": "#dd7711",
+      "shape": "square",
+      "size": 4.0,
+      "width": 1.5,
+      "dash": "solid",
+      "hollow": false,
+      "show": true,
+      "name": ""
+     },
+     "points": 6,
+     "ordered": true,
+     "lifted": 0.0,
+     "x": [
+      1.0
+     ],
+     "y": [
+      15.75
+     ],
+     "row_id": [],
+     "error": null,
+     "n": [
+      6
+     ]
+    }
+   ],
+   "bars": null,
+   "x_axis": {
+    "title": "gel",
+    "auto_title": "gel",
+    "kind": "names",
+    "low": -0.5,
+    "high": 1.5,
+    "log": false,
+    "auto": {
+     "low": -0.5,
+     "high": 1.5,
+     "step": null
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "A"
+     },
+     {
+      "at": 1.0,
+      "text": "B"
+     }
+    ],
+    "small_ticks": [],
+    "not_shown": 0
+   },
+   "y_axis": {
+    "title": "Mean force (N)",
+    "auto_title": "Mean force (N)",
+    "kind": "number",
+    "low": 0.0,
+    "high": 20.0,
+    "log": false,
+    "auto": {
+     "low": 0.0,
+     "high": 20.0,
+     "step": 5.0
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "0"
+     },
+     {
+      "at": 5.0,
+      "text": "5"
+     },
+     {
+      "at": 10.0,
+      "text": "10"
+     },
+     {
+      "at": 15.0,
+      "text": "15"
+     },
+     {
+      "at": 20.0,
+      "text": "20"
+     }
+    ],
+    "small_ticks": [
+     2.5,
+     7.5,
+     12.5,
+     17.5
+    ],
+    "not_shown": 0
+   },
+   "right_axis": null,
+   "left_out": 0,
+   "mixed_units": [],
+   "errors_from": "rows"
+  },
+  "Bars": {
+   "curves": [
+    {
+     "key": "c2",
+     "name": "force",
+     "column": "c2",
+     "x_column": "",
+     "right": false,
+     "style": {
+      "color": "#2166d8",
+      "shape": "circle",
+      "size": 4.0,
+      "width": 1.5,
+      "dash": "solid",
+      "hollow": false,
+      "show": true,
+      "name": ""
+     },
+     "points": 12,
+     "ordered": true,
+     "lifted": 0.0,
+     "x": [],
+     "y": [],
+     "row_id": [],
+     "error": null,
+     "n": null
+    }
+   ],
+   "bars": {
+    "start": 0.0,
+    "width": 20.0,
+    "counts": [
+     8,
+     4
+    ],
+    "auto_count": 2
+   },
+   "x_axis": {
+    "title": "force (N)",
+    "auto_title": "force (N)",
+    "kind": "number",
+    "low": 0.0,
+    "high": 40.0,
+    "log": false,
+    "auto": {
+     "low": 0.0,
+     "high": 40.0,
+     "step": 10.0
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "0"
+     },
+     {
+      "at": 10.0,
+      "text": "10"
+     },
+     {
+      "at": 20.0,
+      "text": "20"
+     },
+     {
+      "at": 30.0,
+      "text": "30"
+     },
+     {
+      "at": 40.0,
+      "text": "40"
+     }
+    ],
+    "small_ticks": [
+     5.0,
+     15.0,
+     25.0,
+     35.0
+    ],
+    "not_shown": 0
+   },
+   "y_axis": {
+    "title": "Number of rows",
+    "auto_title": "Number of rows",
+    "kind": "number",
+    "low": 0.0,
+    "high": 8.0,
+    "log": false,
+    "auto": {
+     "low": 0.0,
+     "high": 8.0,
+     "step": 2.0
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "0"
+     },
+     {
+      "at": 2.0,
+      "text": "2"
+     },
+     {
+      "at": 4.0,
+      "text": "4"
+     },
+     {
+      "at": 6.0,
+      "text": "6"
+     },
+     {
+      "at": 8.0,
+      "text": "8"
+     }
+    ],
+    "small_ticks": [
+     1.0,
+     3.0,
+     5.0,
+     7.0
+    ],
+    "not_shown": 0
+   },
+   "right_axis": null,
+   "left_out": 0,
+   "mixed_units": [],
+   "errors_from": "nothing"
+  },
+  "Stacked": {
+   "curves": [
+    {
+     "key": "=A",
+     "name": "A",
+     "column": "c2",
+     "x_column": "c1",
+     "right": false,
+     "style": {
+      "color": "#2166d8",
+      "shape": "circle",
+      "size": 4.0,
+      "width": 1.5,
+      "dash": "solid",
+      "hollow": false,
+      "show": true,
+      "name": ""
+     },
+     "points": 6,
+     "ordered": true,
+     "lifted": 0.0,
+     "x": [
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      10.0
+     ],
+     "y": [
+      0.0,
+      5.0,
+      10.0,
+      15.0,
+      20.0,
+      25.0
+     ],
+     "row_id": [
+      1,
+      3,
+      5,
+      7,
+      9,
+      11
+     ],
+     "error": null,
+     "n": null
+    },
+    {
+     "key": "=B",
+     "name": "B",
+     "column": "c2",
+     "x_column": "c1",
+     "right": false,
+     "style": {
+      "color": "#dd7711",
+      "shape": "square",
+      "size": 4.0,
+      "width": 1.5,
+      "dash": "solid",
+      "hollow": false,
+      "show": true,
+      "name": ""
+     },
+     "points": 6,
+     "ordered": true,
+     "lifted": 15.0,
+     "x": [
+      1.0,
+      3.0,
+      5.0,
+      7.0,
+      9.0,
+      11.0
+     ],
+     "y": [
+      22.0,
+      22.5,
+      27.5,
+      32.5,
+      37.5,
+      42.5
+     ],
+     "row_id": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12
+     ],
+     "error": null,
+     "n": null
+    }
+   ],
+   "bars": null,
+   "x_axis": {
+    "title": "time (s)",
+    "auto_title": "time (s)",
+    "kind": "number",
+    "low": 0.0,
+    "high": 12.0,
+    "log": false,
+    "auto": {
+     "low": 0.0,
+     "high": 12.0,
+     "step": 2.0
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "0"
+     },
+     {
+      "at": 2.0,
+      "text": "2"
+     },
+     {
+      "at": 4.0,
+      "text": "4"
+     },
+     {
+      "at": 6.0,
+      "text": "6"
+     },
+     {
+      "at": 8.0,
+      "text": "8"
+     },
+     {
+      "at": 10.0,
+      "text": "10"
+     },
+     {
+      "at": 12.0,
+      "text": "12"
+     }
+    ],
+    "small_ticks": [
+     1.0,
+     3.0,
+     5.0,
+     7.0,
+     9.0,
+     11.0
+    ],
+    "not_shown": 0
+   },
+   "y_axis": {
+    "title": "force, moved up (N)",
+    "auto_title": "force, moved up (N)",
+    "kind": "number",
+    "low": 0.0,
+    "high": 50.0,
+    "log": false,
+    "auto": {
+     "low": 0.0,
+     "high": 50.0,
+     "step": 10.0
+    },
+    "ticks": [
+     {
+      "at": 0.0,
+      "text": "0"
+     },
+     {
+      "at": 10.0,
+      "text": "10"
+     },
+     {
+      "at": 20.0,
+      "text": "20"
+     },
+     {
+      "at": 30.0,
+      "text": "30"
+     },
+     {
+      "at": 40.0,
+      "text": "40"
+     },
+     {
+      "at": 50.0,
+      "text": "50"
+     }
+    ],
+    "small_ticks": [
+     5.0,
+     15.0,
+     25.0,
+     35.0,
+     45.0
+    ],
+    "not_shown": 0
+   },
+   "right_axis": null,
+   "left_out": 0,
+   "mixed_units": [],
+   "errors_from": "nothing"
+  }
+ },
+ "pages": [
+  {
+   "id": "b0bc7445152d",
+   "name": "Page",
+   "layout": "four",
+   "width": 180.0,
+   "panel_height": 64.0,
+   "gap": 4.0,
+   "font": "Arial",
+   "size": 8.0,
+   "letters": "a",
+   "colors": "own",
+   "align": true,
+   "share_x": false,
+   "caption": "Text",
+   "panels": [
+    {
+     "graph": "a3a0c2377cef",
+     "changes": {
+      "grid": true,
+      "x_axis": {
+       "low": 1.0
+      },
+      "styles": {
+       "c2": {
+        "color": "#2166d8",
+        "shape": "circle",
+        "size": 4.0,
+        "width": 1.5,
+        "dash": "dashed",
+        "hollow": false,
+        "show": true,
+        "name": ""
+       }
+      }
+     }
+    },
+    {
+     "graph": "d9e0a9f6f144",
+     "changes": {}
+    },
+    {
+     "graph": "9b0ff5a24800",
+     "changes": {}
+    },
+    {
+     "graph": "518845557cf0",
+     "changes": {}
+    },
+    {
+     "graph": "",
+     "changes": {}
+    },
+    {
+     "graph": "",
+     "changes": {}
+    }
+   ]
+  }
+ ]
+}

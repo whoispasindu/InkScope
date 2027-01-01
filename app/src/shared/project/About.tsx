@@ -10,7 +10,7 @@ export function About({ onClose }: { onClose: () => void }) {
       <div className="about">
         <p>An early preview of a free, private research app. Everything stays on your computer.</p>
         <p>
-          <strong>Not ready yet:</strong> statistical tests, box plots, writing a paper and references. Keep your original data files, and check important figures before you publish them.
+          <strong>Not ready yet:</strong> writing a paper, references and heatmaps. Keep your original data files, and check important figures and results before you publish them.
         </p>
         <p>InkScope is open source under the GNU General Public License, version 3. It comes without any warranty. It is not connected to Inkscape, the drawing program.</p>
       </div>

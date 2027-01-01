@@ -3,5 +3,6 @@
 reference/** -text
 
 # Downloaded files stay exactly as published.
+fixtures/projects/** -text
 fixtures/real/** -text
 fixtures/real/README.md text eol=lf

@@ -354,6 +354,15 @@ A project saved with this version cannot be opened by an older version.
 
 Repeat the release checks, with testers from all four fields.
 
+- [x] A project that version 0.1.0 itself saved opens with the same numbers, graphs and pages. An automatic test checks it with `fixtures/projects/0.1.0`.
+- [x] The app contains the licence texts of everything inside, now also of SciPy.
+- [x] Check the security warnings of the parts we use. The ones for `tar` and `minimatch` are only in the tools that build the installer. The one for Pillow has no repaired version yet. It needs a calculation on a picture from a stranger, and InkScope never opens pictures.
+- [x] Say what is new and what it cannot do yet, in the [release notes](RELEASE_NOTES.md) and in the app under Help.
+- [x] Installers for all three systems, installed and used on GitHub's computers.
+- [ ] The statistics review from Phase 8. Then remove the sentence about it from the release notes.
+- [ ] Ask at least five researchers, from all four fields, to make a figure and a result without help. The task is in [researcher-test.md](design/researcher-test.md).
+- [ ] The owner decides, and a tag `v0.2.0` makes the draft of the release.
+
 ### Phase 9. Linked numbers
 
 - [ ] Design and approve the screens for this phase.

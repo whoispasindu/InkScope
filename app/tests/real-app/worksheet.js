@@ -1,6 +1,7 @@
 /** Uses the start, import and worksheet screens of the real app like a person. */
 import assert from 'node:assert/strict'
 import path from 'node:path'
+import about from '../../package.json' with { type: 'json' }
 import { answerDialog, catchCopies, slowness } from './driver.js'
 import { cellIs, cellPoint, chooseMenu, everySize, fixtures, placeIs, runSteps, step } from './steps.js'
 
@@ -165,7 +166,7 @@ step('search and help', async (page) => {
   await page.picture('guide')
   await page.press('Escape')
   await chooseMenu(page, 'Help', 'About InkScope')
-  await page.see('InkScope 0.1.0', '.dialog')
+  await page.see(`InkScope ${about.version}`, '.dialog')
   await page.see('It is not connected to Inkscape', '.dialog')
   await page.picture('about')
   await page.press('Escape')
