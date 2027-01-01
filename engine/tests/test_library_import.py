@@ -90,6 +90,13 @@ def test_the_same_file_again_changes_nothing(reader, file):
     assert items(reader) == before and main(reader) == MAIN and refs(reader) == REFS
 
 
+def test_a_second_import_keeps_the_choice_about_tags(reader, file):
+    bring(reader, file, with_tags=False)
+    file.write_text(ZOTERO.read_text("utf-8") + "\n@book{New2026,\n\ttitle = {New},\n\tauthor = {New, Ann},\n\tyear = {2026},\n\tkeywords = {gels},\n}\n", "utf-8")
+    bring(reader, file)
+    assert items(reader)["New2026"]["tags"] == []
+
+
 def test_a_newer_file(reader, file, tmp_path):
     bring(reader, file)
     hunter, treloar = items(reader)["Hunter2007"]["id"], items(reader)["Treloar1975"]["id"]

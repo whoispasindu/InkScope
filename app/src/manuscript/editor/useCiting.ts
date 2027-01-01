@@ -1,5 +1,6 @@
 import { useApp } from '../../shared/app.ts'
 import { askLibrary } from '../../shared/library/libraryEngine.ts'
+import { addEntries } from '../../shared/library/paperEntries.ts'
 import { replacePart } from './editorCommands.ts'
 import type { Write } from './useWrite.ts'
 
@@ -13,15 +14,6 @@ export function useCiting({ editor, writing: { texts }, citations }: Write) {
     if (!place) throw new Error('Click in the text first, where the citation goes.')
     return askLibrary('citation_edit', { ...place, text: editor.text, items: [], remove: '', ...what })
   }
-  /** The entries go into the .bib file. Answers true if a file changed. */
-  const addEntries = async (items: string[]) => {
-    await texts.save()
-    const { wrote } = await askLibrary('add_entries', { items })
-    if (!wrote.length) return false
-    await texts.read()
-    readLibrary()
-    return true
-  }
   const apply = async (edit: Promise<{ from: number; to: number; insert: string } | null>) => {
     const before = editor.text
     const change = await edit
@@ -34,7 +26,7 @@ export function useCiting({ editor, writing: { texts }, citations }: Write) {
   const cite = (items: string[]) =>
     attempt(async () => {
       if (!(await editHere({ items }))) return say('It is already cited at this place.') // Also refuses a place where no citation can be, before a file changes.
-      await addEntries(items)
+      if (await addEntries(texts, items)) readLibrary()
       if (!(await apply(editHere({ items })))) return
       const key = library?.items.find((item) => item.id === items[0])?.key
       say(items.length > 1 ? `${items.length} items are cited here.` : `${key} is cited here.`)
@@ -44,6 +36,9 @@ export function useCiting({ editor, writing: { texts }, citations }: Write) {
       if (!(await apply(editHere({ remove: key })))) return
       say(citations.filter((place) => place.key === key).length > 1 ? `${key} is removed here. Other places keep it.` : `${key} is removed here. It stays in your library.`)
     })
-  const addEntry = (item: string) => void attempt(() => addEntries([item]))
+  const addEntry = (item: string) => 
+    void attempt(async () => {
+      if (await addEntries(texts, [item])) readLibrary()
+    })
   return { cite, remove, addEntry }
 }

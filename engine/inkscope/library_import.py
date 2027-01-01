@@ -278,7 +278,8 @@ class Imported:
 
 
 def finish_import(library: Library, review: Review, ways: Mapping[str, str], left_out: Collection[str], collection: str, with_tags: bool) -> Imported:
-    """`ways` has the choice for a row, if it is not the first one. New items go into the collection with this name."""
+    """`ways` has the choice for a row, if it is not the first one. New items go into the collection with this name. A file that was imported before keeps the collection and the choice of the tags."""
+    with_tags = review.before.with_tags if review.before else with_tags
     chosen, records = [], [*review.quiet]
     old_records = {entry.key: entry for entry in review.before.entries} if review.before else {}
     for row in review.rows:

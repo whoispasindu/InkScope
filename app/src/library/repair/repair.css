@@ -1,0 +1,30 @@
+/* Citations to repair in the paper, and the dialog to choose another library item. */
+.repair-scroll { flex: 1; min-height: 120px; overflow: auto; background: var(--surface-quiet); padding: 20px 20px 40px; }
+.repair-scroll:focus-visible { outline-offset: -2px; }
+.repair-page { max-width: 760px; margin: 0 auto; }
+.repair-head { margin: 0 0 4px; font-size: 19px; font-weight: 650; letter-spacing: -.3px; }
+.repair-intro { margin: 0 0 15px; color: var(--text-quiet); line-height: 1.5; }
+
+.repair-card { margin-bottom: 13px; border: 1px solid var(--grid-line); border-radius: 11px; background: var(--surface); overflow: hidden; }
+.repair-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 9px 8px 9px 14px; }
+.repair-card-head strong { flex: 1 1 260px; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.repair-place { color: var(--link); }
+.repair-card-body { padding: 11px 14px 12px; border-top: 1px solid var(--grid-line-row); }
+
+.repair-two { display: flex; flex-wrap: wrap; gap: 10px; }
+.repair-entry { flex: 1 1 280px; min-width: 0; }
+.repair-entry-head { margin-bottom: 4px; color: var(--text-quiet); }
+.repair-line { display: block; }
+.repair-line.differs { background: var(--warn); }
+
+.repair-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.repair-actions button { height: 32px; padding: 0 13px; border-radius: 8px; }
+
+/* Choose another item dialog */
+.repair-pick-item { height: auto; min-height: 44px; padding: 6px 10px; align-items: center; }
+.repair-pick-main { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.repair-pick-main strong { font-weight: 500; }
+.repair-pick-main small { font-size: 12.5px; color: var(--text-quiet); }
+.repair-pick-key { flex: none; max-width: 40%; }
+.repair-pick-item[aria-selected='true'] .repair-pick-main small,
+.repair-pick-item[aria-selected='true'] .repair-pick-key { color: var(--text-chosen); }

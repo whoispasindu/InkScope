@@ -12,6 +12,7 @@ import { AppContext, EMPTY_REVIEW, type AppState, type NewGraph, type PaperView,
 import { askApp, askEngine, EngineProblem, type AnalysisSettings, type ChosenFile, type Project } from './shared/engine.ts'
 import { askLibrary } from './shared/library/libraryEngine.ts'
 import { FIRST_VIEW, isReferenceFile, type LibraryStart } from './shared/library/libraryView.ts'
+import { saveTextsFirst } from './shared/library/paperEntries.ts'
 import { useLibrary } from './shared/library/useLibrary.ts'
 import { askPaper } from './shared/manuscript/paperEngine.ts'
 import { usePaper } from './shared/manuscript/usePaper.ts'
@@ -108,7 +109,7 @@ export default function App() {
     async (operation, values) => {
       setWaiting((now) => now + 1)
       const answer = await attempt(async () => {
-        if (writing && !(await writing.texts.save())) throw new Error('A text of your paper is not saved yet. Open the Manuscript tab and choose first which text to keep.')
+        if (writing) await saveTextsFirst(writing.texts)
         return askLibrary(operation, values)
       })
       setWaiting((now) => now - 1)
