@@ -94,7 +94,7 @@ def test_a_second_import_keeps_the_choice_about_tags(reader, file):
     bring(reader, file, with_tags=False)
     file.write_text(ZOTERO.read_text("utf-8") + "\n@book{New2026,\n\ttitle = {New},\n\tauthor = {New, Ann},\n\tyear = {2026},\n\tkeywords = {gels},\n}\n", "utf-8")
     bring(reader, file)
-    assert items(reader)["New2026"]["tags"] == []
+    assert not items(reader)["New2026"]["tags"]
 
 
 def test_a_newer_file(reader, file, tmp_path):
