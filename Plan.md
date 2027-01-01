@@ -43,8 +43,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Done |
 | 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Done |
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Built. A statistics review is still needed. |
-| **Release 0.2** | **Analysis** | | |
-| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Not started |
+| **Release 0.2** | **Analysis** | | Published, 1 January 2027 |
+| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Screens drawn, waiting for approval |
 | 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Not started |
 | **Release 0.3** | **Paper** | | |
 | 11. References | Import a library and cite from the app | M | Not started |
@@ -361,7 +361,7 @@ Repeat the release checks, with testers from all four fields.
 - [x] Installers for all three systems, installed and used on GitHub's computers.
 - [x] The owner decided on 1 January 2027 to publish 0.2.0 without the statistics review. The release notes say that nobody qualified has reviewed the tests yet.
 - [ ] Ask at least five researchers, from all four fields, to make a figure and a result without help. The task is in [researcher-test.md](design/researcher-test.md).
-- [ ] A tag `v0.2.0` makes the draft, and the owner publishes it.
+- [x] A tag `v0.2.0` makes the draft, and the owner publishes it. Published on 1 January 2027.
 - [ ] After the release: the statistics review from Phase 8. Then remove the sentence about it from the release notes.
 
 ### Phase 9. Linked numbers

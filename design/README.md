@@ -15,6 +15,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Fitting and peaks | Same artifact, the frame called Fitting and peaks. The Graph frame has two more choices for a part of a curve: Curve fit and Peaks. | Approved, 1 January 2027 |
 | Tests | Same artifact, the frame called Tests | Approved, 1 January 2027 |
 | Box and violin plots | Same artifact, the frame called Box and violin | Approved, 1 January 2027 |
+| Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Waiting for approval |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -252,6 +253,24 @@ These screens are designed at the start of their own phase. This list is the sta
 | **Change** | Numbers reach the paper through `generated/results.tex`. The original searches for the old sentence and replaces it. When we reworded that sentence, the table changed to 204 but the sentence kept 189, with no warning. |
 | **Change** | The "Review changes" button appears only when a paper is linked |
 | **Change** | "Measurement history" becomes "Versions", with date, time and what changed |
+
+How the new screens work. These points wait for the owner's approval together with the screens:
+
+| Part | What |
+| --- | --- |
+| **Place** | The Manuscript tab has three views: Linked numbers, Review changes and Versions. The paper editor of Phase 10 comes in the same tab. |
+| **Link a paper** | Choose a folder with `.tex` files, or open a ZIP from Overleaf, which is copied into the project. |
+| **The author's files** | InkScope writes only in the folder `generated`. The author adds the line `\input{generated/results}` to the main file. InkScope shows the line and checks that it is there. |
+| **A linked number** | A result of a report with a name of letters only, and a number of decimals. The name is fixed once the paper uses it. The unit stays in the author's text. |
+| **p values** | The sign is part of the number, `= 0.031` or `< 0.001`, so a very small p is never written as 0.000. |
+| **Review** | All changes from one sheet go into the paper together, so a number and its graph always agree. Another sheet can wait. |
+| **No Discard** | The old "Discard" becomes "Later". A change keeps waiting for as long as the data and the paper differ. To drop it, correct the data. |
+| **Read again** | When p crosses 0.05, the sentences that use this test are shown first. The author ticks each one before approving. InkScope never changes the words. |
+| **Typed by hand** | InkScope warns about a number in the text that looks like a linked number but is typed by hand. |
+| **Changed by hand** | If someone edited `generated/results.tex`, InkScope shows both lines and writes nothing until the author decides. The edited file is kept as a copy. |
+| **Versions** | Each approval makes a version with all linked numbers and figures. Going back makes a new version. The data and the text stay as they are, so the changes wait for review again. |
+| **Overleaf** | Save the folder `generated` and upload it there. To bring newer text back, open a new ZIP. A folder that Overleaf syncs with Dropbox or Git needs no extra steps. |
+| **Other screens** | "Review changes" stands in the top bar of every tab while something waits. Reports and graphs get "Link to the paper". |
 
 ### Manuscript (Phase 10)
 
