@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { EMPTY_REVIEW, useApp, type PaperView } from '../shared/app.ts'
 import { askApp, type Project } from '../shared/engine.ts'
 import { Icon } from '../shared/Icon.tsx'
-import type { FoundPaper, Paper } from '../shared/manuscript/paperEngine.ts'
+import type { FoundPaper, Paper, PaperLayout } from '../shared/manuscript/paperEngine.ts'
 import { ProjectFrame } from '../shared/project/ProjectFrame.tsx'
 import { ReportOutline } from '../shared/report/ReportOutline.tsx'
 import { ReportWarning } from '../shared/report/ReportWarning.tsx'
@@ -11,6 +11,7 @@ import { useOpenSheet } from '../shared/sheet/useOpenSheet.ts'
 import { day, many } from '../shared/text.ts'
 import { AskDialog } from './AskDialog.tsx'
 import { ChangedFilesDialog } from './ChangedFilesDialog.tsx'
+import { NewPaperDialog } from './editor/NewPaperDialog.tsx'
 import { LinkDialog } from './LinkDialog.tsx'
 import { LinkPaperDialog } from './LinkPaperDialog.tsx'
 import { LinksView } from './LinksView.tsx'
@@ -25,7 +26,7 @@ import { useNewFigures, type NewFigure } from './useNewFigures.ts'
 import { VersionsView } from './VersionsView.tsx'
 
 const VIEWS: readonly (readonly [PaperView, string])[] = [['links', 'Linked numbers'], ['review', 'Review changes'], ['versions', 'Versions']]
-type OpenDialog = 'overleaf' | 'changed' | 'back' | 'unlink' | null
+type OpenDialog = 'new' | 'overleaf' | 'changed' | 'back' | 'unlink' | null
 
 /** The page for the LaTeX paper of the project: linked numbers, what changes in the paper, and its versions */
 export function ManuscriptScreen({ project }: { project: Project }) {
@@ -63,6 +64,10 @@ export function ManuscriptScreen({ project }: { project: Project }) {
     const same = paper?.source === what.source && (what.source === 'copy' || paper.problem) && what.mains.some((item) => item.name === paper.main)
     if (same) await link(what, paper.main)
     else setFound(what)
+  }
+  const startPaper = async (title: string, layout: PaperLayout) => {
+    setDialog(null)
+    if (await changePaper('start_paper', { title, layout })) say('Your paper is ready. InkScope saves it while you write.')
   }
   const saveForOverleaf = async () => {
     const saved = await attempt(() => askApp('savePaperFiles'))
@@ -132,7 +137,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
             <button className="tool" title="Read the paper again" aria-label="Read the paper again" onClick={readPaper}><Icon name="again" /></button>
           </div>
         )}
-        {!project.paper.linked && <StartPaper problem={project.paper.problem} onFolder={() => void choose('choosePaperFolder')} onZip={() => void choose('choosePaperZip')} />}
+        {!project.paper.linked && <StartPaper problem={project.paper.problem} onNew={() => setDialog('new')} onFolder={() => void choose('choosePaperFolder')} onZip={() => void choose('choosePaperZip')} />}
         {project.paper.linked && (
           <div className="report-scroll" tabIndex={0} role="region" aria-label={VIEWS.find(([id]) => id === view)![1]} aria-busy={app.paperBusy}>
             <div className="report">
@@ -169,6 +174,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
         setPickedNumber(id)
         showPaper('links')
       }} />}
+      {dialog === 'new' && <NewPaperDialog title={project.name} onStart={(title, layout) => void startPaper(title, layout)} onClose={() => setDialog(null)} />}
       {dialog === 'overleaf' && review && <OverleafDialog review={review} onSave={() => void saveForOverleaf()} onZip={() => void choose('choosePaperZip')} onClose={() => setDialog(null)} />}
       {dialog === 'changed' && review && <ChangedFilesDialog review={review} onClose={() => setDialog(null)} />}
       {dialog === 'unlink' && (
