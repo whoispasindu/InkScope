@@ -13,6 +13,7 @@ from .figure_records import FigureRecord, FigureSettings, Panel, fits
 from .formulas import with_letters
 from .graph_records import GraphRecord, GraphSettings, read_graph_name
 from .ids import new_id
+from .paper_store import PaperStore
 from .problems import Problem
 from .project import Project
 from .records import ProjectState, SourceRecord
@@ -34,7 +35,7 @@ class _Moment:
 
 class Workspace:
     def __init__(self, project: Project) -> None:
-        self.project = project
+        self.project, self.paper = project, PaperStore(project)
         self._edit_files: WeakKeyDictionary[TableEdits, str] = WeakKeyDictionary()
         self._views: dict[str, View] = {}
         self._undo: list[_Moment] = []
@@ -107,6 +108,7 @@ class Workspace:
 
     def remove_graph(self, graph_id: str) -> None:
         """Its panels on pages become empty in the same step, so undo brings back everything."""
+        self.paper.refuse_if_linked(graph_id, "graph")
         gone = self.graph(graph_id)
         figures = tuple(
             replace(figure, settings=replace(figure.settings, panels=tuple(Panel() if panel.graph == graph_id else panel for panel in figure.settings.panels)))
@@ -145,6 +147,7 @@ class Workspace:
             self._step(replace(self._now, figures=tuple(after if figure is before else figure for figure in self._now.figures)))
 
     def remove_figure(self, figure_id: str) -> None:
+        self.paper.refuse_if_linked(figure_id, "page")
         gone = self.figure(figure_id)
         self._step(replace(self._now, figures=tuple(figure for figure in self._now.figures if figure is not gone)))
 
@@ -172,6 +175,7 @@ class Workspace:
 
     def remove_analysis(self, analysis_id: str) -> None:
         """Its line leaves the graphs in the same step, so undo brings back everything."""
+        self.paper.refuse_if_linked(analysis_id, "report")
         gone = self.analysis(analysis_id)
         graphs = tuple(
             replace(graph, settings=replace(graph.settings, fits=tuple(fit for fit in graph.settings.fits if fit != analysis_id)))
@@ -220,6 +224,7 @@ class Workspace:
             "graphs": [{"id": graph.id, "name": graph.name, **asdict(graph.settings)} for graph in self._now.graphs],
             "figures": [{"id": figure.id, "name": figure.name, **asdict(figure.settings)} for figure in self._now.figures],
             "analyses": [{"id": analysis.id, "name": analysis.name, **asdict(analysis.settings)} for analysis in self._now.analyses],
+            "paper": {"linked": bool(self.paper.paper.source), "numbers": len(self.paper.paper.numbers), "figures": [link.figure for link in self.paper.paper.figures]},
             "can_undo": bool(self._undo), "can_redo": bool(self._redo), "saved": not self.unsaved,
         }
 

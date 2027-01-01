@@ -80,7 +80,7 @@ class Project:
             return project
         except BaseException:
             lock.release()
-            _remove(folder)  # Made a moment ago by this function, so nothing of the user is in it.
+            remove(folder)  # Made a moment ago by this function, so nothing of the user is in it.
             raise
 
     @staticmethod
@@ -185,15 +185,15 @@ class Project:
         old = [version for version in automatic if version.number not in numbers]
         still_used = {table.edits for version in versions if version not in old for table in version.state.tables}
         for version in old:
-            _remove(_version_path(self.folder, version.number))
+            remove(_version_path(self.folder, version.number))
             self._read.pop(version.number, None)
             for edits_id in {table.edits for table in version.state.tables} - still_used - {""}:
-                _remove(self.edits_file(edits_id))
+                remove(self.edits_file(edits_id))
 
     def _remove_leftovers(self) -> None:
         """Removes unfinished imports, and data that no version uses. If a version cannot be read, its data stays."""
         for path in (self.folder / "data" / "incoming").iterdir():
-            _remove(path)
+            remove(path)
         for path in (self.folder / "history").glob("*.json.new"):
             path.unlink(missing_ok=True)
         versions = self.versions()
@@ -203,11 +203,11 @@ class Project:
         for parent in (self.folder / "data" / "tables", self.originals):
             for path in parent.iterdir():
                 if ID.fullmatch(path.name) and path.name not in used:
-                    _remove(path)
+                    remove(path)
         used_edits = {f"{table.edits}.parquet" for version in versions for table in version.state.tables}
         for path in (self.folder / "data" / "edits").iterdir():
             if ID.fullmatch(path.stem) and path.name not in used_edits:
-                _remove(path)
+                remove(path)
 
 
 def stored_table(table: TableRecord) -> StoredTable:
@@ -239,7 +239,7 @@ def _is_link(path: Path) -> bool:
 def _refuse_links(folder: Path) -> None:
     """A folder or file that is a link could make InkScope read or remove something outside the project."""
     places = [folder / part for part in FOLDERS] + [folder / MANIFEST, folder / LOCK]
-    for part in ("data/tables", "data/edits", "data/originals", "history"):
+    for part in ("data/tables", "data/edits", "data/originals", "history", "paper", "paper/figures", "paper/tables"):
         if (folder / part).is_dir() and not _is_link(folder / part) and not _is_link((folder / part).parent):
             for path in (folder / part).iterdir():
                 places.append(path)
@@ -249,7 +249,7 @@ def _refuse_links(folder: Path) -> None:
         raise Problem("This project is not safe to open: a part of it is a link to another place.")
 
 
-def _remove(path: Path) -> None:
+def remove(path: Path) -> None:
     """A file that is still in use can stay. The next start tries again."""
     try:
         if path.is_dir() and not _is_link(path):

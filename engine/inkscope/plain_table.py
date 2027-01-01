@@ -13,12 +13,15 @@ class ResultColumn:
     unit: str = ""
     role: str = "Y"
     kind: str = "number"
+    key: str = ""  # Names the result for the paper, also after the text changed. Empty if it cannot be linked.
 
 
 @dataclass(frozen=True)
 class ResultTable:
     columns: list[ResultColumn]
     rows: list[list[str]]  # Numbers with all digits. Empty where there is no result.
+    kind: str = ""
+    keys: tuple[str, ...] = ()  # One for each row, which stays the same when the numbers change
 
     def text(self, separator: str) -> str:
         out = io.StringIO()
