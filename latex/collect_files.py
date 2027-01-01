@@ -8,6 +8,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import old_fonts
 from tectonic import compile_paper, write_paper
 
 CLASSES = """article report book letter amsart amsbook elsarticle IEEEtran revtex4-2 revtex4-1 acmart llncs svjour3 scrartcl scrreprt scrbook memoir beamer standalone extarticle
@@ -58,7 +59,7 @@ def papers():
     for first in ([], ["fontenc[T1]"]):
         for font in ["", *FONTS]:
             jobs[f"fonts {font or 'of LaTeX'} {'T1' if first else ''}".strip()] = paper(packages=[*first, *([font] if font else []), "amsmath", "amssymb", "bm"], body=all_fonts())
-    return jobs
+    return jobs | {"fonts with old names": old_fonts.sample()}
 
 
 def main(program, files, work):

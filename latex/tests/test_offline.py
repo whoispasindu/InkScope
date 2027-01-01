@@ -1,8 +1,11 @@
 """The finished program works without the internet, and it leaves its own files alone."""
+import re
 import socket
+import zlib
 
 import pytest
 
+from old_fonts import FONTS
 from tectonic import DIST, FILES, compile_paper, write_paper
 
 BODY = r"""\title{Strength of two batches}\author{A. Author}
@@ -46,6 +49,33 @@ def test_a_paper_compiles_and_the_latex_files_stay_as_they_are(tmp_path, name):
     assert pdf.read_bytes().startswith(b"%PDF")
     assert "undefined" not in words.lower()
     assert files_now() == before
+
+
+def fonts_in(pdf):
+    """The names of the fonts in a PDF"""
+    data, names = pdf.read_bytes(), set()
+    for stream in re.finditer(rb"stream\r?\n", data):
+        try:
+            names.update(re.findall(rb"/FontName\s*/[A-Z]{6}\+([\w-]+)", zlib.decompressobj().decompress(data[stream.end() :])))
+        except zlib.error:
+            continue  # Not a compressed part
+    return {name.decode().lower() for name in names}
+
+
+@pytest.mark.parametrize("document", ["[5p,times]{elsarticle}", "[journal]{IEEEtran}", "{article}\\usepackage{times}", "{article}\\usepackage{mathptmx}"])
+def test_times_has_bold_and_italic_letters(tmp_path, document):
+    text = f"\\documentclass{document}\\begin{{document}}a \\textbf{{b}} \\textit{{c \\textbf{{d}}}} \\textsc{{Caps}}\\end{{document}}"
+    pdf, words = compile_paper(write_paper(tmp_path / "paper", text), "--only-cached")
+    assert pdf and "font shapes were not available" not in words.lower(), words
+    assert {font.lower() for font in FONTS["ptm"]} <= fonts_in(pdf)
+
+
+def test_every_old_font_name_works(tmp_path):
+    shapes = "a \\textbf{b} \\textit{c \\textbf{d}} \\textsl{e} \\textsc{Caps}"
+    text = "\\documentclass{article}\\usepackage[scaled=.9]{helvet}\\begin{document}" + "".join(f"{{\\fontfamily{{{name}}}\\selectfont {shapes}}}\n\n" for name in FONTS) + "\\end{document}"
+    pdf, words = compile_paper(write_paper(tmp_path / "paper", text), "--only-cached")
+    assert pdf and "font shape" not in words.lower(), words
+    assert {font.lower() for files in FONTS.values() for font in files} <= fonts_in(pdf)
 
 
 def test_it_never_asks_the_internet(tmp_path):

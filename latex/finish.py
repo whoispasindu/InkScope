@@ -7,13 +7,14 @@ import shutil
 import sys
 from pathlib import Path
 
+import old_fonts
 from tectonic import BUNDLE, DIST, FILES, PROGRAM
 
 NOTE = """The LaTeX files in this app
 
 They come from TeX Live 2022, in the set that the Tectonic project gives out: https://github.com/tectonic-typesetting/tectonic-texlive-bundles
-InkScope did not change them. They are free software. Most of them use the LaTeX Project Public License: https://www.latex-project.org/lppl/
-Others use the GNU General Public License, the SIL Open Font License, the MIT License, or are in the public domain.
+InkScope did not change them. It added small files that give old font names the TeX Gyre fonts, such as tuptm.fd for Times. They are free software. Most of them use the LaTeX Project Public License: https://www.latex-project.org/lppl/
+Others use the GNU General Public License, the SIL Open Font License, the GUST Font License, the MIT License, or are in the public domain.
 The licence of a file is written at its top, and in the page of its package at https://ctan.org
 """
 
@@ -21,6 +22,7 @@ The licence of a file is written at its top, and in the page of its package at h
 def main(program, files, licences):
     shutil.rmtree(DIST, ignore_errors=True)
     shutil.copytree(files, FILES, ignore=shutil.ignore_patterns("*.prefetch", "*-tmp-pid*"))
+    old_fonts.add_to(FILES)
     shutil.copy2(program, PROGRAM)
     shutil.copytree(licences, DIST / "licences")
     (DIST / "bundle.txt").write_text(BUNDLE + "\n", encoding="utf-8")

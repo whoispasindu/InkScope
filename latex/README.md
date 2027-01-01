@@ -8,6 +8,7 @@ InkScope compiles papers with its own build of [Tectonic](https://tectonic-types
 | `bundle.txt` | The address of the set of LaTeX files. The app uses it too, when the user allows the download of a missing package. |
 | `build.sh` | Builds the changed program |
 | `collect_files.py` | Collects the LaTeX files that come with the app, and whole font families |
+| `old_fonts.py` | Gives Times, Helvetica, Courier and other old fonts their bold and italic letters |
 | `finish.py` | Puts everything into `latex/dist/` and makes the first compile fast |
 | `tests/` | Tests the finished folder, also with papers that try to reach other files |
 
