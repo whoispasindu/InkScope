@@ -9,7 +9,7 @@ from .sheet_requests import Request
 from .source_rows import Cancelled
 
 if TYPE_CHECKING:
-    from .result_table import ResultTable
+    from .plain_table import ResultTable
     from .workspace import Workspace
 
 
@@ -85,26 +85,29 @@ class AnalysisRequests:
         ]
         return {"graphs": graphs, "new": asdict(graph_of_fit(sheet, fit, self._cancelled))}
 
-    def _results(self, analysis: str) -> "ResultTable":
-        from .result_table import result_table
+    def _results(self, analysis: str) -> list["ResultTable"]:
+        from .result_table import result_tables
         settings = self._opened().analysis(analysis).settings
-        return result_table(self._opened().sheet(settings.table), settings, self._cancelled)
+        return result_tables(self._opened().sheet(settings.table), settings, self._cancelled)
 
     def _copy_results(self, request: Request) -> dict[str, Any]:
-        table = self._results(request["analysis"])
-        return {"text": table.text("\t"), "rows": len(table.rows) + 1, "columns": len(table.columns)}
+        from .plain_table import text_of
+        text = text_of(self._results(request["analysis"]), "\t")
+        return {"text": text, "rows": text.count("\r\n"), "columns": max(line.count("\t") for line in text.split("\r\n")) + 1}
 
     def _save_results(self, request: Request) -> dict[str, Any]:
         from .csv_files import save_table
-        return {"rows": save_table(Path(request["path"]), self._results(request["analysis"]).write)}
+        from .plain_table import write_tables
+        tables = self._results(request["analysis"])
+        return {"rows": save_table(Path(request["path"]), lambda path: write_tables(path, tables))}
 
     def _sheet_from_results(self, request: Request) -> dict[str, Any]:
         """The numbers as they are now. The CSV file with them becomes the original file of the new sheet."""
         from .result_table import import_results
         workspace = self._opened()
-        table = self._results(request["analysis"])
+        tables = self._results(request["analysis"])
         if workspace.unsaved:
             workspace.save()
-        added = import_results(workspace.project, table, workspace.analysis(request["analysis"]).name, self._cancelled)
+        added = import_results(workspace.project, tables, workspace.analysis(request["analysis"]).name, self._cancelled)
         workspace.take_from_project()
         return {"table": added, "project": workspace.describe()}

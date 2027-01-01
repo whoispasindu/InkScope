@@ -1,11 +1,10 @@
 """The results of an analysis as one table: to copy, to save as CSV, or as a new sheet.
 
-It has a row for each dataset. Peaks have a row for each peak, and a smooth curve has one for each point.
+It has a row for each dataset. Peaks have a row for each peak, and a smooth curve has one for each point. Only a
+comparison of groups has several tables.
 """
-import csv
-import io
 import shutil
-from dataclasses import dataclass
+from dataclasses import replace
 from itertools import zip_longest
 from pathlib import Path
 from typing import Any
@@ -13,39 +12,16 @@ from typing import Any
 from .analysis_data import check, datasets
 from .analysis_records import AnalysisSettings
 from .analysis_run import run_analysis
-from .csv_files import BOM, cell_text, date_text, heading
+from .compare_tables import compare_tables
+from .csv_files import cell_text, date_text
 from .importing import import_files
+from .plain_table import ResultColumn, ResultTable, write_tables
 from .problems import Problem
 from .project import Project
 from .records import safe_name
 from .signal_report import signal_of
 from .source_rows import Cancelled
 from .worksheet import Worksheet
-
-
-@dataclass(frozen=True)
-class ResultColumn:
-    name: str
-    unit: str = ""
-    role: str = "Y"
-    kind: str = "number"
-
-
-@dataclass(frozen=True)
-class ResultTable:
-    columns: list[ResultColumn]
-    rows: list[list[str]]  # Numbers with all digits. Empty where there is no result.
-
-    def text(self, separator: str) -> str:
-        out = io.StringIO()
-        writer = csv.writer(out, delimiter=separator, lineterminator="\r\n")
-        writer.writerow([heading(column.name, column.unit) for column in self.columns])
-        writer.writerows(self.rows)
-        return out.getvalue()
-
-    def write(self, path: Path, separator: str = ",") -> int:
-        path.write_bytes((BOM + self.text(separator)).encode())
-        return len(self.rows)
 
 
 ERRORS = ("SD", "SE", "95 % ±")
@@ -65,15 +41,19 @@ NUMBERS = {
 }
 
 
-def result_table(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled) -> ResultTable:
+def result_tables(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled) -> list[ResultTable]:
+    """All tables of a report. The last one but one, or the only one, is the best for a new sheet."""
     if settings.kind == "smooth":
-        return _new_curves(sheet, settings, cancelled)
-    found = run_analysis(sheet, settings, cancelled)["datasets"]
+        return [_new_curves(sheet, settings, cancelled)]
+    result = run_analysis(sheet, settings, cancelled)
+    found = result["datasets"]
     if not any(dataset["numbers"] for dataset in found):
         raise Problem("This report has no results yet. The message in the report says why.")
     column = sheet.columns.get(settings.group)
     first = ResultColumn(column.name, column.unit, "X" if column.kind == "number" else "Label", column.kind) if column else ResultColumn("Dataset", role="Label", kind="text")
-    return {"curve": _parameters, "peaks": _peaks}.get(settings.kind, _numbers)(settings.kind, first, found)
+    if settings.kind == "compare":
+        return [*compare_tables(sheet, settings, result), _numbers("statistics", replace(first, name="Group", role="Label", kind="text"), found)]
+    return [{"curve": _parameters, "peaks": _peaks}.get(settings.kind, _numbers)(settings.kind, first, found)]
 
 
 def _numbers(kind: str, first: ResultColumn, datasets: list[dict[str, Any]]) -> ResultTable:
@@ -140,12 +120,12 @@ def _new_curves(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancell
     return ResultTable(columns, [list(row) for row in zip_longest(*values, fillvalue="")])
 
 
-def import_results(project: Project, table: ResultTable, name: str, cancelled: Cancelled) -> str:
+def import_results(project: Project, tables: list[ResultTable], name: str, cancelled: Cancelled) -> str:
     """Returns the ID of the new sheet."""
-    folder = project.new_staging()
+    table, folder = tables[-2] if len(tables) > 1 else tables[0], project.new_staging()
     try:
         path = folder / safe_name(f"{name} results.csv")
-        table.write(path)
+        write_tables(path, [table])
         plans = {str(place): {"name": column.name, "unit": column.unit, "role": column.role, "kind": column.kind, "use": True} for place, column in enumerate(table.columns)}
         choices = {"encoding": "UTF-8", "separator": "comma", "decimal": "point", "names_row": 1, "units": "brackets", "first_row": 2, "missing": [], "columns": plans, "table_name": f"{name} results"}
         return import_files(project, [{"path": str(path), "tables": [choices]}], lambda _: None, cancelled)[0]

@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import polars as pl
 
-from .analysis_records import AnalysisSettings
+from .analysis_records import WITHOUT_X, AnalysisSettings
 from .columns import column_letter
 from .exclusions import read_excluded
 from .graph_groups import group_keys, group_values
@@ -16,6 +16,7 @@ from .problems import Problem
 from .quick_look import x_of as nearest_x
 from .records import MOST_EXCLUDED
 from .source_rows import Cancelled
+from .statistics import is_there
 from .table_store import ROW_ID
 from .thinning import LONG_LINE, STRETCHES, Points, join, keep_peaks
 from .wording import many
@@ -39,15 +40,20 @@ class Dataset:
     sheet: Worksheet  # With all values, also the excluded ones
     settings: AnalysisSettings
     cancelled: Cancelled
+    second: Any = None  # The value of the second factor, if there is one
 
     @property
     def needs_x(self) -> bool:
-        """Statistics use X only to choose the range."""
-        return self.settings.kind != "statistics" or self.settings.range == "x"
+        return self.settings.kind not in WITHOUT_X or self.settings.range == "x"
 
     @property
     def columns(self) -> list[str]:
-        return list(dict.fromkeys(name for name in (self.y, self.x if self.needs_x else "", self.settings.group) if name))
+        return list(dict.fromkeys(name for name in (self.y, self.x if self.needs_x else "", self.settings.group, self.settings.second, *self._same_rows) if name))
+
+    @property
+    def _same_rows(self) -> tuple[str, ...]:
+        """The columns that all need a value in a row"""
+        return self.settings.ys if self.settings.same_rows else ()
 
     @property
     def rows(self) -> Rows | None:
@@ -65,7 +71,8 @@ class Dataset:
         return part
 
     def _group(self, part: pl.LazyFrame) -> pl.LazyFrame:
-        return part.filter(pl.col(self.settings.group) == self.value) if self.settings.group else part
+        factors = ((self.settings.group, self.value), (self.settings.second, self.second))
+        return part.filter(pl.lit(True), *(pl.col(name) == value for name, value in factors if name), *(is_there(self.sheet, name) for name in self._same_rows))
 
     def points(self) -> Iterator[Points]:
         """All rows of the range in the order of the table, part by part"""
@@ -107,8 +114,8 @@ class Dataset:
                 yield Points(*(frame[name].fill_null(float("nan")).to_numpy() for name in ("x", "y")), frame[ROW_ID].to_numpy())
 
     def _points(self, only: Build) -> Build:
-        """For statistics, the number of the row takes the place of X."""
-        x = pl.col(ROW_ID).cast(pl.Float64) if self.settings.kind == "statistics" else _number(self.x)
+        """Without X, the number of the row takes its place."""
+        x = pl.col(ROW_ID).cast(pl.Float64) if self.settings.kind in WITHOUT_X else _number(self.x)
         return lambda part: only(part).select(ROW_ID, x.alias("x"), _number(self.y).alias("y"))
 
 
@@ -119,7 +126,7 @@ def all_points(dataset: Dataset, least: int) -> Points:
         kept.append(part)
         count += len(part)
         if count > MOST_IN_MEMORY:
-            raise Problem(f"This range has more than {MOST_IN_MEMORY:,} points. Choose a smaller part of X.")
+            raise Problem(f"This range has more than {MOST_IN_MEMORY:,} points. Choose a smaller part{'' if dataset.settings.kind in WITHOUT_X else ' of X'}.")
     if count < least:
         raise Problem(f"Only {many(count, 'point')} in this range. This report needs at least {least}.")
     return join(kept)
@@ -130,15 +137,24 @@ def datasets(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled)
         raise Problem("This analysis uses a column that is not in the table any more.")
     places = list(sheet.columns)
 
-    def one(key: str, name: str, y: str, value: Any = None) -> Dataset:
-        return Dataset(key, name, column_letter(places.index(y)), y, settings.x or nearest_x(sheet, y) or "", value, sheet, settings, cancelled)
+    def one(key: str, name: str, y: str, value: Any = None, second: Any = None) -> Dataset:
+        return Dataset(key, name, column_letter(places.index(y)), y, settings.x or nearest_x(sheet, y) or "", value, sheet, settings, cancelled, second)
 
     if settings.group:
-        groups = group_values(sheet, settings.group, cancelled)
-        if not groups:
-            raise Problem(f"“{sheet.columns[settings.group].name}” has no values to use as groups.")
+        groups = groups_of(sheet, settings.group, cancelled)
+        if settings.second:
+            cells = [(f"{a}, {b}", value, second) for value, a in groups for second, b in groups_of(sheet, settings.second, cancelled)]
+            return [one(key, name, settings.ys[0], value, second) for key, (name, value, second) in zip(group_keys([(None, cell[0]) for cell in cells]), cells, strict=True)]
         return [one(key, name, settings.ys[0], value) for key, (value, name) in zip(group_keys(groups), groups, strict=True)]
     return [one(y, sheet.columns[y].name, y) for y in settings.ys]
+
+
+def groups_of(sheet: Worksheet, column: str, cancelled: Cancelled) -> list[tuple[Any, str]]:
+    """The values of a group column, with their names"""
+    groups = group_values(sheet, column, cancelled)
+    if not groups:
+        raise Problem(f"“{sheet.columns[column].name}” has no values to use as groups.")
+    return groups
 
 
 def rows_of(sheet: Worksheet, settings: AnalysisSettings, key: str, cancelled: Cancelled) -> tuple[str, list[int]]:
@@ -168,7 +184,7 @@ def check(dataset: Dataset) -> None:
     x = sheet.columns[dataset.x]
     if x.kind == "text":
         raise Problem(f"“{x.name}” holds text. X must be numbers.")
-    if x.kind == "date" and settings.kind not in ("statistics", "highest"):
+    if x.kind == "date" and settings.kind not in (*WITHOUT_X, "highest"):
         raise Problem(f"“{x.name}” holds dates. This report needs numbers for X.")
     if settings.kind == "area" and settings.percent and x.unit != "%":
         raise Problem(f"X is in {x.unit or 'no unit'}, not in %. Switch off “Count 100 % as 1”.")

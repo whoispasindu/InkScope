@@ -68,11 +68,10 @@ def group_keys(groups: list[tuple[Any, str]]) -> list[str]:
     keys: list[str] = []
     used: set[str] = set()
     for _, name in groups:
-        if len(name) <= 300 and ("=" + name) not in used:
-            key = "=" + name
-        else:
-            digest = hashlib.sha256(name.encode("utf-8")).hexdigest()[:8]
-            key = "=" + name[:291] + "_" + digest
+        key, turn = "=" + name, 0
+        while len(key) > 301 or key in used:
+            digest = hashlib.sha256((name + str(turn or "")).encode("utf-8")).hexdigest()[:8]
+            key, turn = f"={name[:291]}_{digest}", turn + 1
         used.add(key)
         keys.append(key)
     return keys
