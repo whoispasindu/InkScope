@@ -140,15 +140,16 @@ class Project:
         staging.mkdir()
         return staging
 
+    @property
+    def version(self) -> Version:
+        return self._version
+
     def save(self, state: ProjectState, name: str = "") -> int:
         """Saves a new version and returns its number. Older versions stay as they are."""
         number = max(_numbers(self.folder), default=0) + 1
         saved = _now()
         version = Version(number, saved, name.strip(), self.id, self.name, state)
-        write_json(_version_path(self.folder, number), {
-            "format": FORMAT, "number": number, "saved": saved, "name": version.name,
-            "project_id": self.id, "project_name": self.name, "state": state.to_json(),
-        })
+        write_json(_version_path(self.folder, number), version_to_json(version))
         self._read[number] = version
         before, self._version = self._version, version
         try:
@@ -178,7 +179,7 @@ class Project:
         return self.save(version.state)
 
     def _write_manifest(self) -> None:
-        write_json(self.folder / MANIFEST, {"app": "InkScope", "format": FORMAT, "id": self.id, "name": self.name, "current": self.number})
+        write_json(self.folder / MANIFEST, manifest_to_json(self._version))
 
     def _forget_old_versions(self) -> None:
         versions = self.versions()
@@ -220,6 +221,17 @@ class Project:
             for path in (self.folder / "data" / part).iterdir():
                 if ID.fullmatch(path.name.partition(".")[0]) and path.name not in used_files:
                     remove(path)
+
+
+def version_to_json(version: Version) -> dict[str, Any]:
+    return {
+        "format": FORMAT, "number": version.number, "saved": version.saved, "name": version.name,
+        "project_id": version.project_id, "project_name": version.project_name, "state": version.state.to_json(),
+    }
+
+
+def manifest_to_json(current: Version) -> dict[str, Any]:
+    return {"app": "InkScope", "format": FORMAT, "id": current.project_id, "name": current.project_name, "current": current.number}
 
 
 def stored_table(table: TableRecord) -> StoredTable:
@@ -272,8 +284,12 @@ def remove(path: Path) -> None:
         pass
 
 
+def version_name(number: int) -> str:
+    return f"{number:06}.json"
+
+
 def _version_path(folder: Path, number: int) -> Path:
-    return folder / "history" / f"{number:06}.json"
+    return folder / "history" / version_name(number)
 
 
 def _numbers(folder: Path) -> list[int]:

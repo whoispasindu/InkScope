@@ -141,7 +141,7 @@ class PaperRequests:
     def _open_paper_zip(self, request: Request) -> dict[str, Any]:
         """Unpacks the file beside the paper of the project. Nothing is used before `link_paper`."""
         from .paper_text import PaperReader, describe_folder
-        from .paper_zip import unpack
+        from .zip_files import unpack
         store = self._opened().paper
         unpack(Path(request["path"]), store.new_copy(), self._cancelled)
         return describe_folder(store.waiting_copy, PaperReader())

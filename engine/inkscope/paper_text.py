@@ -1,5 +1,4 @@
 """Reads the text files of a paper and finds every place that uses a linked number or graph. It never changes them."""
-import os
 import posixpath
 import re
 from collections.abc import Collection, Iterator
@@ -7,12 +6,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .folder_files import files_below
 from .latex_text import LatexText, Passage
 from .problems import Problem
 
 GENERATED = "generated"
 MOST_FILES = 500
-MOST_ENTRIES = 20_000  # Of a folder. More means that it is not the folder of a paper.
 DEEPEST = 8
 MOST_FILE_BYTES = 2 * 1024 * 1024
 MOST_BYTES = 30 * 1024 * 1024
@@ -40,27 +39,7 @@ def picture_folders(text: str) -> list[str]:
 
 def text_files(folder: Path, ends: tuple[str, ...] = (".tex",)) -> list[str]:
     """All text files of a folder, without hidden folders and the one that InkScope writes. Links are not followed."""
-    found, seen, waiting = [], 0, [("", 0)]
-    while waiting:
-        inside, depth = waiting.pop()
-        try:
-            entries = sorted(os.scandir(folder / inside), key=lambda entry: entry.name)
-        except OSError:
-            if not inside:
-                raise
-            continue
-        for entry in entries:
-            seen += 1
-            if seen > MOST_ENTRIES:
-                raise Problem("This folder has too many files. Choose the folder that holds only your paper.")
-            if entry.name.startswith(".") or entry.is_symlink() or entry.is_junction():
-                continue
-            name = f"{inside}{entry.name}"
-            if entry.is_dir(follow_symlinks=False):
-                if entry.name != GENERATED and depth < DEEPEST:
-                    waiting.append((f"{name}/", depth + 1))
-            elif entry.name.lower().endswith(ends):
-                found.append(name)
+    found = [name for name in files_below(folder, DEEPEST, {GENERATED}) if name.lower().endswith(ends)]
     if len(found) > MOST_FILES:
         raise Problem(f"This folder has more than {MOST_FILES} text files. Choose the folder that holds only your paper.")
     return sorted(found, key=lambda name: (name.count("/"), name.lower()))

@@ -8,10 +8,9 @@ import zipfile
 import pytest
 
 from conftest import go_on
-from inkscope import paper_zip
 from inkscope.paper_records import Paper, paper_to_json, read_paper
-from inkscope.paper_zip import unpack
 from inkscope.problems import Problem
+from inkscope.zip_files import Limits, pack, unpack
 from paper_help import DATA, MAIN, RESULTS, Author
 
 
@@ -41,7 +40,7 @@ def test_a_file_cannot_leave_the_folder(tmp_path, name):
     assert sorted(file.name for file in tmp_path.iterdir()) == ["bad.zip", "in"] and list((tmp_path / "in").iterdir()) == [target] and not list(target.iterdir())
 
 
-def test_links_bombs_and_equal_names_are_refused(tmp_path, monkeypatch):
+def test_links_bombs_and_equal_names_are_refused(tmp_path):
     (tmp_path / "a").mkdir()
     path = tmp_path / "bad.zip"
     with zipfile.ZipFile(path, "w") as book:
@@ -52,12 +51,20 @@ def test_links_bombs_and_equal_names_are_refused(tmp_path, monkeypatch):
         unpack(path, tmp_path / "a", go_on)
     with pytest.raises(Problem, match="same name"):
         unpack(zip_of(path, {"Main.tex": "", "main.tex": ""}), tmp_path / "a", go_on)
-    monkeypatch.setattr(paper_zip, "MOST_BYTES", 1000)
     with pytest.raises(Problem, match="far too large"):
-        unpack(zip_of(path, {"main.tex": "x" * 2000}), tmp_path / "a", go_on)
-    monkeypatch.setattr(paper_zip, "MOST_FILES", 2)
+        unpack(zip_of(path, {"main.tex": "x" * 2000}), tmp_path / "a", go_on, Limits(2, 1000, 12))
     with pytest.raises(Problem, match="more than 2 files"):
-        unpack(zip_of(path, {"a": "", "b": "", "c": ""}), tmp_path / "a", go_on)
+        unpack(zip_of(path, {"a": "", "b": "", "c": ""}), tmp_path / "a", go_on, Limits(2, 1000, 12))
+
+
+def test_a_zip_of_the_same_files_is_always_the_same_file(tmp_path):
+    (tmp_path / "picture.png").write_bytes(b"\x89PNG" * 1000)
+    for name in ("one.zip", "two.zip"):
+        pack(tmp_path / name, [("main.tex", MAIN.encode()), ("figures/picture.png", tmp_path / "picture.png")], go_on)
+        os.utime(tmp_path / "picture.png", (1, 1))
+    assert (tmp_path / "one.zip").read_bytes() == (tmp_path / "two.zip").read_bytes()
+    unpack(tmp_path / "one.zip", tmp_path / "out", go_on)
+    assert (tmp_path / "out/main.tex").read_text("utf-8") == MAIN and (tmp_path / "out/figures/picture.png").read_bytes() == b"\x89PNG" * 1000
 
 
 @pytest.mark.parametrize("data", [b"", b"PK\x03\x04 no zip", b"hello" * 100])

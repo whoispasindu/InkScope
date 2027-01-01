@@ -63,6 +63,9 @@ class Worker:
             "save_version": self._save_version,
             "list_versions": self._list_versions,
             "restore_version": self._restore_version,
+            "size_of_copy": self._size_of_copy,
+            "pack_project": self._pack_project,
+            "unpack_project": self._unpack_project,
         }
         self._operations |= SheetRequests(self._opened, self._cancelled).operations
         self._operations |= GraphRequests(self._opened, self._cancelled).operations
@@ -221,6 +224,19 @@ class Worker:
         workspace.project.restore(request["number"])
         workspace.take_from_project()
         return workspace.describe()
+
+    def _size_of_copy(self, request: dict[str, Any]) -> dict[str, int]:
+        """How large a locked copy can become, before the files are made smaller"""
+        from .locked_copy import files_of, size_of
+        return {way: size_of(files_of(self._opened(), way == "share", request["folder"])) for way in ("all", "share")}
+
+    def _pack_project(self, request: dict[str, Any]) -> dict[str, str]:
+        from .locked_copy import pack_project
+        return {"path": str(pack_project(self._opened(), request["share"], request["folder"], lambda done: self._tell(request, {"step": "pack", "done": done}), self._cancelled))}
+
+    def _unpack_project(self, request: dict[str, Any]) -> dict[str, str]:
+        from .locked_copy import unpack_project
+        return {"folder": str(unpack_project(Path(request["path"]), Path(request["parent"]), request["name"], self._cancelled))}
 
 
 def _system_message(error: OSError) -> str:
