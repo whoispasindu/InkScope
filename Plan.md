@@ -44,7 +44,7 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Done |
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Built. A statistics review is still needed. |
 | **Release 0.2** | **Analysis** | | Published, 1 January 2027 |
-| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Screens drawn, waiting for approval |
+| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | In progress |
 | 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Not started |
 | **Release 0.3** | **Paper** | | |
 | 11. References | Import a library and cite from the app | M | Not started |
@@ -366,7 +366,7 @@ Repeat the release checks, with testers from all four fields.
 
 ### Phase 9. Linked numbers
 
-- [ ] Design and approve the screens for this phase.
+- [x] Design and approve the screens for this phase.
 - [ ] Write `generated/results.tex` and figures for a LaTeX paper.
 - [ ] List every place a number or figure is used, across all `.tex` files.
 - [ ] Review before and after values, then approve or reject.

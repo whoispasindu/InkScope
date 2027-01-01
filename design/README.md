@@ -15,7 +15,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Fitting and peaks | Same artifact, the frame called Fitting and peaks. The Graph frame has two more choices for a part of a curve: Curve fit and Peaks. | Approved, 1 January 2027 |
 | Tests | Same artifact, the frame called Tests | Approved, 1 January 2027 |
 | Box and violin plots | Same artifact, the frame called Box and violin | Approved, 1 January 2027 |
-| Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Waiting for approval |
+| Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Approved, 1 January 2027 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -254,7 +254,7 @@ These screens are designed at the start of their own phase. This list is the sta
 | **Change** | The "Review changes" button appears only when a paper is linked |
 | **Change** | "Measurement history" becomes "Versions", with date, time and what changed |
 
-How the new screens work. These points wait for the owner's approval together with the screens:
+How the new screens work. The owner approved these points together with the screens:
 
 | Part | What |
 | --- | --- |
