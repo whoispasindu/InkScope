@@ -419,9 +419,9 @@ Repeat the release checks. Ask testers to correct a real paper. If they do not f
 ### Phase 12. Version 1.0
 
 - [x] Design and approve the screens for this phase.
-- [ ] Locked copy: create and open one encrypted project file. Test a wrong password and a damaged file.
-- [ ] Export a paper ZIP, and check it for missing files, old numbers, broken citations and private notes.
-- [ ] Compile that exact ZIP in an empty folder, offline.
+- [x] Locked copy: create and open one encrypted project file. Test a wrong password and a damaged file.
+- [x] Export a paper ZIP, and check it for missing files, old numbers, broken citations and private notes.
+- [x] Compile that exact ZIP in an empty folder, offline.
 - [ ] Polish Mac and Linux to the same level as Windows.
 - [ ] Test 100 interrupted saves, a full disk, non-English paths, upgrades and removal.
 - [ ] Test keyboard use, screen readers and high contrast.

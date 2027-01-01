@@ -366,6 +366,7 @@ The original app has no screen for this. The PRD describes what it must do (G5, 
 | **Ready** | Shows the name, size, LaTeX program, paper version and fingerprint (SHA-256) of the ZIP. These facts stay in the project and are not put in the ZIP. It also says that this is one check on one computer. |
 | **Changed later** | If the paper or a linked number changes after the check, the page says so. The old ZIP can still be saved, under its old time. A new ZIP needs a new check. |
 | **Not compiled** | If a LaTeX package is missing on this computer, the result is "Not compiled yet", never "Ready". The ZIP can be saved, and its name says "not compiled". If LaTeX stops with a mistake, that is a problem to repair. |
+| **Added while building** | The list gets shorter by itself after each repair, but only "Check again" compiles. An answer such as "Leave them out" has "Change this" beside it, to take it back. Question marks in the PDF for an unknown label or citation are a question, not a problem. If the paper uses BibTeX or biblatex, the finished reference list (`main.bbl`) goes into the ZIP, and then this new ZIP is compiled again. |
 | **Not in version 1.0** | A PDF that marks the changes between two versions, and a large archive with the raw data for other researchers |
 
 ### Locked copy (Phase 12)
