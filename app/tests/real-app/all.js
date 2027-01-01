@@ -19,7 +19,7 @@ const run = (part) =>
   })
 
 // The slowest parts first, so that none of them runs alone at the end
-const waiting = ['write', 'paper', 'paperFiles', 'boxes', 'pages', 'graphs', 'comparing', 'worksheet', 'analysis', 'fitting']
+const waiting = ['write', 'library', 'paper', 'paperFiles', 'boxes', 'pages', 'graphs', 'comparing', 'worksheet', 'analysis', 'fitting']
 const codes = []
 const runWaiting = async () => {
   while (waiting.length) codes.push(await run(waiting.shift()))

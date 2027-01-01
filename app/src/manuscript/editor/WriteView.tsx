@@ -84,10 +84,7 @@ export function WriteView({ project, paper, write, onLink, onLinkedNumbers }: Wr
     editor.openFind(`\\${now.number}`)
     setSearches((before) => before + 1)
   }
-  const goToCitation = ({ file: next, from }: CitedKey) => {
-    openPaperFile(next)
-    editor.select(from)
-  }
+  const goToCitation = ({ file: next, line, from }: CitedKey) => (next === name ? editor.select(from) : openPaperFile(next, line))
   return (
     <div className="write" ref={box}>
       {isTextShown && (
