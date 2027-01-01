@@ -82,6 +82,9 @@ const PATHS = {
   collapse: 'M7 11l5-5 5 5M7 18l5-5 5 5',
   save: 'M12 4v11M8 11l4 4 4-4M4 16v4h16v-4',
   manuscript: 'M5 3h10l4 4v14H5zM14 3v6h5M9 12h6M9 16h6',
+  zip: 'M5 3h10l4 4v14H5zM10 3v2m0 2v2m0 2v2M8.5 15h3v3h-3z',
+  clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 2',
+  circle: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18',
   library: 'M4 4v16M8 4v16M12 6v14M16 4l4 16',
 } as const
 

@@ -25,8 +25,10 @@ export const chooseMenu = async (page, menu, item) => {
   await page.click('[role=menuitem]', item)
 }
 
-/** Waits for the final figure on the Export screen. The first one on a new computer needs the list of its fonts, which takes long on a Mac. */
-export const finalFigure = (page) => page.untilWithin(60, 'the final figure', () => Boolean(document.querySelector('.export-picture')?.naturalWidth && !document.querySelector('.export-busy')))
+/** Seconds for a final figure. The first one on a new computer needs the list of its fonts, which takes long on a Mac. */
+export const FIGURE_PATIENCE = 60
+/** Waits for the final figure on the Export screen. */
+export const finalFigure = (page) => page.untilWithin(FIGURE_PATIENCE, 'the final figure', () => Boolean(document.querySelector('.export-picture')?.naturalWidth && !document.querySelector('.export-busy')))
 
 /** Chooses in a field of the settings on the right, by the label of the field */
 export const choose = async (page, label, value) => {
@@ -39,7 +41,7 @@ export const choose = async (page, label, value) => {
 }
 
 /** Waits until a section of the report has these words. */
-export const seeIn = (page, name, text) => page.until(`“${text}” in ${name}`, (wanted, words) => document.querySelector(`.report-section[aria-label="${wanted}"]`)?.innerText.replaceAll(/\s+/g, ' ').includes(words), name, text)
+export const seeIn = (page, name, text) => page.until(`“${text}” in ${name}`, (wanted, words) => document.querySelector(`.report-section[aria-label="${CSS.escape(wanted)}"]`)?.innerText.replaceAll(/\s+/g, ' ').includes(words), name, text)
 export const newReport = async (page, kind) => {
   await page.click('.report-toolbar button', 'New analysis')
   await page.click('[role=menuitem]', kind)

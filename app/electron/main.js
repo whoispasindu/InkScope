@@ -4,6 +4,7 @@ import { AppSettings } from './appSettings.js'
 import { ChosenFiles } from './chosenFiles.js'
 import { startEngine } from './engine.js'
 import { Exports } from './exports.js'
+import { Papers } from './papers.js'
 import { Projects } from './projects.js'
 import { openScreenChannels } from './screenChannels.js'
 
@@ -101,6 +102,7 @@ function start() {
     files: new ChosenFiles(),
     projects,
     exports: new Exports({ ask, projects }),
+    papers: new Papers({ ask, projects, settings }),
   })
 
   const window = createWindow()

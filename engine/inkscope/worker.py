@@ -18,6 +18,7 @@ from typing import Any, BinaryIO
 from .analysis_requests import AnalysisRequests
 from .figure_requests import FigureRequests
 from .graph_requests import GraphRequests
+from .paper_requests import PaperRequests
 from .problems import Cancelled, Problem
 from .sheet_requests import SheetRequests
 
@@ -32,7 +33,7 @@ OWN_MISTAKE = "Something went wrong in InkScope. Your data is safe. Please try a
 # table still scrolls while a long column is measured.
 BESIDE = {
     "statistics", "column_statistics", "quick_look", "draw_graph", "suggest_graph", "graph_kinds", "color_curves", "run_analysis", "graphs_for_line", "copy_results", "save_results",
-    "draw_figure", "final_figure", "look_for_files", "save_figures", "save_sheet",  # Matplotlib only works in one thread.
+    "draw_figure", "final_figure", "look_for_files", "save_figures", "save_sheet", "paper", "paper_results", "draw_paper_figure", "paper_picture",  # Matplotlib only works in one thread.
 }
 
 
@@ -66,6 +67,7 @@ class Worker:
         self._operations |= GraphRequests(self._opened, self._cancelled).operations
         self._operations |= AnalysisRequests(self._opened, self._cancelled).operations
         self._operations |= FigureRequests(self._opened, self._cancelled, self._tell).operations
+        self._operations |= PaperRequests(self._opened, self._cancelled).operations
 
     def cancel(self, request_id: int) -> None:
         """Called from the reading thread while a job runs, or before it starts."""

@@ -107,7 +107,7 @@ class ProjectState:
         """Refuses anything that InkScope could not have written itself."""
         data = _object(value, "the list of tables")
         sources = tuple(_source(item) for item in _list(data, "sources"))
-        tables = tuple(_table(item) for item in _list(data, "tables"))
+        tables = tuple(read_table(item) for item in _list(data, "tables"))
         _check(len({item.id for item in sources}) == len(sources), "two files have the same ID")
         _check(len({item.id for item in tables}) == len(tables), "two tables have the same ID")
         _check({table.source for table in tables} <= {item.id for item in sources}, "a table has no original file")
@@ -197,7 +197,7 @@ def _figure(value: Any, graphs: dict[str, GraphRecord]) -> FigureRecord:
         raise Problem(DAMAGED + "a page with several graphs cannot be read.") from problem
 
 
-def _table(value: Any) -> TableRecord:
+def read_table(value: Any) -> TableRecord:
     data = {"exclusions": []} | _object(value, "a table")  # Format 3 had no exclusions.
     _known(TableRecord, data)
     columns = []

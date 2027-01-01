@@ -23,7 +23,7 @@ import { Preview } from './Preview.tsx'
 import { useExportChoices } from './useExportChoices.ts'
 import { useExportJob } from './useExportJob.ts'
 import { previewDpi, useFinalFigure } from './useFinalFigure.ts'
-import { useTickedFigures } from './useTickedFigures.ts'
+import { useTickedFigures } from '../shared/figure/useTickedFigures.ts'
 
 /** In a lower window the list of files starts hidden, so the figure has room. */
 const ROOM_FOR_FILES = 760

@@ -43,8 +43,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Done |
 | 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Done |
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Built. A statistics review is still needed. |
-| **Release 0.2** | **Analysis** | | |
-| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Not started |
+| **Release 0.2** | **Analysis** | | Published, 1 January 2027 |
+| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Done |
 | 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Not started |
 | **Release 0.3** | **Paper** | | |
 | 11. References | Import a library and cite from the app | M | Not started |
@@ -361,19 +361,23 @@ Repeat the release checks, with testers from all four fields.
 - [x] Installers for all three systems, installed and used on GitHub's computers.
 - [x] The owner decided on 1 January 2027 to publish 0.2.0 without the statistics review. The release notes say that nobody qualified has reviewed the tests yet.
 - [ ] Ask at least five researchers, from all four fields, to make a figure and a result without help. The task is in [researcher-test.md](design/researcher-test.md).
-- [ ] A tag `v0.2.0` makes the draft, and the owner publishes it.
+- [x] A tag `v0.2.0` makes the draft, and the owner publishes it. Published on 1 January 2027.
 - [ ] After the release: the statistics review from Phase 8. Then remove the sentence about it from the release notes.
 
 ### Phase 9. Linked numbers
 
-- [ ] Design and approve the screens for this phase.
-- [ ] Write `generated/results.tex` and figures for a LaTeX paper.
-- [ ] List every place a number or figure is used, across all `.tex` files.
-- [ ] Review before and after values, then approve or reject.
-- [ ] Never overwrite the author's text. Explain if a generated file was edited by hand.
-- [ ] Go back to an earlier approved version.
+- [x] Design and approve the screens for this phase.
+- [x] Write `generated/results.tex` and figures for a LaTeX paper.
+- [x] List every place a number or figure is used, across all `.tex` files.
+- [x] Review before and after values, then approve or reject.
+- [x] Never overwrite the author's text. Explain if a generated file was edited by hand.
+- [x] Go back to an earlier approved version.
 
 **Done when:** changing 16 to 20 shows 14.0 in review while the paper still shows 13.0. Approving updates the sentence, table and caption, even if they were reworded. Going back restores 13.0. It also works through Overleaf.
+
+- [x] The whole story runs in the real app with mouse and keyboard (`app/tests/real-app/paper.js`), and GitHub compiles the paper with a real LaTeX program and reads the numbers in the PDF (`engine/tests/test_paper_latex.py`).
+- [x] Overleaf: the folder to upload and a newer ZIP file work with files like those of Overleaf.
+- [ ] Try it once with a real Overleaf account. Only the owner can do this.
 
 ### Phase 10. Paper editor
 

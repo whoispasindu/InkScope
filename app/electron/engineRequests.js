@@ -300,9 +300,12 @@ export const ENGINE_REQUESTS = {
 /** What `copy_cells` needs. The text goes to the clipboard and not to the screen, so it has its own channel. */
 const COPY = object({ table, start: row, count: row, columns })
 const COPY_RESULTS = object({ analysis })
+const COPY_TEXT = text(20_000)
 
 export const checkCopy = (values) => COPY(values, 'copy')
 export const checkResultsCopy = (values) => COPY_RESULTS(values, 'copy')
+/** A sentence, a caption or a LaTeX command that the screen shows already */
+export const checkTextCopy = (words) => COPY_TEXT(words, 'copy')
 
 // The next ones save files. They have their own channels too, because only `exports.js` knows the folders.
 const folder = whole(0, 100_000)
@@ -317,6 +320,32 @@ const FIGURE_FILES = object({
 })
 const SHEET_EXPORT = object({ table, name: text(1000) })
 const RESULTS_EXPORT = object({ analysis, name: text(1000) })
+
+/** The complete list for the Manuscript tab. `papers.js` adds the folder of the paper, because only the app knows what the user chose. */
+const item = matches(/^[0-9a-f]{12}$/)
+const PAPER_REQUESTS = {
+  paper: object({}),
+  paper_results: object({ report: item }),
+  draw_paper_figure: object({ figure: item, marks }),
+  paper_picture: object({ file: item }),
+  link_number: object({ report: item, result: text(2000), name: text(200), decimals: whole(0, 10) }),
+  link_figure: object({ figure: item, file: item }),
+  change_number_link: object({ link: item, name: optional(text(200)), decimals: optional(whole(0, 10)) }),
+  remove_link: object({ link: item }),
+  approve_paper: object({
+    causes: list(matches(/^([0-9a-f]{12}|decimals)$/), 1000, 1),
+    note: text(1000),
+    read: list(text(2000), 5000),
+    figures: list(object({ link: item, file: item }), 2000),
+    seen: matches(/^[0-9a-f]{64}$/),
+  }),
+  go_back_in_paper: object({ version: whole(1, 5000) }),
+  use_own_files: object({}),
+  write_paper_files: object({}),
+  unlink_paper: object({}),
+}
+const PAPER_LINK = object({ source: oneOf('folder', 'copy'), folder, main: text(1000) })
+
 const PAGE_STYLE = object({ name: text(60), ...pageStyle })
 
 export const checkFigureNames = (values) => FIGURE_NAMES(values, 'names')
@@ -324,6 +353,13 @@ export const checkFigureFiles = (values) => FIGURE_FILES(values, 'export')
 export const checkSheetExport = (values) => SHEET_EXPORT(values, 'sheet')
 export const checkResultsExport = (values) => RESULTS_EXPORT(values, 'results')
 export const checkPageStyle = (values) => PAGE_STYLE(values, 'style')
+
+export const checkPaperLink = (values) => PAPER_LINK(values, 'paper')
+
+export function checkPaperRequest(operation, values) {
+  if (typeof operation !== 'string' || !Object.hasOwn(PAPER_REQUESTS, operation)) fail('unknown operation')
+  return PAPER_REQUESTS[operation](values, operation)
+}
 
 /** Returns a checked copy of the values, with every file ID changed into its path. */
 export function checkRequest(operation, values, pathOf) {

@@ -31,7 +31,7 @@ import './page.css'
 
 /** Everything around one page: its menus, the desk, the data, the checks and the settings. */
 export function PageFrame({ project, figure }: { project: Project; figure: SavedFigure }) {
-  const { change, say, makeGraph, makeFigure, showFigure } = useApp()
+  const { change, linkToPaper, say, makeGraph, makeFigure, showFigure } = useApp()
   const openSheet = useOpenSheet()
   const [dataOpen, setDataOpen] = useState(false)
   const count = PANELS[figure.layout]
@@ -84,6 +84,7 @@ export function PageFrame({ project, figure }: { project: Project; figure: Saved
                 { text: 'New page', run: () => void makeFigure() },
                 { text: 'Copy this page', run: () => void copyPage() },
                 { text: 'Delete this page', run: () => void removePage() },
+                { text: 'Link to the paper', run: () => linkToPaper({ figure: figure.id }) },
               ],
             },
             {

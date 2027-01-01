@@ -1,7 +1,7 @@
 import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { checkCopy, checkRequest, checkResultsCopy } from './engineRequests.js'
+import { checkCopy, checkRequest, checkResultsCopy, checkTextCopy } from './engineRequests.js'
 
 const DATA_FILES = [
   { name: 'Data files', extensions: ['csv', 'txt', 'tsv', 'dat', 'asc', 'xlsx', 'xlsm'] },
@@ -13,8 +13,10 @@ const SHEET_FILES = [
   { name: 'Tab-separated file', extensions: ['tsv'] },
 ]
 
+const PAPER_FILES = [{ name: 'ZIP file', extensions: ['zip'] }]
+
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, engine, files, projects, exports, settings, showTheme, licencesFolder }) {
+export function openScreenChannels({ page, engine, files, projects, exports, papers, settings, showTheme, licencesFolder }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -71,6 +73,7 @@ export function openScreenChannels({ page, engine, files, projects, exports, set
   }
   allow('engine:copy', (_event, values) => copy('copy_cells', checkCopy(values)))
   allow('engine:copy-results', (_event, values) => copy('copy_results', checkResultsCopy(values)))
+  allow('app:copy-text', (_event, words) => clipboard.writeText(checkTextCopy(words)))
 
   allow('edit:paste', (event) => event.sender.paste())
 
@@ -112,6 +115,25 @@ export function openScreenChannels({ page, engine, files, projects, exports, set
   allow('exports:save-sheet', (event, values, job) => runJob(event, job, (follow) => exports.saveSheet(values, (name) => chooseSheetFile(event, name), follow)))
   allow('exports:save-results', (event, values) => exports.saveResults(values, (name) => chooseSheetFile(event, name)))
   allow('exports:show-folder', (_event, id) => shell.openPath(exports.folder(id)).then(() => null))
+
+  allow('paper:ask', (event, operation, values, job) => runJob(event, job, (follow) => papers.ask(operation, values, follow)))
+  allow('paper:choose-folder', async (event) => {
+    const folder = await chooseFolder(event, 'Choose the folder of your paper')
+    return folder && papers.lookAt(folder)
+  })
+  allow('paper:choose-zip', async (event) => {
+    const [file] = await choose(event, { title: 'Choose the ZIP file of your paper', filters: PAPER_FILES, properties: ['openFile'] })
+    return file ? papers.unpack(file) : null
+  })
+  allow('paper:link', (_event, values) => papers.link(values))
+  allow('paper:save-files', async (event) => {
+    const folder = await chooseFolder(event, 'Choose where to put the folder “generated”')
+    return folder && papers.saveFiles(folder)
+  })
+  allow('paper:open-file', async (_event, name) => {
+    const problem = await shell.openPath(await papers.fileToOpen(name))
+    if (problem) throw new Error('This computer has no program for this file. Choose one in the settings of your computer.')
+  })
 
   allow('styles:list', () => settings.styles)
   allow('styles:save', (_event, style) => settings.saveStyle(style))

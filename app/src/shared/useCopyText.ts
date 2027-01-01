@@ -1,11 +1,11 @@
 import { useApp } from './app.ts'
+import { askApp } from './engine.ts'
 
-/** Copies a sentence for a paper, and says if it worked. */
+/** Copies a sentence or a command for a paper, and says if it worked. */
 export function useCopyText() {
-  const { say } = useApp()
-  const blocked = () => say('Copying is blocked here. Select the text instead.')
-  return (text: string) => {
-    if (!navigator.clipboard) return blocked()
-    void navigator.clipboard.writeText(text).then(() => say('Copied.'), blocked)
-  }
+  const { attempt, say } = useApp()
+  return (text: string, done = 'Copied.') => void attempt(async () => {
+    await askApp('copyText', text)
+    say(done)
+  })
 }

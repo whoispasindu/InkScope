@@ -59,7 +59,7 @@ export function RunDialog({ onClose }: { onClose: () => void }) {
             <div className="run-sheets" role="radiogroup" aria-label="Sheet">
               {fits?.map((fit) => (
                 <button key={fit.table.id} type="button" role="radio" aria-checked={fit === chosen} disabled={!fit.analysis} title={fit.notes.join(' ')} onClick={() => setPicked(fit.table.id)}>
-                  <span className="run-dot" />
+                  <span className="choice-dot" />
                   <span className="cut">{fit.table.name}</span>
                   <small>{!fit.analysis ? 'Other columns' : fit.notes.length ? 'Other units' : 'Same columns and units'}</small>
                 </button>

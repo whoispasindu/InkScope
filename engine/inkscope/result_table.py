@@ -59,31 +59,36 @@ def result_tables(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cance
 def _numbers(kind: str, first: ResultColumn, datasets: list[dict[str, Any]]) -> ResultTable:
     units = datasets[0]["units"]
     columns, wanted = [first], NUMBERS[kind]
-    for name, _, unit in wanted:
+    for name, key, unit in wanted:
         is_date = name == "At X" and datasets[0]["x_kind"] == "date"
         role = "Y error" if name.endswith(ERRORS) and name != "Residual SD" else "Y"
-        columns.append(ResultColumn(name, units.get(unit, ""), "X" if is_date else role, "date" if is_date else "number"))
+        columns.append(ResultColumn(name, units.get(unit, ""), "X" if is_date else role, "date" if is_date else "number", "" if is_date else key))
     rows = []
     for dataset in datasets:
         numbers = dataset["numbers"] or {}
         values = [date_text(numbers[key]) if column.kind == "date" and numbers else cell_text(numbers.get(key)) for column, (_, key, _) in zip(columns[1:], wanted, strict=True)]
         rows.append([dataset["name"], *values, str(len(dataset["excluded"]))])
-    return ResultTable([*columns, ResultColumn("Excluded")], rows)
+    return ResultTable([*columns, ResultColumn("Excluded", key="excluded")], rows, "numbers", _keys(datasets))
 
 
 def _parameters(_: str, first: ResultColumn, datasets: list[dict[str, Any]]) -> ResultTable:
     """All datasets have the same function, so also the same parameters."""
     columns, best = [first], next(dataset for dataset in datasets if dataset["numbers"])
     for one in best["more"]["parameters"]:
-        columns += [ResultColumn(one["name"], one["unit"]), *(ResultColumn(f"{one['name']} {error}", one["unit"], "Y error") for error in ERRORS[1:])]
+        columns += [ResultColumn(one["name"], one["unit"], key=f"{one['name']}.value")]
+        columns += [ResultColumn(f"{one['name']} {error}", one["unit"], "Y error", key=f"{one['name']}.{key}") for error, key in zip(ERRORS[1:], ("se", "ci95"), strict=True)]
     quality = (("R²", "r2", ""), ("Adjusted R²", "adjusted_r2", ""), ("Residual SD", "residual_sd", "y"), ("N", "count", ""), ("From X", "x_low", "x"), ("To X", "x_high", "x"))
-    columns += [ResultColumn(name, datasets[0]["units"].get(unit, "")) for name, _, unit in quality] + [ResultColumn("Excluded")]
+    columns += [ResultColumn(name, datasets[0]["units"].get(unit, ""), key=key) for name, key, unit in quality] + [ResultColumn("Excluded", key="excluded")]
     rows = []
     for dataset in datasets:
         numbers, parameters = dataset["numbers"], dataset["more"]["parameters"] if dataset["numbers"] else best["more"]["parameters"]
         values = [one[key] if numbers else None for one in parameters for key in ("value", "se", "ci95")]
         rows.append([dataset["name"], *map(cell_text, [*values, *((numbers or {}).get(key) for _, key, _ in quality)]), str(len(dataset["excluded"]))])
-    return ResultTable(columns, rows)
+    return ResultTable(columns, rows, "parameters", _keys(datasets))
+
+
+def _keys(datasets: list[dict[str, Any]]) -> tuple[str, ...]:
+    return tuple(dataset["key"] for dataset in datasets)
 
 
 def _peaks(_: str, first: ResultColumn, datasets: list[dict[str, Any]]) -> ResultTable:
@@ -92,15 +97,16 @@ def _peaks(_: str, first: ResultColumn, datasets: list[dict[str, Any]]) -> Resul
     has_errors = any(peak["errors"] for dataset in with_peaks for peak in dataset["more"]["peaks"])
     columns, wanted = [first, ResultColumn("Peak")], (("Position", "x", "x"), ("Height", "height", "y"), ("Width", "width", "x"), ("Area", "area", "area"))
     for name, key, unit in wanted:
-        columns.append(ResultColumn(name, units[unit], "X" if key == "x" else "Y"))
+        columns.append(ResultColumn(name, units[unit], "X" if key == "x" else "Y", key=key))
         if has_errors:
-            columns.append(ResultColumn(f"{name} SE", units[unit], "Y error"))
-    rows = []
+            columns.append(ResultColumn(f"{name} SE", units[unit], "Y error", key=f"{key}.se"))
+    rows, keys = [], []
     for dataset in with_peaks:
         for number, peak in enumerate(dataset["more"]["peaks"], 1):
             cells = [[peak[key], (peak["errors"] or {}).get(key)] if has_errors else [peak[key]] for _, key, _ in wanted]
+            keys.append(f"{number} {dataset['key']}")
             rows.append([dataset["name"], str(number), *(cell_text(cell) for some in cells for cell in some), cell_text(peak["share"])])
-    return ResultTable([*columns, ResultColumn("Share", "%")], rows)
+    return ResultTable([*columns, ResultColumn("Share", "%", key="share")], rows, "peaks", tuple(keys))
 
 
 def _new_curves(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled) -> ResultTable:

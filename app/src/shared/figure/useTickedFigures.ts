@@ -1,8 +1,8 @@
 import { useRef } from 'react'
-import { askEngine, EngineProblem, type DrawnFigure, type Project } from '../shared/engine.ts'
-import { layoutPage, pageMarks, type FigureMarks, type PageLayout } from '../shared/figure/pageLayout.ts'
-import { drawnPart } from '../shared/figure/useFigure.ts'
-import { useAnswer } from '../shared/useAnswer.ts'
+import { askEngine, EngineProblem, type DrawnFigure, type Project } from '../engine.ts'
+import { layoutPage, pageMarks, type FigureMarks, type PageLayout } from './pageLayout.ts'
+import { drawnPart } from './useFigure.ts'
+import { useAnswer } from '../useAnswer.ts'
 
 /** Drawn geometry, layout and marks for one figure, or the error sentence if drawing failed. */
 export interface PreparedFigure {

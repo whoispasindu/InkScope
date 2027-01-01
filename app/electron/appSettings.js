@@ -5,9 +5,12 @@ import { checkPageStyle } from './engineRequests.js'
 
 const MOST_RECENT = 30
 const MOST_STYLES = 50
+const MOST_PAPERS = 200
 export const APPEARANCES = ['light', 'dark', 'system']
 
 const isRecent = (item) => ['id', 'name', 'folder', 'opened'].every((key) => typeof item?.[key] === 'string') && Number.isInteger(item.tables)
+
+const isPaper = (item) => ['project', 'folder'].every((key) => typeof item?.[key] === 'string')
 
 const isPageStyle = (item) => {
   try {
@@ -17,10 +20,10 @@ const isPageStyle = (item) => {
   }
 }
 
-/** What the app remembers between two starts: light or dark, the recent projects and the user's own page styles. Never any research data. */
+/** What the app remembers between two starts: light or dark, the recent projects, the folders of their papers, and the user's own page styles. Never any research data. */
 export class AppSettings {
   #file
-  #data = { appearance: 'system', recent: [], styles: [] }
+  #data = { appearance: 'system', recent: [], papers: [], styles: [] }
 
   constructor(folder) {
     this.#file = path.join(folder, 'settings.json')
@@ -28,6 +31,7 @@ export class AppSettings {
       const saved = JSON.parse(readFileSync(this.#file, 'utf8'))
       if (APPEARANCES.includes(saved.appearance)) this.#data.appearance = saved.appearance
       if (Array.isArray(saved.recent)) this.#data.recent = saved.recent.filter(isRecent).slice(0, MOST_RECENT)
+      if (Array.isArray(saved.papers)) this.#data.papers = saved.papers.filter(isPaper).slice(0, MOST_PAPERS)
       if (Array.isArray(saved.styles)) this.#data.styles = saved.styles.filter(isPageStyle).slice(0, MOST_STYLES)
     } catch {
       // The first start, or a damaged file. The app then starts with the normal settings.
@@ -57,6 +61,19 @@ export class AppSettings {
 
   set recent(list) {
     this.#data.recent = list.slice(0, MOST_RECENT)
+    this.#save()
+  }
+
+  /**
+   * The folder of the paper that the user chose for this project on this computer, or an empty text.
+   * It is not in the project, because a project from a stranger must never choose where InkScope writes.
+   */
+  paperFolder(project) {
+    return this.#data.papers.find((item) => item.project === project)?.folder ?? ''
+  }
+
+  rememberPaper(project, folder) {
+    this.#data.papers = [{ project, folder }, ...this.#data.papers.filter((item) => item.project !== project)].slice(0, MOST_PAPERS)
     this.#save()
   }
 

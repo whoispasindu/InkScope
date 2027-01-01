@@ -15,6 +15,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Fitting and peaks | Same artifact, the frame called Fitting and peaks. The Graph frame has two more choices for a part of a curve: Curve fit and Peaks. | Approved, 1 January 2027 |
 | Tests | Same artifact, the frame called Tests | Approved, 1 January 2027 |
 | Box and violin plots | Same artifact, the frame called Box and violin | Approved, 1 January 2027 |
+| Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Approved, 1 January 2027 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -253,6 +254,24 @@ These screens are designed at the start of their own phase. This list is the sta
 | **Change** | The "Review changes" button appears only when a paper is linked |
 | **Change** | "Measurement history" becomes "Versions", with date, time and what changed |
 
+How the new screens work. The owner approved these points together with the screens:
+
+| Part | What |
+| --- | --- |
+| **Place** | The Manuscript tab has three views: Linked numbers, Review changes and Versions. The paper editor of Phase 10 comes in the same tab. |
+| **Link a paper** | Choose a folder with `.tex` files, or open a ZIP from Overleaf, which is copied into the project. |
+| **The author's files** | InkScope writes only in the folder `generated`. The author adds the line `\input{generated/results}` to the main file. InkScope shows the line and checks that it is there. |
+| **A linked number** | A result of a report with a name of letters only, and a number of decimals. The name is fixed once the paper uses it. The unit stays in the author's text. |
+| **p values** | The sign is part of the number, `= 0.031` or `< 0.001`, so a very small p is never written as 0.000. |
+| **Review** | All changes from one sheet go into the paper together, so a number and its graph always agree. Another sheet can wait. |
+| **No Discard** | The old "Discard" becomes "Later". A change keeps waiting for as long as the data and the paper differ. To drop it, correct the data. |
+| **Read again** | When p crosses 0.05, the sentences that use this test are shown first. The author ticks each one before approving. InkScope never changes the words. |
+| **Typed by hand** | InkScope warns about a number in the text that looks like a linked number but is typed by hand. |
+| **Changed by hand** | If someone edited `generated/results.tex`, InkScope shows both lines and writes nothing until the author decides. The edited file is kept as a copy. |
+| **Versions** | Each approval makes a version with all linked numbers and figures. Going back makes a new version. The data and the text stay as they are, so the changes wait for review again. |
+| **Overleaf** | Save the folder `generated` and upload it there. To bring newer text back, open a new ZIP. A folder that Overleaf syncs with Dropbox or Git needs no extra steps. |
+| **Other screens** | "Review changes" stands in the top bar of every tab while something waits. Reports and graphs get "Link to the paper". |
+
 ### Manuscript (Phase 10)
 
 | Decision | What |
@@ -410,3 +429,19 @@ These add to the approved screens for tests, box plots and violin plots.
 | **Marks** | Column graphs can have them too, below their error bars settings |
 | **Box plot** | If values outside the thin lines are hidden, the caption says so |
 | **Graph type** | A column with a different name in each row, such as a patient number, is not suggested as groups |
+
+## Small decisions made while building Phase 9
+
+These add to the approved screens for linked numbers.
+
+| Screen | Decision |
+| --- | --- |
+| **Review** | The old and the new picture stand side by side, without a circle around the changed point. An automatic axis can change too, and a note says so. |
+| **Review** | A graph that uses two changed sheets goes into the paper only when both are chosen |
+| **Review** | A tick for "I read it" disappears if the words or the result of the test change again |
+| **Linked numbers** | A number can have 0 to 10 decimals. Another number of decimals waits for the review like every change. |
+| **Linked numbers** | If a report gives no value any more, the paper keeps the last number, and "Check the paper" says so |
+| **Linked graphs** | A graph has "Remove this link", like a number |
+| **Link a number** | "Link to the paper" in a report or graph also works before a paper is linked. The choice comes back after linking. |
+| **Reports and graphs** | A report or graph that the paper uses cannot be deleted. The message names the link. |
+| **Copy** | Every Copy button asks the app, because a page has no right to the clipboard. This also repairs the buttons for captions and report sentences, which did not work in 0.1 and 0.2. |

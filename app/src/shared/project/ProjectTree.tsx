@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useApp } from '../app.ts'
 import { analysisInfo } from '../analysisKinds.ts'
-import type { Project } from '../engine.ts'
+import { askApp, type Project } from '../engine.ts'
 import { kindInfo } from '../graphKinds.ts'
 import { Icon, type IconName } from '../Icon.tsx'
 import { many } from '../text.ts'
@@ -22,11 +22,12 @@ interface ProjectTreeProps {
 
 /** The sheets, graphs, pages and reports of the project, in folders. */
 export function ProjectTree({ project, sheet, graph, figure, analysis, onSheet, onPick }: ProjectTreeProps) {
-  const { showGraph, showFigure, showAnalysis, makeGraph, makeFigure } = useApp()
+  const { screen, show, showGraph, showFigure, showAnalysis, makeGraph, makeFigure, paper, attempt } = useApp()
   const pick = (act: () => void) => () => {
     act()
     onPick()
   }
+  const openFile = (name: string) => pick(() => void attempt(() => askApp('openPaperFile', name)))
   return (
     <div className="project-tree">
       <Folder name="Sheets" icon="sheets" color="var(--icon-table)">
@@ -56,6 +57,18 @@ export function ProjectTree({ project, sheet, graph, figure, analysis, onSheet, 
           ))}
         </Folder>
       )}
+      {(project.paper.linked || screen === 'manuscript') && (
+        <Folder name="Manuscript" icon="folder" color="var(--icon-folder)">
+          {paper?.files.map((name) => (
+            <Leaf key={name} text={name} tip={`Open ${name} in your own editor`} icon="manuscript" color="var(--icon-folder)" chosen={false} onPick={openFile(name)} />
+          ))}
+          {project.paper.linked ? (
+            <Leaf text="generated" tip="Open the folder that InkScope writes" icon="lock" color="var(--icon-folder)" chosen={false} onPick={openFile('generated')} />
+          ) : (
+            <Leaf text="Link your paper" icon="plus" color="var(--text-sidebar)" chosen={false} onPick={pick(() => show('manuscript'))} />
+          )}
+        </Folder>
+      )}
     </div>
   )
 }
@@ -74,11 +87,11 @@ function Folder({ name, icon, color, children }: { name: string; icon: IconName;
   )
 }
 
-function Leaf({ text, icon, color, chosen, onPick }: { text: string; icon: IconName; color: string; chosen: boolean; onPick: () => void }) {
+function Leaf({ text, tip, icon, color, chosen, onPick }: { text: string; tip?: string; icon: IconName; color: string; chosen: boolean; onPick: () => void }) {
   return (
     <button type="button" className="leaf project-leaf" aria-current={chosen ? 'true' : undefined} onClick={onPick}>
       <Icon name={icon} size={17} color={color} />
-      <span className="cut" title={text}>{text}</span>
+      <span className="cut" title={tip ?? text}>{text}</span>
     </button>
   )
 }

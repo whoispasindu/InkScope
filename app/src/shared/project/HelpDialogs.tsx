@@ -55,6 +55,10 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
       body: `Press ${keys('Ctrl+E')}. Choose the width that your journal asks for and the file types: PDF, SVG, PNG or TIFF. The picture shows the final figure, exactly as it is saved. To save a sheet, use File, Save this sheet as CSV.`,
     },
     {
+      title: 'Link your LaTeX paper',
+      body: 'On the Manuscript tab, choose the folder of your paper or a ZIP file from Overleaf. Link a result, and write its name, such as \\meanA{}, in your text. When your data changes, “Review changes” shows the old and the new numbers. The paper changes only after you approve.',
+    },
+    {
       title: 'Saved on this computer',
       body: 'Everything is saved by itself in your project folder on this computer. You can copy, back up or move that folder at any time.',
     },

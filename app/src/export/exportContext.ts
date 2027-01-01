@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { Zoom } from '../shared/stage/useZoom.ts'
 import type { FigureDimensions } from './filesToMake.ts'
 import type { ExportChoices } from './useExportChoices.ts'
-import type { PreparedFigure } from './useTickedFigures.ts'
+import type { PreparedFigure } from '../shared/figure/useTickedFigures.ts'
 
 /** What the parts of the Export screen share */
 export interface ExportState {

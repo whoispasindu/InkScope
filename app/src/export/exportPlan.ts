@@ -3,7 +3,7 @@ import type { CheckedFigure } from './exportChecks.ts'
 import { fileNameError } from './fileNames.ts'
 import { filesToMake, selectedFileKinds } from './filesToMake.ts'
 import type { ExportChoices } from './useExportChoices.ts'
-import type { TickedFigures } from './useTickedFigures.ts'
+import type { TickedFigures } from '../shared/figure/useTickedFigures.ts'
 
 /** The files that an export makes now, and the request for the engine. The request is null while something is missing or wrong. */
 export function exportPlan(choices: ExportChoices, { prepared, isFresh }: TickedFigures) {
