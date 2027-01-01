@@ -18,8 +18,8 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Approved, 1 January 2027 |
 | Paper editor | Same artifact, the frames called Write the paper, Visual Editor, A mistake in the paper, A package is missing, File changed outside, and Start a new paper | Approved, 1 January 2027 |
 | References | Same artifact, the frames called Library, Cite in the paper, Import references, Import the same file again, Edit an item that is cited, and Repair citations | Approved, 2 January 2027 |
-| Submission check | Same artifact, the frames called Submission check, The ZIP is ready, Changed after the check, and Not compiled yet | Waits for approval |
-| Locked copy | Same artifact, the frames called Make a locked copy, Open a locked copy, and Damaged locked copy | Waits for approval |
+| Submission check | Same artifact, the frames called Submission check, The ZIP is ready, Changed after the check, and Not compiled yet | Approved, 2 January 2027 |
+| Locked copy | Same artifact, the frames called Make a locked copy, Open a locked copy, and Damaged locked copy | Approved, 2 January 2027 |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
