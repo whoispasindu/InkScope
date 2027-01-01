@@ -28,10 +28,14 @@ import { clock, numbersAndFigures } from './paperWords.ts'
 import { pickedChanges, type PickedChanges } from './reviewState.ts'
 import { ReviewView } from './ReviewView.tsx'
 import { StartPaper } from './StartPaper.tsx'
+import { SubmissionDialogs } from './submission/SubmissionDialogs.tsx'
+import { SubmissionPanel } from './submission/SubmissionPanel.tsx'
+import { SubmissionView } from './submission/SubmissionView.tsx'
+import { useSubmission } from './submission/useSubmission.ts'
 import { useNewFigures, type NewFigure } from './useNewFigures.ts'
 import { VersionsView } from './VersionsView.tsx'
 
-const VIEWS: readonly (readonly [PaperView, string])[] = [['write', 'Write'], ['links', 'Linked numbers'], ['review', 'Review changes'], ['versions', 'Versions']]
+const VIEWS: readonly (readonly [PaperView, string])[] = [['write', 'Write'], ['links', 'Linked numbers'], ['review', 'Review changes'], ['versions', 'Versions'], ['submission', 'Submission']]
 type OpenDialog = 'new' | 'overleaf' | 'changed' | 'back' | 'unlink' | null
 
 /** The page for the LaTeX paper of the project: its text, linked numbers, what changes in the paper, and its versions */
@@ -48,6 +52,8 @@ export function ManuscriptScreen({ project }: { project: Project }) {
   const write = useWrite(app.writing, paper)
   const changes = paper && pickedChanges(paper.review, draft)
   const isReview = view === 'review'
+  const isSubmission = view === 'submission'
+  const submission = useSubmission(write, paper, isSubmission, () => setDialog('changed'))
   const editor = view === 'write' && write?.texts.ready && !paper?.problem ? write : null
   const { figures: drawn, busy: drawing } = useNewFigures(project, isReview && changes ? changes.figures.map((figure) => figure.figure) : [])
   useEffect(() => {
@@ -124,7 +130,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
       <button className="box" onClick={() => setDialog('changed')}>Compare and decide</button>
     </ReportWarning>
   )
-  const panel = !paper || !changes || view === 'write' ? null : isReview ? <ReviewPanel changes={changes} /> : view === 'versions' ? <VersionsPanel /> : number ? <NumberPanel key={number.id} project={project} paper={paper} number={number} /> : null
+  const panel = !paper || !changes || view === 'write' ? null : isSubmission ? submission && !paper.problem && <SubmissionPanel submission={submission} /> : isReview ? <ReviewPanel changes={changes} /> : view === 'versions' ? <VersionsPanel /> : number ? <NumberPanel key={number.id} project={project} paper={paper} number={number} /> : null
   return (
     <>
       <ProjectFrame
@@ -136,6 +142,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
           { text: 'New text file', off: !write?.texts.ready, run: () => write?.setDialog({ kind: 'new' }) },
           { text: 'Save the PDF…', off: !write?.pdf.pdf, run: () => write?.askSavePdf() },
           openOverleaf,
+          { text: 'Save the checked ZIP…', off: submission?.stage !== 'ready', run: () => void submission?.save(true) },
         ]}
         edit={editor ? [{ text: 'Find and replace', keys: keys('Ctrl+F'), run: editor.find }] : []}
         view={editor ? viewItems(editor) : []}
@@ -147,20 +154,27 @@ export function ManuscriptScreen({ project }: { project: Project }) {
             { text: 'Link a number or graph', off, run: () => linkToPaper({}) },
             { text: 'Review changes', off, run: () => showPaper('review') },
             { text: 'Versions', off, run: () => showPaper('versions') },
+            {
+              text: 'Check the paper', off: !submission || Boolean(paper?.problem) || submission.stage === 'busy',
+              run: () => {
+                showPaper('submission')
+                void submission?.check()
+              },
+            },
             { text: 'Read the paper again', off, run: readAgain },
             { text: 'Open in another program', off: !write?.now.file, run: () => void attempt(() => askApp('openPaperFile', write!.now.file)) },
             { text: 'Unlink this paper', off: !project.paper.linked, run: () => setDialog('unlink') },
           ],
         }]}
-        side={(done) => editor ? <PaperOutline parts={editor.outline} onGo={(part) => {
+        side={(done) => write && (editor || isSubmission) ? <PaperOutline parts={write.outline} onGo={(part) => {
           app.openPaperFile(part.file, part.line)
           done()
         }} /> : paper && changes && view !== 'write' && <ReportOutline name="On this page" parts={outlineOf(paper, changes, view)} goTo={sections.goTo} onPick={done} />}
-        panelName="settings"
+        panelName={isSubmission ? 'files of the ZIP' : 'settings'}
         panel={panel}
-        busy={write?.pdf.busy ? 'Compiling…' : ''}
+        busy={submission?.stage === 'busy' ? 'Checking…' : write?.pdf.busy ? 'Compiling…' : ''}
         unsaved={write?.unsaved}
-        status={<><span>{editor ? editor.status : statusOf(project, paper)}</span><span className="project-space" /></>}
+        status={<><span>{editor ? editor.status : isSubmission && submission?.about ? submission.status : statusOf(project, paper)}</span><span className="project-space" /></>}
       >
         {paper && (
           <div className="report-toolbar">
@@ -169,7 +183,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
                 <button key={id} aria-pressed={id === view} onClick={() => showPaper(id)}>{text}{id === 'review' && paper.review.causes.length > 0 && <span className="paper-count">{paper.review.causes.length}</span>}</button>
               ))}
             </div>
-            <button className="box" onClick={() => linkToPaper({})}><Icon name="plus" size={15} />Link a number or graph</button>
+            {!isSubmission && <button className="box" onClick={() => linkToPaper({})}><Icon name="plus" size={15} />Link a number or graph</button>}
             <span className="project-space" />
             <button className="box" onClick={openOverleaf.run}><Icon name="save" size={16} />Save for Overleaf</button>
             <button className="tool" title="Read the paper again" aria-label="Read the paper again" onClick={readAgain}><Icon name="again" /></button>
@@ -188,9 +202,10 @@ export function ManuscriptScreen({ project }: { project: Project }) {
                 </ReportWarning>
               )}
               {view === 'write' && paper && !paper.problem && <p className="report-note" role="status">{write?.texts.problem || 'Reading the paper…'}</p>}
-              {changedOutside}
+              {!isSubmission && changedOutside}
               {paper && view === 'links' && <LinksView project={project} paper={paper} sections={sections} chosen={number} onChoose={(item) => setPickedNumber(item.id)} />}
               {paper && changes && isReview && <ReviewView project={project} paper={paper} sections={sections} changes={changes} drawn={drawn} />}
+              {paper && !paper.problem && isSubmission && submission && <SubmissionView submission={submission} />}
               {paper && view === 'versions' && <VersionsView project={project} paper={paper} sections={sections} chosen={version} onChoose={(item) => setPickedVersion(item.number)} onGoBack={() => setDialog('back')} />}
             </div>
           </div>
@@ -212,6 +227,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
         if (view !== 'write') showPaper('links')
       }} />}
       {write && <WriteDialogs write={write} />}
+      {submission && <SubmissionDialogs submission={submission} />}
       {dialog === 'new' && <NewPaperDialog title={project.name} onStart={(title, layout) => void startPaper(title, layout)} onClose={() => setDialog(null)} />}
       {dialog === 'overleaf' && review && <OverleafDialog review={review} onSave={() => void saveForOverleaf()} onZip={() => void choose('choosePaperZip')} onClose={() => setDialog(null)} />}
       {dialog === 'changed' && review && <ChangedFilesDialog review={review} onClose={() => setDialog(null)} />}

@@ -13,6 +13,8 @@ export interface PaperProblem {
   fix?: { from: string; to: string }
   /** Package or layout name without .sty or .cls. */
   missing?: string
+  /** True if the paper can be right, and only InkScope cannot do this */
+  onlyHere?: boolean
 }
 
 type Texts = { name: string; text: string }[]
@@ -313,6 +315,7 @@ function tectonic(message: string, texts: Texts) {
       title: 'This paper needs the program biber',
       help: 'InkScope cannot run it. Use BibTeX: write \\usepackage[backend=bibtex]{biblatex}.',
       place: loadedAt(texts, 'biblatex'),
+      onlyHere: true,
     }
   }
   if (message.includes('the paper tried to write outside its folder')) {

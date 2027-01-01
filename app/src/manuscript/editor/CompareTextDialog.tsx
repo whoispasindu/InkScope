@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog } from '../../shared/controls.tsx'
-import { day, many } from '../../shared/text.ts'
+import { day } from '../../shared/text.ts'
 import { clock } from '../paperWords.ts'
 import { ChoiceList, type ChoiceOption } from '../../shared/ChoiceList.tsx'
-import './editorWindows.css'
+import { DifferenceTable } from './DifferenceTable.tsx'
 import type { LineDifference } from './textDifferences.ts'
 
 const CHOICES: readonly ChoiceOption<'mine' | 'other'>[] = [
@@ -34,31 +34,7 @@ export function CompareTextDialog({ file, changed, differences, more, onKeep, on
       </p>
       <form className="dialog-form" onSubmit={keep}>
         <div className="paper-scroll">
-          <div className="result-box editor-compare-box">
-            <table className="result-table editor-compare">
-              <thead>
-                <tr>
-                  <th scope="col" className="editor-line">Line</th>
-                  <th scope="col">Here in InkScope</th>
-                  <th scope="col">In the other program</th>
-                </tr>
-              </thead>
-              <tbody>
-                {differences.map(({ line, mine, other }, index) => (
-                  <tr key={index}>
-                    <th scope="row" className="editor-line">{line}</th>
-                    <LineCell text={mine} />
-                    <LineCell text={other} />
-                  </tr>
-                ))}
-                {more > 0 && (
-                  <tr className="editor-more">
-                    <td colSpan={3}>and {many(more, 'more line')}</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DifferenceTable differences={differences} more={more} first="Here in InkScope" second="In the other program" />
           <ChoiceList label="What to keep" value={choice} options={CHOICES} onChange={setChoice} />
           <p className="hint">If only the other program changed a file, InkScope shows the new text by itself and does not ask.</p>
         </div>
@@ -69,8 +45,4 @@ export function CompareTextDialog({ file, changed, differences, more, onKeep, on
       </form>
     </Dialog>
   )
-}
-
-function LineCell({ text }: { text: string | null }) {
-  return <td className={`${text === null ? 'editor-missing' : 'mono'} editor-diff`}>{text ?? '(this line is not here)'}</td>
 }

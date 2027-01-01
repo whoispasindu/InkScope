@@ -267,6 +267,7 @@ export default function App() {
       }),
     [texts],
   )
+  useEffect(() => () => void (writing && openWriting(writing).submission.stop()), [writing])
   // On the start screen, the user can open another project.
   useEffect(() => {
     if (screen === 'start') void texts?.leave()

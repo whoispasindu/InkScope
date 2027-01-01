@@ -182,7 +182,7 @@ test('biber points to the line loading biblatex and an outside write has no line
   assert.deepEqual(problems('', files, [], raw), [{
     title: 'This paper needs the program biber',
     help: 'InkScope cannot run it. Use BibTeX: write \\usepackage[backend=bibtex]{biblatex}.',
-    place: { file: 'main.tex', line: 2 }, raw,
+    place: { file: 'main.tex', line: 2 }, raw, onlyHere: true,
   }])
   const outside = 'error: the paper tried to write outside its folder: `../notes`'
   assert.deepEqual(problems('', files, [], outside), [{

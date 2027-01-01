@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { answerDialog, catchCopies } from './driver.js'
 import { makeZip } from './makeZip.js'
+import { linkNumber, setCell } from './paperSteps.js'
 import { cellIs, cellPoint, choose, chooseMenu, everySize, FIGURE_PATIENCE, fixtures, importFile, runSteps, seeIn, step } from './steps.js'
 
 const folder = mkdtempSync(path.join(tmpdir(), 'inkscope-paper-'))
@@ -14,24 +15,6 @@ const read = (name) => readFileSync(inFolder(name), 'utf8')
 const numbers = () => read('generated/results.tex')
 const view = (page, name) => page.click('.paper-views button', name)
 const toast = (page, text) => page.see(text, '.toast')
-const linkNumber = async (page, result, name) => {
-  await page.see('Link a number or graph', '.dialog')
-  await page.click('.paper-results button', result)
-  await page.fillIn('.dialog input.mono', name)
-  await page.see(`\\${name}{}`, '.dialog .hint')
-  await page.click('.dialog button.main', 'Link this number')
-  await page.until('the closed window', () => !document.querySelector('.dialog'))
-}
-/** F2 opens a cell only when its old value is there, so this waits until it can be seen. */
-const setCell = async (page, row, column, old, text) => {
-  await page.click('.page-tabs button', 'Worksheet')
-  await cellIs(page, row, column, old)
-  await page.click(...cellPoint(row, column))
-  await page.press('F2')
-  await page.fillIn('.sheet-input', text)
-  await page.press('Enter')
-  await cellIs(page, row, column, text)
-}
 const pictures = (page, count) => page.untilWithin(FIGURE_PATIENCE, `${count} pictures`, (wanted) => [...document.querySelectorAll('img.paper-picture')].filter((image) => image.naturalWidth).length === wanted, count)
 
 step('from a report to a new paper', async (page) => {

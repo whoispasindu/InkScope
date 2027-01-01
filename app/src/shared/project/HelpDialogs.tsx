@@ -71,8 +71,12 @@ export function ShortGuide({ onClose }: { onClose: () => void }) {
       body: 'Click the place in the text, then press the button “Cite from your library”, or type \\cite{ and choose from the list. The entry goes into the .bib file of your paper by itself. The Library tab shows every place where a work is cited.',
     },
     {
+      title: 'Check the paper before you send it',
+      body: 'On the Manuscript tab, open Submission and press “Check the paper”. InkScope makes the ZIP that a journal would get, looks for missing files, old numbers, broken citations and private notes, and makes the PDF from this ZIP alone. Then save exactly this ZIP.',
+    },
+    {
       title: 'Saved on this computer',
-      body: 'Everything is saved by itself in your project folder on this computer. You can copy, back up or move that folder at any time.',
+      body: 'Everything is saved by itself in your project folder on this computer. You can copy, back up or move that folder at any time. For one file with a password, use File, Make a locked copy.',
     },
   ]
 

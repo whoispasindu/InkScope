@@ -3,7 +3,7 @@ import { app } from 'electron'
 import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { cellIs, importFile } from './steps.js'
+import { cellIs, cellPoint, importFile } from './steps.js'
 
 /** Seconds for a PDF on a busy computer */
 const PDF_PATIENCE = 60
@@ -70,4 +70,25 @@ export const newPaper = async (page) => {
   await page.untilWithin(PDF_PATIENCE, 'the first PDF', () => Boolean(document.querySelector('.pdf-page canvas')))
   await compiled(page)
   await page.picture('first')
+}
+
+/** In the open window “Link a number or graph” */
+export const linkNumber = async (page, result, name) => {
+  await page.see('Link a number or graph', '.dialog')
+  await page.click('.paper-results button', result)
+  await page.fillIn('.dialog input.mono', name)
+  await page.see(`\\${name}{}`, '.dialog .hint')
+  await page.click('.dialog button.main', 'Link this number')
+  await page.until('the closed window', () => !document.querySelector('.dialog'))
+}
+
+/** F2 opens a cell only when its old value is there, so this waits until it can be seen. */
+export const setCell = async (page, row, column, old, text) => {
+  await page.click('.page-tabs button', 'Worksheet')
+  await cellIs(page, row, column, old)
+  await page.click(...cellPoint(row, column))
+  await page.press('F2')
+  await page.fillIn('.sheet-input', text)
+  await page.press('Enter')
+  await cellIs(page, row, column, text)
 }

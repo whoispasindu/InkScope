@@ -1080,6 +1080,14 @@ interface Bridge {
   lastPaperPdf(): Asks<{ pdf: Uint8Array; at: string } | null>
   /** Shows the window for a file name and copies the last PDF there. Answers with the name, or null if the user cancels. */
   savePaperPdf(): Asks<string | null>
+  askSubmission(operation: string, values: object): Asks<unknown>
+  checkSubmission(values: { by_author: boolean }, job: number): Asks<unknown>
+  /** The PDF that the ready ZIP made. Null if it is not there. */
+  submissionPdf(): Asks<{ pdf: Uint8Array; at: string } | null>
+  /** Shows the window for a file name, then saves exactly the ZIP that was checked. Null if the user cancels. */
+  saveSubmission(values: { ready: boolean; name: string }): Asks<{ name: string; folder: string } | null>
+  /** Shows a window of the computer, and copies the chosen picture into the paper in the place of this one. Null if the user cancels. */
+  chooseSubmissionPicture(place: { file: string; line: number; name: string }): Asks<(Changed & { name: string }) | null>
   askLibrary(operation: string, values: object, job: number): Asks<unknown>
   /** Shows a window of the computer. Null if the user cancels. */
   chooseReferences(): Asks<ChosenFile | null>
@@ -1139,7 +1147,7 @@ function open<T>(answer: Answer<T>): T {
   return answer.result
 }
 
-type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'askLibrary' | 'compilePaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'makeLockedCopy' | 'openLockedCopy' | 'onProgress' | 'onEngineEvent'>
+type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'askLibrary' | 'checkSubmission' | 'compilePaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'makeLockedCopy' | 'openLockedCopy' | 'onProgress' | 'onEngineEvent'>
 type Result<F> = F extends (...values: never[]) => Asks<infer T> ? T : never
 
 /** Asks the app for something outside the engine: `await askApp('chooseFiles')`. */

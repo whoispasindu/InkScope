@@ -18,7 +18,7 @@ export interface NewGraph {
 }
 
 /** The views of the Manuscript tab */
-export type PaperView = 'write' | 'links' | 'review' | 'versions'
+export type PaperView = 'write' | 'links' | 'review' | 'versions' | 'submission'
 
 /** What the user chose in a review that is not approved yet */
 export interface ReviewDraft {
