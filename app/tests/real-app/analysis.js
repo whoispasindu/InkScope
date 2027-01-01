@@ -122,6 +122,9 @@ step('results can be copied, saved, made into a sheet, and drawn in a graph', as
     await page.click('.report-toolbar button', 'Use results')
     await page.click('[role=menuitem]', what)
   }
+  await page.click('.report button[title="Copy this sentence for your paper"]')
+  await page.see('Copied.', '.toast')
+  assert.match(copied.text, /\d.+\.$/)
   await use('Copy the results')
   await page.see('Copied.', '.toast')
   assert.match(copied.text, /1\.6845/)

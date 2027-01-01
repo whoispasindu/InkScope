@@ -10,7 +10,8 @@ import { resultNumber, resultX } from '../shared/analysisText.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { ProjectFrame } from '../shared/project/ProjectFrame.tsx'
 import { RenameButton } from '../shared/project/RenameButton.tsx'
-import { SideList } from '../shared/project/SideList.tsx'
+import { ReportOutline } from '../shared/report/ReportOutline.tsx'
+import { useSections } from '../shared/report/useSections.ts'
 import { CellStore } from '../shared/sheet/cellStore.ts'
 import { DataBelow } from '../shared/sheet/DataBelow.tsx'
 import type { Selection } from '../shared/sheet/sheet.ts'
@@ -31,7 +32,7 @@ import { graphUse, sheetUse } from './uses.ts'
 
 /** One report with everything around it: menus, tools, data, settings and the windows that it opens. */
 export function ReportFrame({ project, analysis }: { project: Project; analysis: Analysis }) {
-  const { attempt, change, makeAnalysis, say, setProject, showAnalysis } = useApp()
+  const { attempt, change, linkToPaper, makeAnalysis, say, setProject, showAnalysis } = useApp()
   const openSheet = useOpenSheet()
   const startAnalysis = useStartAnalysis()
   const { id, name, ...settings } = analysis
@@ -45,7 +46,7 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
   const [dialog, setDialog] = useState<'run' | 'graph' | null>(null)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set(['start']))
   const [chosenMode, setMode] = useState<ClickMode>('look')
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
+  const folds = useSections()
   const [dataOpen, setDataOpen] = useState(false)
   const sheet = useSheetState(project, table.id)
   const [store] = useState(() => new CellStore(say))
@@ -132,13 +133,9 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
     { text: 'Save as CSV', run: () => void save() },
     { text: sheetUse(settings.kind), run: () => void makeSheet() },
     { text: use?.title ?? 'Show in a graph', off: !use, run: () => setDialog('graph') },
+    { text: 'Link a number to the paper', off: settings.kind === 'smooth', run: () => linkToPaper({ report: id }) },
   ]
-  const fold = (section: string) => setFolded((now) => flipIn(now, section))
-  const allFolded = sections.every((section) => folded.has(section.id))
-  const goTo = (section: string) => {
-    setFolded((now) => new Set([...now].filter((item) => item !== section)))
-    requestAnimationFrame(() => document.querySelector(`[data-section="${section}"]`)?.scrollIntoView({ block: 'start' }))
-  }
+  const allFolded = sections.every((section) => folds.folded.has(section.id))
   const used = result?.datasets.reduce((sum, dataset) => sum + (dataset.numbers?.count ?? 0), 0) ?? 0
 
   const report = useMemo<Report>(
@@ -150,7 +147,7 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
       askExclude: (dataset, row) => setExcluding({ dataset, row }),
       putBack: (cells) => void putBack(cells),
       showRow: (column, row) => void showRow(column, row),
-      goTo,
+      goTo: folds.goTo,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the functions only use what is listed here
     [project, analysis, result, problem, busy, place, point, mode, hidden, sheet.select, change],
@@ -165,19 +162,7 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
         edit={[{ text: 'Copy the results', run: () => void copy() }, { text: 'Delete this report', run: () => void remove() }]}
         view={[{ text: `${dataOpen ? 'Hide' : 'Show'} data`, run: () => setDataOpen(!dataOpen) }]}
         menus={[{ name: 'Analysis', items: [...ANALYSIS_KINDS.map(({ kind, name: text }) => ({ text, run: () => add(kind) })), { text: 'Run on another sheet', run: () => setDialog('run') }, ...uses.slice(2)] }]}
-        side={(done) => (
-          <SideList name="Report Outline">
-            {sections.map((section) => (
-              <button key={section.id} className="leaf side-leaf" onClick={() => {
-                goTo(section.id)
-                done()
-              }}>
-                <Icon name="next" size={13} />
-                <span className="cut">{section.title}</span>
-              </button>
-            ))}
-          </SideList>
-        )}
+        side={(done) => <ReportOutline name="Report Outline" parts={sections} goTo={folds.goTo} onPick={done} />}
         panelName="analysis settings"
         panel={<AnalysisPanel onSave={() => void save()} />}
         status={
@@ -190,10 +175,10 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
       >
         <ReportToolbar
           kinds={analysisItems(add)} uses={uses} onRun={() => setDialog('run')} allFolded={allFolded} dataOpen={dataOpen} onData={() => setDataOpen(!dataOpen)}
-          onFoldAll={() => setFolded(new Set(allFolded ? [] : sections.map((section) => section.id)))}
+          onFoldAll={() => folds.setFolded(allFolded ? [] : sections.map((section) => section.id))}
           rename={<RenameButton what="report" name={name} onRename={(next) => sendChanges({ name: next })} />}
         />
-        <ReportPage folded={folded} onFold={fold} onShowData={() => setDataOpen(true)} />
+        <ReportPage sections={folds} onShowData={() => setDataOpen(true)} />
         {dataOpen && <DataBelow sheet={{ ...sheet, select: pickCells }} store={store} onClose={() => setDataOpen(false)} />}
         <div className="report-tabs" role="group" aria-label="Reports">
           {project.analyses.map((item) => (

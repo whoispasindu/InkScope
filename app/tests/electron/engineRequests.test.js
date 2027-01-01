@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkCopy, checkResultsCopy, checkResultsExport, checkFigureFiles, checkFigureNames, checkPageStyle, checkRequest, checkSheetExport, ENGINE_REQUESTS } from '../../electron/engineRequests.js'
+import { checkCopy, checkResultsCopy, checkTextCopy, checkResultsExport, checkFigureFiles, checkFigureNames, checkPageStyle, checkRequest, checkSheetExport, ENGINE_REQUESTS } from '../../electron/engineRequests.js'
 
 const table = '0123456789ab'
 const file = '01234567-89ab-4def-8123-456789abcdef'
@@ -151,6 +151,8 @@ test('strange analysis requests are refused', () => {
   refuses('exclude_values', { table, cells: [place], reason: 'a'.repeat(1001) })
   refuses('exclude_points', { analysis, key: '../x', reason: 'x' })
   assert.throws(() => checkResultsCopy({ analysis: 'bad' }), /not allowed/)
+  assert.equal(checkTextCopy('\\meanA{}'), '\\meanA{}')
+  for (const bad of [{}, null, 5, 'x'.repeat(20_001)]) assert.throws(() => checkTextCopy(bad), /not allowed/)
   assert.throws(() => checkResultsExport({ analysis: table, name: 'Fit', path: 'C:/' }), /not allowed/)
 })
 

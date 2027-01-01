@@ -1,8 +1,10 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
 import type { AnalysisSettings, Changed, ChosenFile, GraphKind, Project, Requests } from './engine.ts'
+import type { PaperChange, PaperRequests } from './manuscript/paperEngine.ts'
+import type { usePaper } from './manuscript/usePaper.ts'
 import type { Selection } from './sheet/sheet.ts'
 
-export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph' | 'page' | 'analysis' | 'export'
+export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph' | 'page' | 'analysis' | 'manuscript' | 'export'
 
 /** Where the page for a new graph starts. What is left out is suggested by the engine. */
 export interface NewGraph {
@@ -11,11 +13,25 @@ export interface NewGraph {
   kind?: GraphKind
 }
 
+/** The three views of the Manuscript tab */
+export type PaperView = 'links' | 'review' | 'versions'
+
+/** What the user chose in a review that is not approved yet */
+export interface ReviewDraft {
+  /** The changes that wait for later */
+  later: string[]
+  /** The sentences that were read again */
+  read: string[]
+  note: string
+}
+
+export const EMPTY_REVIEW: ReviewDraft = { later: [], read: [], note: '' }
+
 /** Requests that change the project and answer with the new one */
 export type ProjectChange = { [K in keyof Requests]: Requests[K][1] extends Changed ? K : never }[keyof Requests]
 
 /** What every screen can use from the app around it. */
-export interface AppState {
+export interface AppState extends ReturnType<typeof usePaper> {
   /** The open project, or null */
   project: Project | null
   setProject: (project: Project | null) => void
@@ -46,6 +62,17 @@ export interface AppState {
   newGraph: NewGraph | null
   /** Shows the page where the type and the columns of a graph are chosen. */
   makeGraph: (start: NewGraph) => void
+  paperView: PaperView
+  /** Shows a view of the Manuscript tab. */
+  showPaper: (view: PaperView) => void
+  review: ReviewDraft
+  setReview: Dispatch<SetStateAction<ReviewDraft>>
+  /** The report, graph or page that the window for a new link starts with. Null if the window is closed. */
+  linking: { report?: string; figure?: string } | null
+  /** Shows the window for a new link on the Manuscript tab, or closes it. */
+  linkToPaper: (start: AppState['linking']) => void
+  /** The same as `change`, for the linked numbers and the files of the paper */
+  changePaper: <K extends PaperChange>(operation: K, values: PaperRequests[K][0]) => Promise<PaperRequests[K][1] | undefined>
   /** True after the last changes could not be saved */
   saveFailed: boolean
   /** Files that wait on the import screen */

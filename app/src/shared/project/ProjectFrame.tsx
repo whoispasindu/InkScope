@@ -42,7 +42,7 @@ type OpenDialog = 'search' | 'guide' | 'shortcuts' | 'about' | null
 
 /** Everything around a page of a project: menus, project list, tabs, undo, side panel and the line at the bottom. */
 export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet, file = [], edit = [], view = [], menus, side, panelName, panel, status, action, history, children }: ProjectFrameProps) {
-  const { chooseFiles, show, attempt, undo, redo, waiting, saveFailed, exportFigure } = useApp()
+  const { chooseFiles, show, attempt, undo, redo, waiting, saveFailed, exportFigure, screen, paper, paperView, showPaper } = useApp()
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const { showLeft, showRight, leftCovers, setLeft, toggleLeft, toggleRight } = useSidePanels()
 
@@ -121,6 +121,9 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet,
             <button className="tool" title={`Redo (${again.keys})`} aria-label="Redo" disabled={again.off} onClick={again.run}><Icon name="redo" /></button>
             <span className="project-line" />
             {action ?? <button className="box big" onClick={importData.run}><Icon name="import" />Import data</button>}
+            {paper && paper.review.causes.length > 0 && !(screen === 'manuscript' && paperView === 'review') && (
+              <button className={screen === 'manuscript' ? 'box big review-button' : 'box big'} onClick={() => showPaper('review')}><Icon name="manuscript" />Review changes</button>
+            )}
             {exportIt.map((item) => <button key="export" className="main big" title={`Export (${item.keys})`} onClick={item.run}><Icon name="export" />Export</button>)}
             <button className="tool" title={`Show or hide ${panelName}`} aria-label={`Show or hide ${panelName}`} aria-pressed={showRight} onClick={toggleRight}><Icon name="rightPanel" /></button>
           </div>
@@ -149,17 +152,20 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet,
   )
 }
 
-/** The pages of a project. Manuscript and Library follow when they work. */
+/** The pages of a project. Library follows when it works. */
 function PageTabs({ project }: { project: Project }) {
   const { screen, show, openSheet, makeGraph } = useApp()
   const onSheet = screen === 'worksheet'
   const onAnalysis = screen === 'analysis'
+  const onManuscript = screen === 'manuscript'
+  const onGraph = !onSheet && !onAnalysis && !onManuscript
   const openGraphs = () => (project.graphs.length ? show('graph') : makeGraph({ table: openSheet ?? project.tables[0].id }))
   return (
     <div className="page-tabs">
       <button aria-current={onSheet ? 'page' : undefined} onClick={() => show('worksheet')}><Icon name="table" />Worksheet</button>
-      <button aria-current={onSheet || onAnalysis ? undefined : 'page'} onClick={() => (onSheet || onAnalysis) && openGraphs()}><Icon name="graph" />Graph</button>
+      <button aria-current={onGraph ? 'page' : undefined} onClick={() => !onGraph && openGraphs()}><Icon name="graph" />Graph</button>
       <button aria-current={onAnalysis ? 'page' : undefined} onClick={() => show('analysis')}><Icon name="analysis" />Analysis</button>
+      <button aria-current={onManuscript ? 'page' : undefined} onClick={() => show('manuscript')}><Icon name="manuscript" />Manuscript</button>
     </div>
   )
 }

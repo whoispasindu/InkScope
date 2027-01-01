@@ -63,6 +63,12 @@ def test_every_report_gives_results_with_good_names(name, sheet_of):
     json.dumps([vars(result) for result in results], allow_nan=False)
 
 
+def test_the_value_of_a_test_has_its_letter_in_the_name(sheet_of):
+    sheet = sheet_of(GROUPS, None)
+    results = paper_results(sheet, AnalysisSettings("compare", sheet.record.id, ("c3",), group="c1", compare=CompareSettings("two", "welch_t")), go_on)
+    assert {result.key: result.short for result in results}["test:value:test"] == "tValue"
+
+
 def test_keys_do_not_change_with_the_name_of_a_column(sheet_of):
     from dataclasses import replace
     sheet = sheet_of("a,b,c\n1,5,2\n2,6,4\n3,9,7\n4,8,1\n", None)

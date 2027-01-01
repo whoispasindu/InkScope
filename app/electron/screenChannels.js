@@ -1,7 +1,7 @@
 import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { checkCopy, checkRequest, checkResultsCopy } from './engineRequests.js'
+import { checkCopy, checkRequest, checkResultsCopy, checkTextCopy } from './engineRequests.js'
 
 const DATA_FILES = [
   { name: 'Data files', extensions: ['csv', 'txt', 'tsv', 'dat', 'asc', 'xlsx', 'xlsm'] },
@@ -73,6 +73,7 @@ export function openScreenChannels({ page, engine, files, projects, exports, pap
   }
   allow('engine:copy', (_event, values) => copy('copy_cells', checkCopy(values)))
   allow('engine:copy-results', (_event, values) => copy('copy_results', checkResultsCopy(values)))
+  allow('app:copy-text', (_event, words) => clipboard.writeText(checkTextCopy(words)))
 
   allow('edit:paste', (event) => event.sender.paste())
 

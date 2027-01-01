@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { askEngine, type FinalFigure } from '../shared/engine.ts'
 import { useAnswer } from '../shared/useAnswer.ts'
-import type { PreparedFigure } from './useTickedFigures.ts'
+import type { PreparedFigure } from '../shared/figure/useTickedFigures.ts'
 
 /** The smallest resolution that is sharp on this screen at this zoom. */
 export function previewDpi(zoom: number): 150 | 300 | 600 {

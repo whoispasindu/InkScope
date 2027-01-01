@@ -300,9 +300,12 @@ export const ENGINE_REQUESTS = {
 /** What `copy_cells` needs. The text goes to the clipboard and not to the screen, so it has its own channel. */
 const COPY = object({ table, start: row, count: row, columns })
 const COPY_RESULTS = object({ analysis })
+const COPY_TEXT = text(20_000)
 
 export const checkCopy = (values) => COPY(values, 'copy')
 export const checkResultsCopy = (values) => COPY_RESULTS(values, 'copy')
+/** A sentence, a caption or a LaTeX command that the screen shows already */
+export const checkTextCopy = (words) => COPY_TEXT(words, 'copy')
 
 // The next ones save files. They have their own channels too, because only `exports.js` knows the folders.
 const folder = whole(0, 100_000)

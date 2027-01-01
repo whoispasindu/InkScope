@@ -5,8 +5,11 @@ import { ExportScreen } from './export/ExportScreen.tsx'
 import { GraphScreen } from './graph/GraphScreen.tsx'
 import { NewGraphScreen } from './graph/NewGraphScreen.tsx'
 import { PageScreen } from './page/PageScreen.tsx'
-import { AppContext, type AppState, type NewGraph, type ScreenName } from './shared/app.ts'
+import { ManuscriptScreen } from './manuscript/ManuscriptScreen.tsx'
+import { AppContext, EMPTY_REVIEW, type AppState, type NewGraph, type PaperView, type ScreenName } from './shared/app.ts'
 import { askApp, askEngine, EngineProblem, type AnalysisSettings, type ChosenFile, type Project } from './shared/engine.ts'
+import { askPaper } from './shared/manuscript/paperEngine.ts'
+import { usePaper } from './shared/manuscript/usePaper.ts'
 import type { Selection } from './shared/sheet/sheet.ts'
 import { analysisInfo } from './shared/analysisKinds.ts'
 import { freeName } from './shared/freeName.ts'
@@ -31,6 +34,10 @@ export default function App() {
   const [openAnalysis, setOpenAnalysis] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
   const [newGraph, setNewGraph] = useState<NewGraph | null>(null)
+  const [paperView, setPaperView] = useState<PaperView>('links')
+  const [review, setReview] = useState(EMPTY_REVIEW)
+  const [linking, setLinking] = useState<AppState['linking']>(null)
+  const { paper, paperRead, paperProblem, paperBusy, readPaper } = usePaper(project)
   const [waiting, setWaiting] = useState(0)
   const [saveFailed, setSaveFailed] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
@@ -40,6 +47,8 @@ export default function App() {
   if (lastProject !== project?.id) {
     setLastProject(project?.id)
     setMessage(null)
+    setPaperView('links')
+    setReview(EMPTY_REVIEW)
   }
 
   const say = useCallback((text: string, action?: Message['action']) => {
@@ -71,6 +80,25 @@ export default function App() {
     },
     [attempt, say],
   )
+  const changePaper = useCallback<AppState['changePaper']>(
+    async (operation, values) => {
+      setWaiting((now) => now + 1)
+      const answer = await attempt(() => askPaper(operation, values))
+      setWaiting((now) => now - 1)
+      if (answer) setProject(answer.project)
+      readPaper() // Also after a failure, because then the files are often not the same any more.
+      return answer
+    },
+    [attempt, readPaper],
+  )
+  const showPaper = useCallback((view: PaperView) => {
+    setPaperView(view)
+    show('manuscript')
+  }, [])
+  const linkToPaper = useCallback<AppState['linkToPaper']>((start) => {
+    setLinking(start)
+    if (start) show('manuscript')
+  }, [])
   const makeGraph = useCallback((start: NewGraph) => {
     setNewGraph(start)
     show('new graph')
@@ -173,9 +201,10 @@ export default function App() {
   const state = useMemo<AppState>(
     () => ({
       project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph,
+      paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, review, setReview, linking, linkToPaper, changePaper,
       saveFailed, files, setFiles, chooseFiles, say, attempt, change, waiting, undo, redo,
     }),
-    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
+    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph, paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, review, linking, linkToPaper, changePaper, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
   )
   return (
     <AppContext value={state}>
@@ -186,6 +215,7 @@ export default function App() {
       {screen === 'new graph' && project && newGraph && <NewGraphScreen key={JSON.stringify(newGraph)} project={project} start={newGraph} />}
       {screen === 'page' && project && project.figures.length > 0 && <PageScreen key={project.id} project={project} />}
       {screen === 'analysis' && project && project.tables.length > 0 && <AnalysisScreen key={project.id} project={project} />}
+      {screen === 'manuscript' && project && <ManuscriptScreen key={project.id} project={project} />}
       {screen === 'export' && project && <ExportScreen key={project.id} project={project} />}
       <div className="toast" role="status">
         {message && (

@@ -183,7 +183,7 @@ class PaperReview:
                 notes = [*changes.notes, *self._other_settings(its_numbers, its_figures)]
                 found.append({"id": table["id"], "name": table["name"], "cells": changes.cells, "more": changes.more, "notes": notes, "numbers": its_numbers, "figures": its_figures})
         if its_numbers := [link for link, causes in numbers.items() if DECIMALS in causes]:
-            cells = [{"place": f"\\{link.name}", "old": str(self._old_numbers[link.id].decimals), "new": str(link.decimals)} for link in self.paper.numbers if link.id in its_numbers]
+            cells = [{"place": f"\\{link.name}", "old": str(self._old_numbers[link.id].decimals), "new": str(link.decimals), "row": 0, "column": ""} for link in self.paper.numbers if link.id in its_numbers]
             found.append({"id": DECIMALS, "name": "Decimals", "cells": cells[:6], "more": max(0, len(cells) - 6), "notes": [], "numbers": its_numbers, "figures": []})
         return found
 

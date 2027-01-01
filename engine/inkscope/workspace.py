@@ -224,7 +224,7 @@ class Workspace:
             "graphs": [{"id": graph.id, "name": graph.name, **asdict(graph.settings)} for graph in self._now.graphs],
             "figures": [{"id": figure.id, "name": figure.name, **asdict(figure.settings)} for figure in self._now.figures],
             "analyses": [{"id": analysis.id, "name": analysis.name, **asdict(analysis.settings)} for analysis in self._now.analyses],
-            "paper": {"linked": bool(self.paper.paper.source), "numbers": len(self.paper.paper.numbers), "figures": [link.figure for link in self.paper.paper.figures]},
+            "paper": {"linked": bool(self.paper.paper.source), "problem": self.paper.problem, "numbers": len(self.paper.paper.numbers), "figures": [link.figure for link in self.paper.paper.figures]},
             "can_undo": bool(self._undo), "can_redo": bool(self._redo), "saved": not self.unsaved,
         }
 

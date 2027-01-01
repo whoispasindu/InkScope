@@ -1,6 +1,7 @@
 """What changed in a sheet since a version of the paper was approved: cells, formulas and excluded values."""
 from collections.abc import Collection
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 import polars as pl
@@ -20,7 +21,7 @@ MOST_SHOWN = 6
 @dataclass
 class SheetChanges:
     columns: set[str] = field(default_factory=set)
-    cells: list[dict[str, str]] = field(default_factory=list)  # The first ones
+    cells: list[dict[str, Any]] = field(default_factory=list)  # The first ones. `row` is a row ID.
     more: int = 0
     notes: list[str] = field(default_factory=list)
 
@@ -62,7 +63,7 @@ def _add_cells(found: SheetChanges, old: Worksheet, new: Worksheet, name: str) -
         return
     found.columns.add(name)
     room = MOST_SHOWN - len(found.cells)
-    found.cells += [{"place": f"row {row + 1:,}, {new.columns[name].name}", "old": a or "empty", "new": b or "empty"} for row, a, b in changed[:room]]
+    found.cells += [{"place": f"row {row + 1:,}, {new.columns[name].name}", "old": a or "empty", "new": b or "empty", "row": row + 1, "column": name} for row, a, b in changed[:room]]
     found.more += max(0, len(changed) - max(0, room))
 
 

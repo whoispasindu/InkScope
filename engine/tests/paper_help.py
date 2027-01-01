@@ -1,39 +1,17 @@
 """A small paper with linked numbers, for the tests of the Manuscript tab."""
 from typing import Any
 
-from conftest import go_on
+from conftest import FIXTURES, go_on
 from inkscope.analysis_records import AnalysisSettings
 from inkscope.compare_settings import CompareSettings
 from inkscope.graph_records import GraphSettings
 from inkscope.paper_requests import PaperRequests
 from inkscope.sheet_requests import SheetRequests
 
-DATA = "batch,strength (MPa)\nA,10\nA,12\nA,14\nA,16\nB,16\nB,17\nB,18\nB,19\n"
-MAIN = r"""\documentclass{article}
-\usepackage{graphicx}
-\input{generated/results}
-\title{Strength of two batches}
-\begin{document}
-\maketitle
-Batch B was stronger than batch A (\meanB{} and \meanA{} MPa).
-\input{sections/results}
-\end{document}
-"""
-RESULTS = r"""\section{Results}
-% The old mean was \meanA{}.
-The mean strength of batch A was \meanA{} MPa. We made four samples.
-
-Batch B was significantly stronger (p \pAB{}).
-\begin{figure}
-  \includegraphics{generated/figures/strength.pdf}
-  \caption{Strength of batch A (mean \meanA{} MPa).}
-\end{figure}
-\begin{tabular}{lr}
-  Batch & Mean \\
-  A & \meanA{} \\
-  B & \meanB{} \\
-\end{tabular}
-"""
+PAPER = FIXTURES / "paper"
+DATA = (FIXTURES / "batches.csv").read_text("utf-8")
+MAIN = (PAPER / "main.tex").read_text("utf-8")
+RESULTS = (PAPER / "sections/results.tex").read_text("utf-8")
 NO_LINES = {"ends": [], "color": "#111111", "width": 0.25}
 PANEL = {"place": 0, "plot": {"left": 10.0, "top": 5.0, "width": 60.0, "height": 40.0}, "bar_width": 5.0, "grid": NO_LINES, "frame": NO_LINES, "marks": NO_LINES, "legend": None, "texts": []}
 MARKS = {"panels": [PANEL], "texts": []}

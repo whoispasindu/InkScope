@@ -39,7 +39,7 @@ export const choose = async (page, label, value) => {
 }
 
 /** Waits until a section of the report has these words. */
-export const seeIn = (page, name, text) => page.until(`“${text}” in ${name}`, (wanted, words) => document.querySelector(`.report-section[aria-label="${wanted}"]`)?.innerText.replaceAll(/\s+/g, ' ').includes(words), name, text)
+export const seeIn = (page, name, text) => page.until(`“${text}” in ${name}`, (wanted, words) => document.querySelector(`.report-section[aria-label="${CSS.escape(wanted)}"]`)?.innerText.replaceAll(/\s+/g, ' ').includes(words), name, text)
 export const newReport = async (page, kind) => {
   await page.click('.report-toolbar button', 'New analysis')
   await page.click('[role=menuitem]', kind)

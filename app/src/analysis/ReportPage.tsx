@@ -5,6 +5,9 @@ import { testName } from '../shared/compareWords.ts'
 import { Segments } from '../shared/controls.tsx'
 import type { AreaDataset, CompareResult, Dataset } from '../shared/engine.ts'
 import { Icon } from '../shared/Icon.tsx'
+import { ReportSection } from '../shared/report/ReportSection.tsx'
+import { ReportWarning } from '../shared/report/ReportWarning.tsx'
+import type { Sections } from '../shared/report/useSections.ts'
 import { joinWords, many, whole } from '../shared/text.ts'
 import { useCopyText } from '../shared/useCopyText.ts'
 import { reportCharts } from './charts.ts'
@@ -27,14 +30,12 @@ const LOOKS = [['box', 'Box'], ['violin', 'Violin'], ['values', 'Values']] as co
 const MODES: Record<ClickMode, string> = { look: 'Look', peak: 'Add a peak', baseline: 'Baseline points' }
 
 interface ReportPageProps {
-  /** The IDs of the folded sections */
-  folded: ReadonlySet<string>
-  onFold: (id: string) => void
+  sections: Sections
   onShowData: () => void
 }
 
 /** The report: what it is about, what needs attention, and all its sections. */
-export function ReportPage({ folded, onFold, onShowData }: ReportPageProps) {
+export function ReportPage({ sections, onShowData }: ReportPageProps) {
   const { result, settings, problem, busy, place, table, change, mode, setMode, addPeak, flipKnot } = useReport()
   const [view, setView] = useState<'part' | 'all'>(settings.kind === 'line' || settings.kind === 'curve' ? 'part' : 'all')
   const [look, setLook] = useState<GroupLook>('box')
@@ -67,41 +68,41 @@ export function ReportPage({ folded, onFold, onShowData }: ReportPageProps) {
     <div className="report-scroll" tabIndex={0} role="region" aria-label="Report" aria-busy={busy}>
       <div className={busy ? 'report busy' : 'report'}>
         <ReportHead onShowData={onShowData} />
-        {problem && <Warning text={problem} />}
+        {problem && <ReportWarning text={problem} />}
         {result?.kind === 'compare' && <CompareWarnings result={result} />}
-        {result && result.kind !== 'compare' && result.datasets.length > 1 && !sameUnits(result) && <Warning text="These columns have different units. Compare only numbers with the same unit." />}
+        {result && result.kind !== 'compare' && result.datasets.length > 1 && !sameUnits(result) && <ReportWarning text="These columns have different units. Compare only numbers with the same unit." />}
         {result?.datasets.filter((dataset) => dataset.problem && !(result.kind === 'compare' && result.compare.problem)).map((dataset) => (
-          <Warning key={dataset.key} text={`${datasetName(dataset)}: ${dataset.problem}`}>
+          <ReportWarning key={dataset.key} text={`${datasetName(dataset)}: ${dataset.problem}`}>
             {settings.kind === 'area' && settings.gap === 'stop' && dataset.problem.includes('Join the points') && <button className="box" onClick={() => change({ gap: 'join' })}>Join the points</button>}
             {settings.kind === 'curve' && settings.curve.function !== 'own' && settings.curve.parameters.some((one) => !one.fixed && one.start !== null) && (
               <button className="box" onClick={() => change({ curve: { parameters: settings.curve.parameters.map((one) => (one.fixed ? one : { ...one, start: null })) } })}>Use automatic starts</button>
             )}
-          </Warning>
+          </ReportWarning>
         ))}
-        {result?.datasets.flatMap((dataset) => warningsOf(dataset).map((text) => <Warning key={`${dataset.key} ${text}`} text={result.datasets.length > 1 ? `${datasetName(dataset)}: ${text}` : text} />))}
+        {result?.datasets.flatMap((dataset) => warningsOf(dataset).map((text) => <ReportWarning key={`${dataset.key} ${text}`} text={result.datasets.length > 1 ? `${datasetName(dataset)}: ${text}` : text} />))}
         {result?.kind === 'peaks' && result.datasets.filter((dataset) => dataset.more?.fit_problem).map((dataset) => (
-          <Warning key={dataset.key} text={`${result.datasets.length > 1 ? `${datasetName(dataset)}: ` : ''}The peaks are not fitted. ${dataset.more!.fit_problem} The table shows the measured peaks.`}>
+          <ReportWarning key={dataset.key} text={`${result.datasets.length > 1 ? `${datasetName(dataset)}: ` : ''}The peaks are not fitted. ${dataset.more!.fit_problem} The table shows the measured peaks.`}>
             <button className="box" onClick={() => change({ signal: { shape: 'none' } })}>Do not fit</button>
-          </Warning>
+          </ReportWarning>
         ))}
-        {result && sectionsOf(settings, result, place, mode).map((section) => {
-          const open = !folded.has(section.id)
-          return (
-            <section key={section.id} className="report-section" data-section={section.id} aria-label={section.title}>
-              <header>
-                <button aria-expanded={open} onClick={() => onFold(section.id)}>
-                  <Icon name={open ? 'down' : 'next'} size={14} />
-                  {section.id === 'picture' && settings.kind === 'area' && result.datasets[place] ? `Area under ${datasetName(result.datasets[place])}` : section.title}
-                </button>
+        {result && sectionsOf(settings, result, place, mode).map((section) => (
+          <ReportSection
+            key={section.id}
+            id={section.id}
+            title={section.id === 'picture' && settings.kind === 'area' && result.datasets[place] ? `Area under ${datasetName(result.datasets[place])}` : section.title}
+            sections={sections}
+            tools={
+              <>
                 {section.id === 'picture' && settings.range !== 'all' && !needsNoX(settings.kind) && !isSignal && <Segments value={view} options={VIEWS} label="Show" onChange={setView} />}
                 {section.id === 'picture' && result.kind === 'compare' && canChooseLook(result, settings) && <Segments value={look} options={LOOKS} label="Show" onChange={setLook} />}
                 {section.id === 'picture' && modes.length > 1 && <Segments value={mode} options={modes} label="A click" onChange={setMode} />}
-              </header>
-              {open && content(section)}
-              {open && section.note && <p className="report-note">{section.note}</p>}
-            </section>
-          )
-        })}
+              </>
+            }
+          >
+            {content(section)}
+            {section.note && <p className="report-note">{section.note}</p>}
+          </ReportSection>
+        ))}
       </div>
     </div>
   )
@@ -115,9 +116,9 @@ function CompareWarnings({ result }: { result: CompareResult }) {
   const chooseTest = useChooseTest()
   return (
     <>
-      {result.compare.problem && <Warning text={result.compare.problem} />}
+      {result.compare.problem && <ReportWarning text={result.compare.problem} />}
       {compareWarnings(result, settings).map(({ text, action }) => (
-        <Warning key={text} text={text}>{action && <button className="box" onClick={() => (action.test ? chooseTest(action.test) : change({ compare: action.changes }))}>{action.name}</button>}</Warning>
+        <ReportWarning key={text} text={text}>{action && <button className="box" onClick={() => (action.test ? chooseTest(action.test) : change({ compare: action.changes }))}>{action.name}</button>}</ReportWarning>
       ))}
     </>
   )
@@ -148,16 +149,6 @@ function ReportHead({ onShowData }: { onShowData: () => void }) {
         {excluded > 0 && <span className="report-excluded"><Icon name="cross" size={14} />{many(excluded, 'point')} excluded</span>}
       </div>
     </section>
-  )
-}
-
-function Warning({ text, children }: { text: string; children?: ReactNode }) {
-  return (
-    <div className="report-warning" role="status">
-      <Icon name="warn" />
-      <span>{text}</span>
-      {children}
-    </div>
   )
 }
 

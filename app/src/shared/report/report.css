@@ -1,0 +1,47 @@
+/* A page with parts that fold: the reports of the Analysis tab and the views of the Manuscript tab. */
+
+/* The buttons above a report */
+.report-toolbar { flex: none; min-height: 43px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 12px; background: linear-gradient(var(--surface), var(--bar-end)); border-bottom: 1px solid var(--line); }
+
+/* The report */
+.report-scroll { flex: 1; min-height: 120px; overflow: auto; background: var(--surface-quiet); }
+.report-scroll:focus-visible, .report-table:focus-visible { outline-offset: -2px; }
+.report { max-width: 980px; margin: 0 auto; padding: 16px 18px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+.report.busy { opacity: .75; }
+.report-head { border: 1px solid var(--report-line); border-radius: 9px; background: var(--surface); overflow: hidden; }
+.report-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 7px 14px; border-top: 1px solid var(--report-line); font-size: 13px; color: var(--text-quiet); }
+.report-head > div:first-child { min-height: 44px; box-sizing: border-box; gap: 4px 10px; border-top: 0; background: var(--report-head); font-size: 13.5px; color: var(--text-tool); }
+.report-head h2 { font-size: 16px; font-weight: 650; letter-spacing: -.3px; color: var(--text); }
+.report-follows, .report-excluded { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.report-excluded { font-size: 13px; color: var(--text-warn); }
+.report-source { height: 24px; margin-left: -6px; padding: 0 6px; font-size: 13px; color: var(--link); }
+.report-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; padding: 9px 13px; border-radius: 9px; background: var(--warn); color: var(--text-warn); line-height: 1.45; }
+.report-warning > span { flex: 1 1 260px; }
+.report-warning > .box { color: var(--text); }
+
+/* One part of the report */
+.report-section { flex: none; border: 1px solid var(--grid-line); border-radius: 9px; background: var(--surface); overflow: clip; scroll-margin-top: 10px; }
+/* The window of a point can be taller than the rest of its section. */
+.report-section:has(.chart-point) { overflow: visible; }
+.report-section:has(.chart-point) > header { border-radius: 8px 8px 0 0; }
+.report-section > header { display: flex; align-items: center; min-height: 34px; padding-right: 8px; background: var(--column-head); }
+.report-section > header > button { flex: 1; min-width: 0; height: 34px; border-radius: 0; font-weight: 600; color: var(--text-column); }
+.report-section > header > button:focus-visible { outline-offset: -2px; }
+.report-section > header .icon { stroke-width: 2.2; }
+.report-section .segments button { height: 23px; padding: 0 9px; font-size: 12.5px; }
+.report-note { padding: 8px 14px 10px; border-top: 1px solid var(--grid-line-row); color: var(--text-quiet); font-size: 13px; line-height: 1.5; }
+.report-words { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--grid-line-row); }
+.report-words p { flex: 1; margin: 5px 0; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+
+/* Its tables. The name of a dataset stays visible when a wide table moves sideways. */
+.report-table { max-height: 330px; overflow: auto; }
+.report-table tbody tr { cursor: pointer; }
+.report-table tbody tr.still { cursor: default; }
+.report-table tbody tr:not(.still):hover { background: var(--surface-hover); }
+.report-table tbody tr.chosen { background: var(--chosen-column); }
+.report-table th:first-child { position: sticky; left: 0; background: inherit; }
+.report-table tbody tr { background: var(--surface); }
+.report-table thead th:first-child { z-index: 2; background: var(--label-row); }
+.report-table tbody th button { height: 24px; max-width: 260px; margin-left: -6px; padding: 0 6px; gap: 8px; }
+.report-table tbody th button:hover { background: none; }
+.report-table tbody tr.chosen th button { font-weight: 600; }

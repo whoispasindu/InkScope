@@ -1,5 +1,6 @@
 /** The only way from a screen to the app and the engine. See `electron/preload.cjs` for the same list on the other side. */
 import type { FigureMarks } from './figure/pageLayout.ts'
+import type { FoundPaper } from './manuscript/paperEngine.ts'
 
 export type Kind = 'number' | 'text' | 'date'
 export type Role = 'X' | 'Y' | 'Y error' | 'Label'
@@ -855,6 +856,8 @@ export interface Project {
   graphs: Graph[]
   figures: SavedFigure[]
   analyses: Analysis[]
+  /** `figures` are the IDs of the linked graphs and pages. `problem` says why the list of linked numbers cannot be read. */
+  paper: { linked: boolean; problem: string; numbers: number; figures: string[] }
   can_undo: boolean
   can_redo: boolean
   saved: boolean
@@ -1010,6 +1013,7 @@ interface Bridge {
   cancelJob(job: number): Asks<void>
   copyCells(values: Block): Asks<{ rows: number; columns: number }>
   copyResults(values: { analysis: string }): Asks<{ rows: number; columns: number }>
+  copyText(words: string): Asks<void>
   chooseFiles(): Asks<ChosenFile[]>
   dropFiles(files: File[]): Asks<ChosenFile[]>
   recentProjects(): Asks<RecentProject[]>
@@ -1037,6 +1041,16 @@ interface Bridge {
   /** The same for the results of an analysis, with one line for each dataset */
   saveResults(values: { analysis: string; name: string }): Asks<{ file: string; rows: number } | null>
   showExportFolder(folder: FolderNumber): Asks<void>
+  askPaper(operation: string, values: object, job: number): Asks<unknown>
+  /** Both show a window of the computer and say what is in the chosen folder or file. Null if the user cancels. */
+  choosePaperFolder(): Asks<FoundPaper | null>
+  choosePaperZip(): Asks<FoundPaper | null>
+  /** `changed` are the text files that are new or different in a newer ZIP file. */
+  linkPaper(values: { source: FoundPaper['source']; folder: number; main: string }): Asks<Changed & { changed: string[] }>
+  /** Writes the folder `generated` into a folder that the user chooses. */
+  savePaperFiles(): Asks<{ files: number; folder: string } | null>
+  /** Opens a text file of the paper, or the folder `generated`, in the program of the computer. */
+  openPaperFile(name: string): Asks<void>
   savedStyles(): Asks<NamedStyle[]>
   /** Both answer with the new list. */
   saveStyle(style: NamedStyle): Asks<NamedStyle[]>
@@ -1070,7 +1084,7 @@ function open<T>(answer: Answer<T>): T {
   return answer.result
 }
 
-type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'onProgress' | 'onEngineEvent'>
+type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'onProgress' | 'onEngineEvent'>
 type Result<F> = F extends (...values: never[]) => Asks<infer T> ? T : never
 
 /** Asks the app for something outside the engine: `await askApp('chooseFiles')`. */
@@ -1087,7 +1101,7 @@ interface Follow<P> {
 }
 
 /** Runs a job under its own number, so it can be followed and stopped. */
-async function runJob<T, P>(start: (job: number) => Asks<unknown>, { signal, onProgress }: Follow<P>): Promise<T> {
+export async function runJob<T, P>(start: (job: number) => Asks<unknown>, { signal, onProgress }: Follow<P>): Promise<T> {
   if (signal?.aborted) throw new EngineProblem('Cancelled', true)
   const job = nextJob++
   const cancel = () => void window.inkscope.cancelJob(job)

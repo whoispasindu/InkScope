@@ -6,6 +6,7 @@ const channels = {
   cancelJob: 'engine:cancel',
   copyCells: 'engine:copy',
   copyResults: 'engine:copy-results',
+  copyText: 'app:copy-text',
   chooseFiles: 'files:choose',
   recentProjects: 'projects:list',
   currentProject: 'projects:current',

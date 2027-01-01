@@ -79,7 +79,7 @@ def _results(table: ResultTable, settings: AnalysisSettings) -> list[Result]:
                 continue
             value = float(digits)
             whole_key = f"{table.kind}:{column.key}:{key}"
-            found.append(Result(whole_key, f"{column.name}, {place}", value, column.unit, digits, _decimals(whole_key, value, settings.decimals), _short_name(column.key, "" if table.kind == "test" else place)))
+            found.append(Result(whole_key, f"{column.name}, {place}", value, column.unit, digits, _decimals(whole_key, value, settings.decimals), _short_name(f"{column.name} value" if column.key == "value" else column.key, "" if table.kind == "test" else place)))
     return found
 
 

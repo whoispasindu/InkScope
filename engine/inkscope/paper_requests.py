@@ -118,7 +118,7 @@ class PaperRequests:
         ]}
 
     def _draw_paper_figure(self, request: Request) -> dict[str, Any]:
-        """Draws a graph for the paper and keeps it until it is approved. The answer has the same picture for the screen."""
+        """Draws a graph for the paper and keeps it until it is approved. The answer has the same picture for the screen, and the name of its file."""
         from .final_figure import Look, picture, vector_file
         from .paper_values import PaperValues
         workspace = self._opened()
@@ -130,7 +130,9 @@ class PaperRequests:
         self._ready[file] = (request["figure"], now.look, now.settings)
         while len(self._ready) > MOST_READY:
             self._ready.pop(next(iter(self._ready)))
-        return {"file": file, "picture": base64.b64encode(out.getvalue()).decode()}
+        links = workspace.paper.paper.figures
+        name = next((link.name for link in links if link.figure == request["figure"]), "") or _file_name(now.drawn.name, {link.name for link in links})
+        return {"file": file, "name": name, "picture": base64.b64encode(out.getvalue()).decode()}
 
     def _paper_picture(self, request: Request) -> dict[str, Any]:
         return {"picture": base64.b64encode(self._opened().paper.figure(request["file"], ".png")).decode()}

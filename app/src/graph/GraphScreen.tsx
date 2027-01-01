@@ -16,7 +16,7 @@ export function GraphScreen({ project }: { project: Project }) {
 }
 
 function SavedGraph({ project, graph }: { project: Project; graph: Graph }) {
-  const { change, makeGraph, say, showGraph } = useApp()
+  const { change, makeGraph, say, showGraph, linkToPaper } = useApp()
   const openSheet = useOpenSheet()
   const { id, name, ...settings } = graph
   const table = project.tables.find((item) => item.id === graph.table)!
@@ -45,6 +45,7 @@ function SavedGraph({ project, graph }: { project: Project; graph: Graph }) {
         { text: 'New graph', run: () => makeGraph({ table: table.id }) },
         { text: 'Copy this graph', run: () => void copy() },
         { text: 'Delete this graph', run: () => void remove() },
+        { text: 'Link to the paper', run: () => linkToPaper({ figure: graph.id }) },
       ]}
       bottom={<PlotButtons />}
     />
