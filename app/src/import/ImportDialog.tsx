@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Dialog } from '../shared/controls.tsx'
+import { Dialog, ProgressBar } from '../shared/controls.tsx'
 import type { ImportProgress } from '../shared/engine.ts'
 import { many } from '../shared/text.ts'
 
@@ -83,7 +83,6 @@ export function ImportDialog({ job, onCancel, onClose, onOpenWorksheet }: Import
           {job.files.map((item, index) => {
             const done = index < job.progress.file
             const busy = index === job.progress.file
-            const pct = Math.round(job.progress.done * 100)
             const state = done
               ? 'Done'
               : busy
@@ -102,16 +101,7 @@ export function ImportDialog({ job, onCancel, onClose, onOpenWorksheet }: Import
                   <span className="import-job-state">{state}</span>
                 </div>
                 {busy && (
-                  <div
-                    role="progressbar"
-                    aria-label={item.name}
-                    aria-valuenow={pct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="import-progress"
-                  >
-                    <div className="import-progress-bar" style={{ width: `${pct}%` }} />
-                  </div>
+                  <ProgressBar label={item.name} done={job.progress.done} />
                 )}
               </div>
             )

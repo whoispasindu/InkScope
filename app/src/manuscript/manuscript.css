@@ -138,22 +138,17 @@
 .paper-tip { display: flex; gap: 10px; margin-top: 18px; padding: 10px 13px; border-radius: 9px; background: var(--chosen-column); }
 .paper-kinds { align-self: flex-start; margin: 6px 0 4px; }
 .paper-kinds button { padding: 0 13px; }
-.paper-results, .paper-choices { border: 1px solid var(--grid-line); border-radius: 9px; overflow: auto; }
+.paper-results { border: 1px solid var(--grid-line); border-radius: 9px; overflow: auto; }
 .paper-results { max-height: 232px; }
-.paper-results button, .paper-choices button { width: 100%; border-radius: 0; }
+.paper-results button { width: 100%; border-radius: 0; }
 .paper-results button { height: 34px; }
-.paper-results button + button, .paper-choices button + button { border-top: 1px solid var(--grid-line-row); }
-.paper-results button:focus-visible, .paper-choices button:focus-visible { outline-offset: -2px; }
-.paper-results button[aria-checked='true'], .paper-choices button[aria-checked='true'] { background: var(--chosen-column); }
+.paper-results button + button { border-top: 1px solid var(--grid-line-row); }
+.paper-results button:focus-visible { outline-offset: -2px; }
+.paper-results button[aria-checked='true'] { background: var(--chosen-column); }
 .paper-results button[aria-checked='true'] .cut { font-weight: 600; }
 .paper-results .cut { flex: 1; text-align: left; }
 .paper-results small { font-size: 13px; color: var(--text-quiet); }
 .paper-result-value { min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; }
 .paper-name { display: grid; grid-template-columns: 1fr 120px; gap: 12px; }
-.paper-choices { margin-top: 13px; }
-.paper-choices button { height: auto; min-height: 50px; padding: 9px 12px; align-items: flex-start; gap: 10px; text-align: left; white-space: normal; line-height: 1.45; }
-.paper-choices .choice-dot { flex: none; margin-top: 2px; }
-.paper-choices strong { font-weight: 600; }
-.paper-choices small { display: block; font-size: 13.5px; color: var(--text-quiet); }
 .paper-ask p { margin-top: 8px; line-height: 1.55; }
 .paper-ask p + p { color: var(--text-quiet); }

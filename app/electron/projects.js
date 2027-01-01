@@ -37,12 +37,22 @@ export class Projects {
   async create(name, parentId) {
     if (typeof name !== 'string') throw new Error('Type a name.')
     const parent = this.#parents.path(parentId)
-    if (parent === this.defaultParent) {
-      await mkdir(parent, { recursive: true }).catch(() => {
-        throw new Error(`This computer does not let InkScope make the folder ${parent}. Choose “New project” and another folder.`)
-      })
-    }
+    await this.makeDefaultParent(parentId)
     return this.#opened(await this.#ask('create_project', { parent, name }))
+  }
+
+  /** The whole path of a new folder with the first free name */
+  placeFor(name, parentId) {
+    return path.join(this.#parents.path(parentId), this.freeName(name, parentId))
+  }
+
+  /** The normal folder for projects is not there before the first one. */
+  async makeDefaultParent(parentId) {
+    const parent = this.#parents.path(parentId)
+    if (parent !== this.defaultParent) return
+    await mkdir(parent, { recursive: true }).catch(() => {
+      throw new Error(`This computer does not let InkScope make the folder ${parent}. Choose another folder.`)
+    })
   }
 
   async openFolder(folder, recover = false) {

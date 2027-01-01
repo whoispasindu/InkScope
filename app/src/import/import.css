@@ -117,5 +117,4 @@
 .import-job-state { flex: none; color: var(--text-quiet); font-variant-numeric: tabular-nums; }
 .import-job-note { margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--text-quiet); }
 .import-job-note.import-warn { color: var(--text-warn); }
-.import-progress { height: 6px; margin-top: 7px; border-radius: 3px; background: var(--main-off); overflow: hidden; }
-.import-progress-bar { height: 100%; background: var(--main); }
+.import-job-row .progress { margin-top: 7px; }

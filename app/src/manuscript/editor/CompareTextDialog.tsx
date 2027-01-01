@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Dialog } from '../../shared/controls.tsx'
 import { day, many } from '../../shared/text.ts'
 import { clock } from '../paperWords.ts'
-import { ChoiceList, type ChoiceOption } from './ChoiceList.tsx'
+import { ChoiceList, type ChoiceOption } from '../../shared/ChoiceList.tsx'
 import './editorWindows.css'
 import type { LineDifference } from './textDifferences.ts'
 

@@ -23,6 +23,7 @@ def start(*args):
     assert r.get("answer") == "pong", r
     assert r["nodeHidden"], "the page can reach Node.js"
     assert r["paper"] == "made", r["paper"]
+    assert r["locked"] > 0, r
     return p, r
 
 def wait_gone(pid, seconds=5):

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useApp } from '../shared/app.ts'
+import { ChoiceList, type ChoiceOption } from '../shared/ChoiceList.tsx'
 import { Dialog } from '../shared/controls.tsx'
 import type { PaperReview } from '../shared/manuscript/paperEngine.ts'
 import { joinWords } from '../shared/text.ts'
@@ -20,10 +21,10 @@ export function ChangedFilesDialog({ review, onClose }: { review: PaperReview; o
     }
     onClose()
   }
-  const ways = [
-    ['ours', 'Use the numbers from InkScope', `${lines.length === 1 ? `The line becomes ${lines[0].ours} again.` : 'The files become as InkScope wrote them.'} The changed ${one ? 'file is' : 'files are'} kept under another name, so nothing is lost.`],
-    ['theirs', `Leave the ${one ? 'file as it is' : 'files as they are'} for now`, `${lines.length === 1 && lines[0].theirs ? `The paper keeps ${lines[0].theirs}. ` : ''}InkScope does not write in the folder until you decide.`],
-  ] as const
+  const ways: ChoiceOption<'ours' | 'theirs'>[] = [
+    { id: 'ours', title: 'Use the numbers from InkScope', text: `${lines.length === 1 ? `The line becomes ${lines[0].ours} again.` : 'The files become as InkScope wrote them.'} The changed ${one ? 'file is' : 'files are'} kept under another name, so nothing is lost.` },
+    { id: 'theirs', title: `Leave the ${one ? 'file as it is' : 'files as they are'} for now`, text: `${lines.length === 1 && lines[0].theirs ? `The paper keeps ${lines[0].theirs}. ` : ''}InkScope does not write in the folder until you decide.` },
+  ]
   return (
     <Dialog title={one ? `${names[0]} was changed` : `${names.length} files were changed`} width={620} onClose={onClose}>
       <p className="dialog-text">{one ? 'Someone changed this file outside InkScope.' : `Someone changed ${joinWords(names)} outside InkScope.`} InkScope writes here, so a change would be lost at the next approval.</p>
@@ -37,14 +38,7 @@ export function ChangedFilesDialog({ review, onClose }: { review: PaperReview; o
               </table>
             </div>
           ) : <p className="hint">No linked number is different, but something else in the {one ? 'file' : 'files'} is.</p>}
-          <div className="paper-choices" role="radiogroup" aria-label="What to do">
-            {ways.map(([id, title, text]) => (
-              <button key={id} type="button" role="radio" aria-checked={choice === id} onClick={() => setChoice(id)}>
-                <span className="choice-dot" />
-                <span><strong>{title}</strong><small>{text}</small></span>
-              </button>
-            ))}
-          </div>
+          <ChoiceList label="What to do" value={choice} options={ways} onChange={setChoice} />
           <p className="hint">Do you want a number that never changes? Type it in your own text, without a link.</p>
         </div>
         <div className="foot">

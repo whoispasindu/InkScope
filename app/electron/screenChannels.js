@@ -15,10 +15,11 @@ const SHEET_FILES = [
 ]
 
 const REFERENCE_FILES = [{ name: 'BibTeX file', extensions: ['bib', 'bibtex'] }]
+const LOCKED_FILES = [{ name: 'Locked copy', extensions: ['age'] }]
 const PAPER_FILES = [{ name: 'ZIP file', extensions: ['zip'] }]
 
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, ask, files, projects, exports, papers, library, settings, showTheme, licencesFolder, closing }) {
+export function openScreenChannels({ page, ask, files, projects, exports, papers, library, copies, settings, showTheme, licencesFolder, closing }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -28,7 +29,7 @@ export function openScreenChannels({ page, ask, files, projects, exports, papers
       try {
         return { result: await act(event, ...values) }
       } catch (error) {
-        return { error: error.message, cancelled: error.cancelled === true }
+        return { error: error.message, cancelled: error.cancelled === true, reason: error.reason }
       }
     })
   }
@@ -36,15 +37,12 @@ export function openScreenChannels({ page, ask, files, projects, exports, papers
     const chosen = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), options)
     return chosen.canceled ? [] : chosen.filePaths
   }
-  const chooseSheetFile = async (event, name) => {
-    const chosen = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
-      title: 'Save as a file',
-      defaultPath: name,
-      filters: SHEET_FILES,
-      properties: ['showOverwriteConfirmation', 'createDirectory'],
-    })
+  /** The window of the system for a file name. It also asks before it replaces a file. Null if the user cancels. */
+  const chooseTarget = async (event, { title, name, filters }) => {
+    const chosen = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { title, defaultPath: name, filters, properties: ['showOverwriteConfirmation', 'createDirectory'] })
     return chosen.canceled ? null : chosen.filePath
   }
+  const chooseSheetFile = (event, name) => chooseTarget(event, { title: 'Save as a file', name, filters: SHEET_FILES })
   const chooseFolder = async (event, title) => (await choose(event, { title, properties: ['openDirectory', 'createDirectory'] }))[0] ?? null
 
   /** Runs a job that the screen can follow and stop under its number. */
@@ -137,15 +135,10 @@ export function openScreenChannels({ page, ask, files, projects, exports, papers
   allow('paper:compile', (event, values, job) => runJob(event, job, (follow) => papers.compile(values, follow)))
   allow('paper:last-pdf', () => papers.lastPdf())
   allow('paper:save-pdf', async (event) => {
-    const chosen = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
-      title: 'Save the PDF',
-      defaultPath: `${projects.current?.name ?? 'paper'}.pdf`,
-      filters: [{ name: 'PDF file', extensions: ['pdf'] }],
-      properties: ['showOverwriteConfirmation', 'createDirectory'],
-    })
-    if (chosen.canceled) return null
-    await papers.savePdf(chosen.filePath)
-    return path.basename(chosen.filePath)
+    const target = await chooseTarget(event, { title: 'Save the PDF', name: `${projects.current?.name ?? 'paper'}.pdf`, filters: [{ name: 'PDF file', extensions: ['pdf'] }] })
+    if (!target) return null
+    await papers.savePdf(target)
+    return path.basename(target)
   })
   allow('paper:open-file', async (_event, name) => {
     const problem = await shell.openPath(await papers.fileToOpen(name))
@@ -159,15 +152,7 @@ export function openScreenChannels({ page, ask, files, projects, exports, papers
   })
   allow('library:last-file', (_event, name) => library.lastFile(name))
   allow('library:save-file', (event, values) =>
-    library.save(values, async (name) => {
-      const chosen = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
-        title: 'Save a .bib file',
-        defaultPath: name,
-        filters: REFERENCE_FILES,
-        properties: ['showOverwriteConfirmation', 'createDirectory'],
-      })
-      return chosen.canceled ? null : chosen.filePath
-    }),
+    library.save(values, (name) => chooseTarget(event, { title: 'Save a .bib file', name, filters: REFERENCE_FILES })),
   )
   allow('library:open-doi', async (event, doi) => {
     const address = doiAddress(doi)
@@ -181,6 +166,18 @@ export function openScreenChannels({ page, ask, files, projects, exports, papers
     })
     if (response === 0) await shell.openExternal(address)
   })
+
+  allow('copies:sizes', () => copies.sizes())
+  allow('copies:make', (event, values, job) =>
+    runJob(event, job, (follow) => copies.make(values, (name) => chooseTarget(event, { title: 'Save the locked copy', name, filters: LOCKED_FILES }), follow)),
+  )
+  allow('copies:show-made', () => shell.showItemInFolder(copies.made))
+  allow('copies:choose', async (event) => {
+    const [file] = await choose(event, { title: 'Choose a locked copy', filters: LOCKED_FILES, properties: ['openFile'] })
+    return file ? copies.look(file) : null
+  })
+  allow('copies:place', (_event, file, parent) => copies.placeFor(file, parent))
+  allow('copies:open', (event, values, job) => runJob(event, job, (follow) => copies.open(values, follow)))
 
   allow('styles:list', () => settings.styles)
   allow('styles:save', (_event, style) => settings.saveStyle(style))

@@ -7,10 +7,11 @@ artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 files:
   - dist
   - electron
-  - '!node_modules'
+  # The builder adds the packages under `dependencies`. The screens have theirs inside dist.
+  - '!node_modules/**/*.{ts,map}'
 # Chromium's own words, for example in its menus. The app itself is in English.
 electronLanguages: [en, en-US]
-afterPack: build/checkLicences.js
+afterPack: build/afterPack.js
 extraResources:
   - from: ../engine/dist/inkscope-worker
     to: inkscope-worker

@@ -7,6 +7,8 @@ import { Closing } from './closing.js'
 import { startEngine } from './engine.js'
 import { Exports } from './exports.js'
 import { Library } from './library.js'
+import { LockedCopies } from './lockedCopies.js'
+import { runLockingJob } from './lockingJob.js'
 import { PaperCompiler } from './paperCompiler.js'
 import { askWithoutLatex } from './paperWrites.js'
 import { Papers } from './papers.js'
@@ -119,6 +121,7 @@ function start() {
     exports: new Exports({ ask, projects }),
     papers,
     library: new Library({ ask, files, papers, projects, settings }),
+    copies: new LockedCopies({ ask, files, papers, projects }),
   })
 
   const window = createWindow()
@@ -149,6 +152,19 @@ async function compileSample() {
   }
 }
 
+/** The size of a small locked file. Locking also opens the file again and checks it. */
+async function lockSample() {
+  const folder = await mkdtemp(path.join(app.getPath('temp'), 'inkscope-sample-'))
+  try {
+    const source = path.join(folder, 'sample.txt')
+    await writeFile(source, 'x = 1')
+    const { size } = await runLockingJob({ job: 'lock', source, target: path.join(folder, 'sample.age'), password: 'only for this test' })
+    return size
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}
+
 async function runSmokeTest(window) {
   try {
     await new Promise((done) => window.webContents.once('did-finish-load', done))
@@ -158,8 +174,8 @@ async function runSmokeTest(window) {
     const answerMs = Date.now() - started
     const nodeHidden = await run('typeof require === "undefined" && typeof process === "undefined"')
     const text = await run('document.body.innerText')
-    const paper = await compileSample()
-    console.log(JSON.stringify({ answer, nodeHidden, text, windowMs, answerMs, paper, enginePid: engine.pid }))
+    const [paper, locked] = await Promise.all([compileSample(), lockSample()])
+    console.log(JSON.stringify({ answer, nodeHidden, text, windowMs, answerMs, paper, locked, enginePid: engine.pid }))
   } catch (error) {
     console.log(JSON.stringify({ error: String(error) }))
   }

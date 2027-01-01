@@ -165,6 +165,16 @@ export function TextField({ value, onDone, label, placeholder, mono, numeric, lo
   )
 }
 
+/** How far a long job is. `done` is between 0 and 1. */
+export function ProgressBar({ label, done }: { label: string; done: number }) {
+  const percent = Math.round(done * 100)
+  return (
+    <div className="progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <div style={{ width: `${percent}%` }} />
+    </div>
+  )
+}
+
 /** A window over the screen. The focus starts inside and cannot leave it with Tab. */
 export function Dialog({ title, width, onClose, children }: { title: string; width: number; onClose?: () => void; children: ReactNode }) {
   const id = useId()

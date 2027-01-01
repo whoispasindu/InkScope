@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Dialog } from '../../shared/controls.tsx'
 import type { PaperLayout } from '../../shared/manuscript/paperEngine.ts'
-import { ChoiceList, type ChoiceOption } from './ChoiceList.tsx'
+import { ChoiceList, type ChoiceOption } from '../../shared/ChoiceList.tsx'
 
 const LAYOUTS: readonly ChoiceOption<PaperLayout>[] = [
   { id: 'two', title: 'Two columns', text: 'Looks like a page of a journal.' },
