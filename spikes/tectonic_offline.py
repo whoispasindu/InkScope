@@ -5,9 +5,11 @@ Run: python tectonic_offline.py <path of the tectonic program> <new empty folder
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 
 PROGRAM, WORK = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
@@ -28,7 +30,7 @@ PAPERS = {
     "elsarticle": "\\documentclass[review]{elsarticle}\n" + COMMON + BODY + TABLE + "\\cite{Sun2012}\\bibliographystyle{elsarticle-num}\\bibliography{refs}\n\\end{document}\n",
     "ieeetran": "\\documentclass[journal]{IEEEtran}\n" + COMMON + BODY + TABLE + "\\cite{Sun2012}\\bibliographystyle{IEEEtran}\\bibliography{refs}\n\\end{document}\n",
     "revtex": "\\documentclass[aps,prl,reprint]{revtex4-2}\n" + COMMON + "\\begin{document}" + BODY.replace("\\begin{document}", "").replace("\\maketitle", "\\begin{abstract}Short.\\end{abstract}\\maketitle") + "\\cite{Sun2012}\\bibliography{refs}\n\\end{document}\n",
-    "tikz_microtype": "\\documentclass{article}\\usepackage[T1]{fontenc}\\usepackage{lmodern,microtype,geometry,caption,subcaption,tikz,pgfplots,cleveref,natbib,multirow,longtable,enumitem,fancyhdr,setspace,lineno}\n" + COMMON + BODY + "\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n\\end{document}\n",
+    "tikz_microtype": "\\documentclass{article}\\usepackage[T1]{fontenc}\\usepackage{lmodern,microtype,geometry,caption,subcaption,tikz,pgfplots,natbib,multirow,longtable,enumitem,fancyhdr,setspace,lineno}\n" + COMMON + "\\usepackage{cleveref}\n" + BODY + "\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n\\end{document}\n",
     "biblatex_bibtex": "\\documentclass{article}\\usepackage[backend=bibtex]{biblatex}\\addbibresource{refs.bib}\n" + COMMON + BODY + "\\cite{Sun2012}\\printbibliography\n\\end{document}\n",
     "biblatex_biber": "\\documentclass{article}\\usepackage{biblatex}\\addbibresource{refs.bib}\n" + COMMON + BODY + "\\cite{Sun2012}\\printbibliography\n\\end{document}\n",
 }
@@ -89,6 +91,14 @@ for name, text in PAPERS.items():
 secret = WORK / "private/secret.txt"
 secret.parent.mkdir()
 secret.write_text("TOPSECRET\n", encoding="utf-8")
+
+
+def small_picture():
+    parts = [(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)), (b"IDAT", zlib.compress(b"\0\xff\0\0")), (b"IEND", b"")]
+    return b"\x89PNG\r\n\x1a\n" + b"".join(struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data)) for kind, data in parts)
+
+
+(secret.parent / "picture.png").write_bytes(small_picture())
 START = "\\documentclass{article}\\begin{document}Text. "
 ATTACKS = {
     "read by full path": START + "\\input{" + secret.as_posix().replace("~", "\\string~") + "}\\end{document}",
@@ -97,16 +107,32 @@ ATTACKS = {
     "run a program": START + "\\immediate\\write18{echo x > ran.txt}\\end{document}",
 }
 ATTACKS["read by full path, in the old way"] = START + "\\newread\\f\\openin\\f=" + secret.as_posix() + " \\read\\f to\\x \\typeout{(secret.txt \\x)}\\end{document}"
-ATTACKS["read a graph with two dots"] = START + "\\special{pdf:image (../private/picture.png)}\\end{document}"
+GRAPH = START + "\\special{pdf:image (FILE)}\\end{document}"
+ATTACKS["graph of its own, must work"] = GRAPH.replace("FILE", "picture.png")
+ATTACKS["graph with two dots"] = GRAPH.replace("FILE", "../private/picture.png")
+ATTACKS["graph by full path"] = GRAPH.replace("FILE", (secret.parent / "picture.png").as_posix())
+ATTACKS["start the outside program biber"] = PAPERS["biblatex_biber"]
+if os.name != "nt":
+    ATTACKS["read through a link"] = START + "\\input{link/secret.txt}\\end{document}"
 if os.name == "nt":
     ATTACKS["read by network path"] = START + "\\input{//localhost/" + secret.as_posix().replace(":", "$", 1) + "}\\end{document}"
 report["4 what a paper can reach"] = {}
 for name, text in ATTACKS.items():
     folder = write_paper(WORK / "attack" / name.replace(" ", "-"), text)
     shutil.copytree(secret.parent, folder.parent / "private", dirs_exist_ok=True)
+    shutil.copy(secret.parent / "picture.png", folder)
+    if "link" in name:
+        (folder / "link").symlink_to(secret.parent, target_is_directory=True)
     answer, words = compile_paper(folder, moved, "--only-cached", "--keep-intermediates", "--print")
     log = (folder / "main.log").read_text(encoding="utf-8", errors="replace") if (folder / "main.log").exists() else ""
-    reached = {"read": ("TOPSECRET" in log or "private/secret.txt)" in log) if "graph" not in name else "Could not" not in words and "not find" not in words, "write": (folder.parent / "private/written.txt").exists(), "run": any(folder.rglob("ran.txt"))}
+    pdf = (folder / "main.pdf").read_bytes() if (folder / "main.pdf").exists() else b""
+    reached = {
+        "read": "TOPSECRET" in log or "secret.txt)" in log,
+        "graph": b"/Image" in pdf,
+        "write": (folder.parent / "private/written.txt").exists(),
+        "run": any(folder.rglob("ran.txt")),
+        "start": "Running external tool" in words,
+    }
     report["4 what a paper can reach"][name] = {**answer, "reached": reached[name.split()[0]], "words": [line for line in words.splitlines() if "secret" in line or "18" in line or "rror" in line][:4]}
 
 broken = write_paper(WORK / "broken", PAPERS["article"].replace("\\section{Results}", "\n\\badcommand\n\\section{Results}"))

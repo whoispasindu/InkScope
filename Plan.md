@@ -45,7 +45,7 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Built. A statistics review is still needed. |
 | **Release 0.2** | **Analysis** | | Published, 1 January 2027 |
 | 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Done |
-| 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Not started |
+| 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Design waiting for approval |
 | **Release 0.3** | **Paper** | | |
 | 11. References | Import a library and cite from the app | M | Not started |
 | 12. Version 1.0 | Locked copies, submission check, security review, all three systems | L | Not started |
@@ -124,7 +124,7 @@ No app can honestly promise to be "fully secured". Our promise is specific:
 | **Opening a stranger's project is safe** | No macros or scripts run. Formulas allow only a fixed list of functions. Unsafe file paths are refused. |
 | **The screens cannot reach your files directly** | Electron's sandbox and context isolation stay on, Node.js stays off in the screens, and only a short list of checked commands is allowed. |
 | **No open network door** | The window talks to Python through a private pipe, not a local web server. |
-| **LaTeX cannot run programs** | Tectonic's untrusted mode, with no network. |
+| **LaTeX cannot run programs or reach other files** | Our own build of Tectonic. It works without the network, refuses files outside the paper's folder, and starts no other program. |
 | **Locked copies** | One encrypted file for storing or sharing, made with a well-known encryption library. We never invent our own. |
 
 Limits we must tell users: the project you are working on is normal files, so use BitLocker, FileVault or Linux disk encryption to protect the computer itself. **If you lose the password of a locked copy, nobody can recover it.**
@@ -381,7 +381,8 @@ Repeat the release checks, with testers from all four fields.
 
 ### Phase 10. Paper editor
 
-- [ ] Test Tectonic offline with an empty cache first. If it fails, use an installed TeX Live or Overleaf.
+- [x] Test Tectonic offline with an empty cache first. It fails with an empty cache and works when the LaTeX files come with the app (`spikes/README.md`).
+- [ ] Build Tectonic ourselves, so a paper stays in its folder, and collect the LaTeX files that come with the app.
 - [ ] Design and approve the screens for this phase.
 - [ ] LaTeX editor with files, outline and search, beside the PDF.
 - [ ] Insert linked numbers and figures at the cursor.

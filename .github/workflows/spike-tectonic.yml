@@ -13,38 +13,6 @@ defaults:
   run:
     shell: bash
 jobs:
-  packages:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            file: tectonic-0.17.0-x86_64-pc-windows-msvc.zip
-            sha256: f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f
-          - os: macos-latest
-            file: tectonic-0.17.0-aarch64-apple-darwin.tar.gz
-            sha256: a3f1cac7c5678f01661a92212f58480ae3b0634115d880dbc59e2953ded45667
-          - os: ubuntu-latest
-            file: tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz
-            sha256: 8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7
-    name: packages (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-      - name: Get Tectonic and check that it is the expected file
-        run: |
-          mkdir program
-          curl -fsSL -o "$FILE" "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/$FILE"
-          python -c "import hashlib,sys; assert hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest() == sys.argv[2]" "$FILE" "$SHA256"
-          case "$FILE" in *.zip) python -m zipfile -e "$FILE" program;; *) tar -xzf "$FILE" -C program;; esac
-        env:
-          FILE: ${{ matrix.file }}
-          SHA256: ${{ matrix.sha256 }}
-      - run: python -X utf8 spikes/tectonic_packages.py program/tectonic* ../work
   lock:
     strategy:
       fail-fast: false

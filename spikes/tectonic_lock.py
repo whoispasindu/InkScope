@@ -34,4 +34,9 @@ change("src/driver.rs", "            let real_path = root.join(name);\n         
             }}
             let real_path = root.join(name);
             let byte_len""")
+# Outside programs: a paper that uses biber makes Tectonic start one. Stop with a clear message instead.
+change("src/driver.rs", "        status.note_highlighted(\"Running external tool \"", """        if !tool.argv.is_empty() {
+            return Err(Error::msg("this paper needs the outside program biber"));
+        }
+        status.note_highlighted(\"Running external tool \"""")
 print("Changed")
