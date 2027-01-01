@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EMPTY_REVIEW, useApp, type PaperView } from '../shared/app.ts'
+import type { MenuItem } from '../shared/controls.tsx'
 import { askApp, type Project } from '../shared/engine.ts'
 import { Icon } from '../shared/Icon.tsx'
 import type { FoundPaper, Paper, PaperLayout } from '../shared/manuscript/paperEngine.ts'
@@ -8,10 +9,15 @@ import { ReportOutline } from '../shared/report/ReportOutline.tsx'
 import { ReportWarning } from '../shared/report/ReportWarning.tsx'
 import { useSections } from '../shared/report/useSections.ts'
 import { useOpenSheet } from '../shared/sheet/useOpenSheet.ts'
-import { day, many } from '../shared/text.ts'
+import { day, keys, many } from '../shared/text.ts'
 import { AskDialog } from './AskDialog.tsx'
 import { ChangedFilesDialog } from './ChangedFilesDialog.tsx'
 import { NewPaperDialog } from './editor/NewPaperDialog.tsx'
+import { PaperOutline } from './editor/PaperOutline.tsx'
+import { isLatexFile } from './editor/paperEditor.ts'
+import { useWrite, type Write } from './editor/useWrite.ts'
+import { WriteDialogs } from './editor/WriteDialogs.tsx'
+import { WriteView } from './editor/WriteView.tsx'
 import { LinkDialog } from './LinkDialog.tsx'
 import { LinkPaperDialog } from './LinkPaperDialog.tsx'
 import { LinksView } from './LinksView.tsx'
@@ -25,10 +31,10 @@ import { StartPaper } from './StartPaper.tsx'
 import { useNewFigures, type NewFigure } from './useNewFigures.ts'
 import { VersionsView } from './VersionsView.tsx'
 
-const VIEWS: readonly (readonly [PaperView, string])[] = [['links', 'Linked numbers'], ['review', 'Review changes'], ['versions', 'Versions']]
+const VIEWS: readonly (readonly [PaperView, string])[] = [['write', 'Write'], ['links', 'Linked numbers'], ['review', 'Review changes'], ['versions', 'Versions']]
 type OpenDialog = 'new' | 'overleaf' | 'changed' | 'back' | 'unlink' | null
 
-/** The page for the LaTeX paper of the project: linked numbers, what changes in the paper, and its versions */
+/** The page for the LaTeX paper of the project: its text, linked numbers, what changes in the paper, and its versions */
 export function ManuscriptScreen({ project }: { project: Project }) {
   const app = useApp()
   const { attempt, say, setProject, readPaper, paperView: view, showPaper, paperProblem, changePaper, linking, linkToPaper, review: draft, setReview } = app
@@ -39,8 +45,10 @@ export function ManuscriptScreen({ project }: { project: Project }) {
   const [pickedNumber, setPickedNumber] = useState('')
   const [pickedVersion, setPickedVersion] = useState(0)
   const sections = useSections(['file'])
+  const write = useWrite(app.writing, paper)
   const changes = paper && pickedChanges(paper.review, draft)
   const isReview = view === 'review'
+  const editor = view === 'write' && write?.texts.ready && !paper?.problem ? write : null
   const { figures: drawn, busy: drawing } = useNewFigures(project, isReview && changes ? changes.figures.map((figure) => figure.figure) : [])
   useEffect(() => {
     document.querySelector('.report-scroll')?.scrollTo(0, 0)
@@ -81,7 +89,8 @@ export function ManuscriptScreen({ project }: { project: Project }) {
     if (!made) return
     setPickedVersion(made.version)
     setReview(EMPTY_REVIEW)
-    say(`The paper has the numbers of version ${number} again. Compile the paper to see them.`)
+    app.writing?.pdf.soon()
+    say(`The paper has the numbers of version ${number} again.`)
   }
   const approve = async () => {
     if (!paper || !changes) return
@@ -94,7 +103,8 @@ export function ManuscriptScreen({ project }: { project: Project }) {
     setReview(EMPTY_REVIEW)
     setPickedVersion(0)
     showPaper('links')
-    say(`Version ${made.version} is in the paper now. Compile the paper to see it.`)
+    app.writing?.pdf.soon()
+    say(`Version ${made.version} is in the paper now.`)
   }
 
   const review = paper?.review
@@ -102,27 +112,52 @@ export function ManuscriptScreen({ project }: { project: Project }) {
   const version = review?.versions.find((item) => item.number === pickedVersion) ?? review?.versions.at(-1)
   const off = !paper
   const openOverleaf = { text: 'Save for Overleaf', off, run: () => setDialog('overleaf') }
-  const panel = !paper || !changes ? null : isReview ? <ReviewPanel changes={changes} /> : view === 'versions' ? <VersionsPanel /> : number ? <NumberPanel key={number.id} project={project} paper={paper} number={number} /> : null
+  const readAgain = () => {
+    readPaper()
+    void app.writing?.texts.read()
+  }
+  const changedOutside = review && review.changed_files.length > 0 && (
+    <ReportWarning text={<><strong>{review.changed_files.map((changed) => `generated/${changed.file}`).join(', ')} {review.changed_files.length === 1 ? 'was' : 'were'} changed outside InkScope.</strong> Nothing was replaced. You cannot approve until you decide.</>}>
+      <button className="box" onClick={() => setDialog('changed')}>Compare and decide</button>
+    </ReportWarning>
+  )
+  const panel = !paper || !changes || view === 'write' ? null : isReview ? <ReviewPanel changes={changes} /> : view === 'versions' ? <VersionsPanel /> : number ? <NumberPanel key={number.id} project={project} paper={paper} number={number} /> : null
   return (
     <>
       <ProjectFrame
         project={project}
         onSheet={(id) => openSheet(project.tables.find((table) => table.id === id)!)}
-        file={[openOverleaf]}
+        text={editor?.now.file}
+        wrongText={write?.wrongFile}
+        file={[
+          { text: 'New text file', off: !write?.texts.ready, run: () => write?.setDialog({ kind: 'new' }) },
+          { text: 'Save the PDF…', off: !write?.pdf.pdf, run: () => write?.askSavePdf() },
+          openOverleaf,
+        ]}
+        edit={editor ? [{ text: 'Find and replace', keys: keys('Ctrl+F'), run: editor.find }] : []}
+        view={editor ? viewItems(editor) : []}
+        history={editor ? { undo: editor.editor.undo, redo: editor.editor.redo, canUndo: editor.now.canUndo, canRedo: editor.now.canRedo } : undefined}
         menus={[{
           name: 'Manuscript',
           items: [
+            { text: 'Recompile', keys: keys('Ctrl+Enter'), off: !editor, run: () => void editor?.writing.pdf.compile() },
             { text: 'Link a number or graph', off, run: () => linkToPaper({}) },
             { text: 'Review changes', off, run: () => showPaper('review') },
             { text: 'Versions', off, run: () => showPaper('versions') },
-            { text: 'Read the paper again', off, run: readPaper },
+            { text: 'Read the paper again', off, run: readAgain },
+            { text: 'Open in another program', off: !write?.now.file, run: () => void attempt(() => askApp('openPaperFile', write!.now.file)) },
             { text: 'Unlink this paper', off: !project.paper.linked, run: () => setDialog('unlink') },
           ],
         }]}
-        side={(done) => paper && changes && <ReportOutline name="On this page" parts={outlineOf(paper, changes, view)} goTo={sections.goTo} onPick={done} />}
+        side={(done) => editor ? <PaperOutline parts={editor.outline} onGo={(part) => {
+          app.openPaperFile(part.file, part.line)
+          done()
+        }} /> : paper && changes && view !== 'write' && <ReportOutline name="On this page" parts={outlineOf(paper, changes, view)} goTo={sections.goTo} onPick={done} />}
         panelName="settings"
         panel={panel}
-        status={<><span>{statusOf(project, paper)}</span><span className="project-space" /></>}
+        busy={write?.pdf.busy ? 'Compiling…' : ''}
+        unsaved={write?.unsaved}
+        status={<><span>{editor ? editor.status : statusOf(project, paper)}</span><span className="project-space" /></>}
       >
         {paper && (
           <div className="report-toolbar">
@@ -134,11 +169,13 @@ export function ManuscriptScreen({ project }: { project: Project }) {
             <button className="box" onClick={() => linkToPaper({})}><Icon name="plus" size={15} />Link a number or graph</button>
             <span className="project-space" />
             <button className="box" onClick={openOverleaf.run}><Icon name="save" size={16} />Save for Overleaf</button>
-            <button className="tool" title="Read the paper again" aria-label="Read the paper again" onClick={readPaper}><Icon name="again" /></button>
+            <button className="tool" title="Read the paper again" aria-label="Read the paper again" onClick={readAgain}><Icon name="again" /></button>
           </div>
         )}
         {!project.paper.linked && <StartPaper problem={project.paper.problem} onNew={() => setDialog('new')} onFolder={() => void choose('choosePaperFolder')} onZip={() => void choose('choosePaperZip')} />}
-        {project.paper.linked && (
+        {editor && review && review.changed_files.length > 0 && changedOutside}
+        {editor && <WriteView project={project} paper={paper} write={editor} onLink={(kind) => linkToPaper({ kind })} onLinkedNumbers={() => showPaper('links')} />}
+        {project.paper.linked && !editor && (
           <div className="report-scroll" tabIndex={0} role="region" aria-label={VIEWS.find(([id]) => id === view)![1]} aria-busy={app.paperBusy}>
             <div className="report">
               {!paper && <p className="report-note" role="status">{paperProblem || 'Reading the paper…'}</p>}
@@ -147,11 +184,8 @@ export function ManuscriptScreen({ project }: { project: Project }) {
                   <button className="box" onClick={() => void choose(paper.source === 'copy' ? 'choosePaperZip' : 'choosePaperFolder')}>{paper.source === 'copy' ? 'Open a ZIP file' : 'Choose the folder'}</button>
                 </ReportWarning>
               )}
-              {review && review.changed_files.length > 0 && (
-                <ReportWarning text={<><strong>{review.changed_files.map((changed) => `generated/${changed.file}`).join(', ')} {review.changed_files.length === 1 ? 'was' : 'were'} changed outside InkScope.</strong> Nothing was replaced. You cannot approve until you decide.</>}>
-                  <button className="box" onClick={() => setDialog('changed')}>Compare and decide</button>
-                </ReportWarning>
-              )}
+              {view === 'write' && paper && !paper.problem && <p className="report-note" role="status">{write?.texts.problem || 'Reading the paper…'}</p>}
+              {changedOutside}
               {paper && view === 'links' && <LinksView project={project} paper={paper} sections={sections} chosen={number} onChoose={(item) => setPickedNumber(item.id)} />}
               {paper && changes && isReview && <ReviewView project={project} paper={paper} sections={sections} changes={changes} drawn={drawn} />}
               {paper && view === 'versions' && <VersionsView project={project} paper={paper} sections={sections} chosen={version} onChoose={(item) => setPickedVersion(item.number)} onGoBack={() => setDialog('back')} />}
@@ -172,8 +206,9 @@ export function ManuscriptScreen({ project }: { project: Project }) {
       {found && <LinkPaperDialog found={found} before={paper?.main ?? ''} onLink={(main) => void link(found, main)} onClose={() => setFound(null)} />}
       {linking && paper && <LinkDialog project={project} paper={paper} start={linking} onClose={() => linkToPaper(null)} onLinked={(id) => {
         setPickedNumber(id)
-        showPaper('links')
+        if (view !== 'write') showPaper('links')
       }} />}
+      {write && <WriteDialogs write={write} />}
       {dialog === 'new' && <NewPaperDialog title={project.name} onStart={(title, layout) => void startPaper(title, layout)} onClose={() => setDialog(null)} />}
       {dialog === 'overleaf' && review && <OverleafDialog review={review} onSave={() => void saveForOverleaf()} onZip={() => void choose('choosePaperZip')} onClose={() => setDialog(null)} />}
       {dialog === 'changed' && review && <ChangedFilesDialog review={review} onClose={() => setDialog(null)} />}
@@ -191,6 +226,18 @@ export function ManuscriptScreen({ project }: { project: Project }) {
       )}
     </>
   )
+}
+
+/** The two editors and the two halves, for the menu “View” */
+function viewItems({ editor, now, show, layout, file }: Write): MenuItem[] {
+  const hasVisual = Boolean(file && !file.locked && isLatexFile(file.name))
+  return [
+    { text: 'Code Editor', chosen: now.kind === 'code', run: () => editor.show('code') },
+    { text: 'Visual Editor', chosen: now.kind === 'visual', off: !hasVisual, run: () => editor.show('visual') },
+    { text: 'Text and PDF', chosen: layout.show === 'both', run: () => show.change({ show: 'both' }) },
+    { text: 'Only the text', chosen: layout.show === 'text', run: () => show.change({ show: 'text' }) },
+    { text: 'Only the PDF', chosen: layout.show === 'pdf', run: () => show.change({ show: 'pdf' }) },
+  ]
 }
 
 function statusOf(project: Project, paper: Paper | null): string {

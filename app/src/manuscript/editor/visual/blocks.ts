@@ -45,8 +45,12 @@ const NOTHING_ELSE = /^\s*(?:\[[^\]\n]*\])?(?:\s|%.*|\\(?:centering|small|footno
 
 /** Cuts a text into the parts that the Visual Editor shows. Between two parts there are only empty lines. */
 export function blocksOf(latex: Latex): Block[] {
-  return new BlockReader(latex).read()
+  const blocks = known.get(latex) ?? new BlockReader(latex).read()
+  known.set(latex, blocks)
+  return blocks
 }
+
+const known = new WeakMap<Latex, Block[]>()
 
 class BlockReader {
   #latex: Latex

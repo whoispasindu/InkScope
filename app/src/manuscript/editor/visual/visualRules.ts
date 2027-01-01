@@ -155,11 +155,13 @@ export function cutsFor(state: EditorState, cut: Span, isReplaced: boolean): Spa
 
 /** An empty line needs another one above and below, or the new words would belong to the next paragraph. */
 function aroundNewParagraph(state: EditorState, at: number): [string, string] {
-  const { doc } = state
-  const line = doc.lineAt(at)
-  if (line.text.trim() || placeAt(state.field(visualField), at)?.block !== -1) return ['', '']
+  return state.doc.lineAt(at).text.trim() || placeAt(state.field(visualField), at)?.block !== -1 ? ['', ''] : emptyLinesAround(state, { from: at, to: at })
+}
+
+/** The line ends that these lines still need above and below, to be a paragraph of their own */
+export function emptyLinesAround({ doc }: EditorState, { from, to }: Span): [string, string] {
   const isFull = (number: number) => number >= 1 && number <= doc.lines && doc.line(number).text.trim() !== ''
-  return [isFull(line.number - 1) ? '\n' : '', isFull(line.number + 1) ? '\n' : '']
+  return [isFull(doc.lineAt(from).number - 1) ? '\n' : '', isFull(doc.lineAt(to).number + 1) ? '\n' : '']
 }
 
 const AFTER_COMMAND = /\\[A-Za-z]+\*?(?:\[[^\]\n]*\]|\{[^{}\n]*\})*$/

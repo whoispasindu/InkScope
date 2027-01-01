@@ -65,3 +65,4 @@
 .item-tab-list > button:not(.tool) { height: 28px; max-width: 210px; padding: 0 10px; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-tab); }
 .item-tab-list > button[aria-current='true'] { background: var(--chosen-tab); color: var(--link); font-weight: 600; }
 .item-name { width: 250px; padding: 1px 13px 13px; }
+.side-none { margin: 4px 9px 8px; font-size: 12.5px; line-height: 1.45; color: var(--text-quiet); }

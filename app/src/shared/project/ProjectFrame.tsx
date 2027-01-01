@@ -20,6 +20,9 @@ interface ProjectFrameProps {
   figure?: string
   /** The ID of the open analysis */
   analysis?: string
+  /** The open text file of the paper, and the one with a mistake */
+  text?: string
+  wrongText?: string
   onSheet: (id: string) => void
   /** Menu items of this page. They come after the ones that every page has. */
   file?: MenuItem[]
@@ -31,6 +34,9 @@ interface ProjectFrameProps {
   panelName: string
   panel: ReactNode
   status: ReactNode
+  /** What the page itself is doing now, and a file that is not saved */
+  busy?: string
+  unsaved?: string
   /** A main button at the end of the top bar */
   action?: ReactNode
   /** Undo and redo of the page itself, for changes that are not in the project yet */
@@ -41,7 +47,7 @@ interface ProjectFrameProps {
 type OpenDialog = 'search' | 'guide' | 'shortcuts' | 'about' | null
 
 /** Everything around a page of a project: menus, project list, tabs, undo, side panel and the line at the bottom. */
-export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet, file = [], edit = [], view = [], menus, side, panelName, panel, status, action, history, children }: ProjectFrameProps) {
+export function ProjectFrame({ project, sheet, graph, figure, analysis, text, wrongText, onSheet, file = [], edit = [], view = [], menus, side, panelName, panel, status, busy, unsaved, action, history, children }: ProjectFrameProps) {
   const { chooseFiles, show, attempt, undo, redo, waiting, saveFailed, exportFigure, screen, paper, paperView, showPaper } = useApp()
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const { showLeft, showRight, leftCovers, setLeft, toggleLeft, toggleRight } = useSidePanels()
@@ -61,7 +67,7 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet,
       name: 'View',
       items: [
         { text: `${showLeft ? 'Hide' : 'Show'} project list`, run: toggleLeft },
-        { text: `${showRight ? 'Hide' : 'Show'} ${panelName}`, run: toggleRight },
+        { text: `${showRight ? 'Hide' : 'Show'} ${panelName}`, off: !panel, run: toggleRight },
         ...view,
       ],
     },
@@ -79,8 +85,8 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet,
   // With the screen, not after it: a fast Ctrl+Y after an undo must already be allowed.
   useLayoutEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (dialog || !isCommand(event) || event.altKey) return
-      const typing = (event.target as HTMLElement).matches('input:not([data-saved]), textarea')
+      if (event.defaultPrevented || dialog || !isCommand(event) || event.altKey) return
+      const typing = (event.target as HTMLElement).closest('input:not([data-saved]), textarea, .cm-editor') !== null
       const letter = event.key.toLowerCase()
       const isRedo = letter === 'y' || (letter === 'z' && event.shiftKey)
       const item: MenuItem | undefined = isRedo ? again : { k: search, i: importData, o: otherProject, e: exportIt[0], z: back }[letter]
@@ -104,7 +110,7 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet,
               <button className="tool" title="Import data" aria-label="Import data into this project" onClick={importData.run}><Icon name="plus" /></button>
               <button className="tool" title="Hide project list" aria-label="Hide project list" onClick={toggleLeft}><Icon name="leftPanel" /></button>
             </div>
-            <ProjectTree project={project} sheet={sheet} graph={graph} figure={figure} analysis={analysis} onSheet={onSheet} onPick={afterPick} />
+            <ProjectTree project={project} sheet={sheet} graph={graph} figure={figure} analysis={analysis} text={text} wrongText={wrongText} onSheet={onSheet} onPick={afterPick} />
             {side(afterPick)}
           </nav>
         )}
@@ -125,7 +131,7 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet,
               <button className={screen === 'manuscript' ? 'box big review-button' : 'box big'} onClick={() => showPaper('review')}><Icon name="manuscript" />Review changes</button>
             )}
             {exportIt.map((item) => <button key="export" className="main big" title={`Export (${item.keys})`} onClick={item.run}><Icon name="export" />Export</button>)}
-            <button className="tool" title={`Show or hide ${panelName}`} aria-label={`Show or hide ${panelName}`} aria-pressed={showRight} onClick={toggleRight}><Icon name="rightPanel" /></button>
+            <button className="tool" title={panel ? `Show or hide ${panelName}` : `This view has no ${panelName}`} aria-label={`Show or hide ${panelName}`} aria-pressed={Boolean(panel) && showRight} disabled={!panel} onClick={toggleRight}><Icon name="rightPanel" /></button>
           </div>
           <div className="body">
             <main className="project-main">
@@ -137,11 +143,11 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet,
         </div>
       </div>
       <footer className="status-bar">
-        <span className={waiting ? 'project-state busy' : 'project-state'}>{waiting ? 'Working…' : 'Ready'}</span>
+        <span className={waiting || busy ? 'project-state busy' : 'project-state'}>{waiting ? 'Working…' : busy || 'Ready'}</span>
         {status}
-        <span className={saveFailed ? 'project-saved failed' : 'project-saved'}>
-          <Icon name={saveFailed ? 'warn' : 'okay'} size={14} />
-          {saveFailed ? 'Not saved' : project.saved ? 'Saved on this computer' : 'Saving…'}
+        <span className={saveFailed || unsaved ? 'project-saved failed' : 'project-saved'}>
+          <Icon name={saveFailed || unsaved ? 'warn' : 'okay'} size={14} />
+          {saveFailed ? 'Not saved' : unsaved ? `${unsaved} is not saved yet` : project.saved ? 'Saved on this computer' : 'Saving…'}
         </span>
       </footer>
       {dialog === 'search' && <SearchDialog project={project} commands={allMenus.flatMap((menu) => menu.items).filter((item) => item !== search)} onClose={() => setDialog(null)} />}

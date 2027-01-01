@@ -22,6 +22,7 @@
   --text-formula: light-dark(#6a50a8, #baa7f8);
   --text-column: light-dark(#384457, #c1cddf);
   --link: light-dark(#0062d1, #7db4ff);
+  --text-tag: light-dark(#24697a, #7cc4d6);
   --text-chosen: light-dark(#045cb4, #8fc1ff);
   --text-warn: light-dark(#8a4a03, #e8ab7c);
   --text-bad: light-dark(#a3260f, #ff9e8a);
@@ -79,6 +80,13 @@
   --edited: light-dark(#fff0c5, #453a16);
   --excluded: light-dark(#eef0f3, #2a2d33);
   --wrong: light-dark(#ffe3dc, #4a241d);
+
+  /* Paper editor */
+  --mistake: light-dark(#fdf0ee, #33201e);
+  --mistake-line: light-dark(#efc4bd, #6b3a34);
+  --number-in-text: light-dark(#f1ebfc, #2f2842);
+  --found: light-dark(#ffe08a, #6b5512);
+  --cursor-line: light-dark(#f4f6fa, #24282f);
 
   /* Blue parts */
   --main: #0a6fe6;

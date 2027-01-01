@@ -112,6 +112,9 @@ export const OPERATOR_SYMBOLS: Record<string, string> = {
   lbrace: '{', rbrace: '}', lbrack: '[', rbrack: ']',
 }
 
+/** One sign by the name of its command, for a button */
+export const formulaSign = (name: string) => [LOWER_GREEK, UPPER_GREEK, IDENT_SYMBOLS, LIMIT_BIG_OPS, OPERATOR_SYMBOLS].find((signs) => Object.hasOwn(signs, name))?.[name] ?? name
+
 export const NOT_RELATIONS: Record<string, string> = {
   in: '∉', subset: '⊄', supset: '⊅', subseteq: '⊈', supseteq: '⊉',
   equiv: '≢', approx: '≉', sim: '≁', simeq: '≄', cong: '≇',

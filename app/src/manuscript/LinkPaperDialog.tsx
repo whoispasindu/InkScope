@@ -26,7 +26,7 @@ export function LinkPaperDialog({ found, before, onLink, onClose }: { found: Fou
         </ul>
         {!loads && (
           <>
-            <p className="paper-line-text">Put this line in <strong>{main}</strong>, before <span className="mono">\begin{'{document}'}</span>. InkScope does not write in your files, so please add it yourself.</p>
+            <p className="paper-line-text">Put this line in <strong>{main}</strong>, before <span className="mono">\begin{'{document}'}</span>. InkScope never changes your text by itself, so please add it.</p>
             <div className="paper-line"><span className="mono">{INPUT_LINE}</span><button className="box" onClick={() => copyText(INPUT_LINE)}><Icon name="copy" size={15} />Copy</button></div>
           </>
         )}

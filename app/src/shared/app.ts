@@ -2,6 +2,7 @@ import { createContext, useContext, type Dispatch, type SetStateAction } from 'r
 import type { AnalysisSettings, Changed, ChosenFile, GraphKind, Project, Requests } from './engine.ts'
 import type { PaperChange, PaperRequests } from './manuscript/paperEngine.ts'
 import type { usePaper } from './manuscript/usePaper.ts'
+import type { Writing } from './manuscript/useWriting.ts'
 import type { Selection } from './sheet/sheet.ts'
 
 export type ScreenName = 'start' | 'import' | 'worksheet' | 'graph' | 'new graph' | 'page' | 'analysis' | 'manuscript' | 'export'
@@ -13,8 +14,8 @@ export interface NewGraph {
   kind?: GraphKind
 }
 
-/** The three views of the Manuscript tab */
-export type PaperView = 'links' | 'review' | 'versions'
+/** The views of the Manuscript tab */
+export type PaperView = 'write' | 'links' | 'review' | 'versions'
 
 /** What the user chose in a review that is not approved yet */
 export interface ReviewDraft {
@@ -65,10 +66,14 @@ export interface AppState extends ReturnType<typeof usePaper> {
   paperView: PaperView
   /** Shows a view of the Manuscript tab. */
   showPaper: (view: PaperView) => void
+  /** The texts and the PDF of the paper. Null without a paper */
+  writing: Writing | null
+  /** Opens a text file of the paper in the editor, at a line. */
+  openPaperFile: (file: string, line?: number) => void
   review: ReviewDraft
   setReview: Dispatch<SetStateAction<ReviewDraft>>
   /** The report, graph or page that the window for a new link starts with. Null if the window is closed. */
-  linking: { report?: string; figure?: string } | null
+  linking: { kind?: 'number' | 'graph'; report?: string; figure?: string } | null
   /** Shows the window for a new link on the Manuscript tab, or closes it. */
   linkToPaper: (start: AppState['linking']) => void
   /** The same as `change`, for the linked numbers and the files of the paper */

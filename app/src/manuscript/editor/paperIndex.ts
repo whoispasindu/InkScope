@@ -108,7 +108,7 @@ export function loadedFile(written: string, main: string, names: ReadonlySet<str
 }
 
 /** The headings, figures and tables, in the order of the finished paper */
-export function outlineOf(files: NamedText[], main: string, values: Record<string, string> = {}): OutlinePart[] {
+export function outlineOf(files: readonly NamedText[], main: string, values: Record<string, string> = {}): OutlinePart[] {
   const texts = new Map(files.map((file) => [file.name, file.text]))
   const names = new Set(texts.keys())
   const parts: OutlinePart[] = []
@@ -168,7 +168,7 @@ function captionIn(latex: Latex, span: Span, values: Record<string, string>): st
 }
 
 /** Every \label{…} of the paper */
-export function labelsOf(files: NamedText[]): string[] {
+export function labelsOf(files: readonly NamedText[]): string[] {
   const labels = new Set<string>()
   for (const { name, text } of files) {
     if (!name.endsWith('.tex')) continue
@@ -185,7 +185,7 @@ export function labelsOf(files: NamedText[]): string[] {
 const CITES = /^(?:no|[Cc]|paren|text|auto|foot|super|full)?cite[a-z]*\*?$/
 
 /** The keys of all sources that the text uses. “*” means every one. */
-export function citedKeys(files: NamedText[]): Set<string> {
+export function citedKeys(files: readonly NamedText[]): Set<string> {
   const keys = new Set<string>()
   for (const { name, text } of files) {
     if (!name.endsWith('.tex')) continue
@@ -199,7 +199,7 @@ export function citedKeys(files: NamedText[]): Set<string> {
 }
 
 /** Every place where a command such as \meanA is used */
-export function usesOf(command: string, files: NamedText[]): TextPlace[] {
+export function usesOf(command: string, files: readonly NamedText[]): TextPlace[] {
   return files.flatMap(({ name: file, text }) => {
     if (!file.endsWith('.tex') || !text.includes(`\\${command}`)) return []
     const line = lineCounter(text)
@@ -214,7 +214,7 @@ function placeAt(file: string, text: string, { from, to }: Span, line: number): 
 }
 
 /** Words in all files, without a difference between upper and lower case. `more` counts the places that are left out. */
-export function findInFiles(words: string, files: NamedText[], most = 200): { places: TextPlace[]; more: number } {
+export function findInFiles(words: string, files: readonly NamedText[], most = 200): { places: TextPlace[]; more: number } {
   const places: TextPlace[] = []
   let more = 0
   if (!words) return { places, more }
