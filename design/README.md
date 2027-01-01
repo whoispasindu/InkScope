@@ -16,7 +16,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Tests | Same artifact, the frame called Tests | Approved, 1 January 2027 |
 | Box and violin plots | Same artifact, the frame called Box and violin | Approved, 1 January 2027 |
 | Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Approved, 1 January 2027 |
-| Paper editor | Same artifact, the frames called Write the paper, A mistake in the paper, A package is missing, File changed outside, and Start a new paper | Waiting for approval |
+| Paper editor | Same artifact, the frames called Write the paper, Visual Editor, A mistake in the paper, A package is missing, File changed outside, and Start a new paper | Waiting for approval |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -287,14 +287,19 @@ How the new screens work. The owner approved these points together with the scre
 | **Change** | Recompile uses our main blue, and the area behind the PDF is light gray like the Graph page |
 | **Add** | Insert a linked number at the cursor, and show where each number is used |
 | **Add** | Notice when a file was changed outside the app, for example in Overleaf |
-| **Remove for now** | Visual Editor. It is in the "Later" list, because it can damage LaTeX it does not understand. |
+| **Keep** | The switch between Code Editor and Visual Editor, as in the original and in Overleaf |
 | **Remove for now** | The two arrows that jump between text and PDF. They are in the "Later" list too. |
 
-What the five frames decide. They wait for approval:
+What the six frames decide. They wait for approval. The second version follows two Overleaf videos from the owner: a two-column paper on the right, and a Code Editor and a Visual Editor on the left.
 
 | Part | Decision |
 | --- | --- |
 | **Place** | "Write" becomes the first view of the Manuscript tab, before Linked numbers, Review changes and Versions. It has no settings panel, so the text and the PDF get the room. |
+| **Two editors** | One switch above the text: Code Editor shows the LaTeX, Visual Editor shows the same file as a finished text. Both change the same file, and the place in the text stays. |
+| **Visual Editor** | Headings, formulas, figures, tables, lists, citations and labels look finished. A click on a formula opens the LaTeX of that formula only. |
+| **Safe LaTeX** | The Visual Editor changes only the part that was edited. All other text stays exactly the same, letter by letter. A part that it does not understand is shown as LaTeX and left alone. An automatic test must check this. |
+| **Tools** | One row for both editors: kind of text, bold, italic, linked number, graph, table, formula, lists, symbols, cite and refer. |
+| **The PDF** | Shown as the pages really are, with two columns when the paper has them. |
 | **Saving** | The text saves by itself after a short pause. |
 | **Compiling** | After a short pause, or with Recompile or Ctrl+Enter. InkScope does not compile while a command is half typed. Automatic compiling can be switched off. |
 | **Linked numbers** | Purple in the text. With the cursor in one, a line under the text shows its value, its meaning and its places. Typing `\` suggests linked numbers first. |
@@ -304,7 +309,7 @@ What the five frames decide. They wait for approval:
 | **A mistake** | Plain words first, then LaTeX's own words, a button that goes to the line, and a correction when a name is nearly right. The old PDF stays, with a yellow line that says so. |
 | **Missing package** | InkScope asks before it downloads. It sends only the names of the package files, never the paper. |
 | **Changed outside** | A file changed only outside is loaded without a question. If both sides changed, InkScope saves nothing, shows both texts and asks. The other text is kept as a copy in the project. |
-| **New paper** | A third way to start, beside a folder and an Overleaf ZIP: a title, and one column, two columns or almost empty. |
+| **New paper** | A third way to start, beside a folder and an Overleaf ZIP: a title, and two columns (the first choice), one column or almost empty. |
 
 ### Library (Phase 11)
 

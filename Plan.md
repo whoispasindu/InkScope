@@ -384,7 +384,8 @@ Repeat the release checks, with testers from all four fields.
 - [x] Test Tectonic offline with an empty cache first. It fails with an empty cache and works when the LaTeX files come with the app (`spikes/README.md`).
 - [ ] Build Tectonic ourselves, so a paper stays in its folder, and collect the LaTeX files that come with the app.
 - [ ] Design and approve the screens for this phase.
-- [ ] LaTeX editor with files, outline and search, beside the PDF.
+- [ ] Code Editor with files, outline and search, beside the PDF.
+- [ ] Visual Editor for the same files. It changes only the part that was edited, and it leaves LaTeX that it does not understand alone.
 - [ ] Insert linked numbers and figures at the cursor.
 - [ ] On an error, jump to the line and keep the last good PDF, marked as old.
 - [ ] Notice edits made outside the app.
@@ -431,7 +432,7 @@ Choose from this list after 1.0, using what real users ask for.
 - **Likely next:** running one analysis on many files, live Zotero connection, DOI lookup, PDF attachments and more instrument file formats.
 - **Paid online extras:** cloud sync and backup, live work together, and optional AI help. AI is always off until someone turns it on, and it never sends unpublished work without asking.
 - **Graphs:** heatmap, contour and 3D.
-- **Writing:** jumping between PDF and source, a visual editor, Typst, and a marked PDF comparing versions.
+- **Writing:** jumping between PDF and source, Typst, and a marked PDF comparing versions.
 - **Reading:** PDF reader, highlights, citing a passage and retraction checks.
 - **Other:** opening Origin and LabPlot projects, user scripts and a formal comparison study.
 
