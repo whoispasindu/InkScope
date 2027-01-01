@@ -1,3 +1,9 @@
 # Packages may not run their own install scripts unless allowed here.
 allowBuilds:
   electron-winstaller: false # Old Squirrel installer format; we use NSIS.
+# electron-builder 26 still asks for versions with known security problems. Remove these lines when its stable version 27 is used.
+overrides:
+  tar@7: ^8.2.1
+  minimatch@9: ^11.0.8
+  minimatch@10: ^11.0.8
+  semver@7: ^7.8.6
