@@ -16,6 +16,7 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Tests | Same artifact, the frame called Tests | Approved, 1 January 2027 |
 | Box and violin plots | Same artifact, the frame called Box and violin | Approved, 1 January 2027 |
 | Linked numbers | Same artifact, the frames called Link a paper, Linked numbers, Review changes, File changed by hand, and Versions | Approved, 1 January 2027 |
+| Paper editor | Same artifact, the frames called Write the paper, A mistake in the paper, A package is missing, File changed outside, and Start a new paper | Waiting for approval |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -288,6 +289,22 @@ How the new screens work. The owner approved these points together with the scre
 | **Add** | Notice when a file was changed outside the app, for example in Overleaf |
 | **Remove for now** | Visual Editor. It is in the "Later" list, because it can damage LaTeX it does not understand. |
 | **Remove for now** | The two arrows that jump between text and PDF. They are in the "Later" list too. |
+
+What the five frames decide. They wait for approval:
+
+| Part | Decision |
+| --- | --- |
+| **Place** | "Write" becomes the first view of the Manuscript tab, before Linked numbers, Review changes and Versions. It has no settings panel, so the text and the PDF get the room. |
+| **Saving** | The text saves by itself after a short pause. |
+| **Compiling** | After a short pause, or with Recompile or Ctrl+Enter. InkScope does not compile while a command is half typed. Automatic compiling can be switched off. |
+| **Linked numbers** | Purple in the text. With the cursor in one, a line under the text shows its value, its meaning and its places. Typing `\` suggests linked numbers first. |
+| **Insert** | Number and Figure list what is already linked. Cite lists the entries of the paper's `.bib` file until the Library comes in Phase 11. |
+| **Generated file** | `generated/results.tex` can be read but not typed in. |
+| **Find** | Find and replace in the open file, and find in all files. |
+| **A mistake** | Plain words first, then LaTeX's own words, a button that goes to the line, and a correction when a name is nearly right. The old PDF stays, with a yellow line that says so. |
+| **Missing package** | InkScope asks before it downloads. It sends only the names of the package files, never the paper. |
+| **Changed outside** | A file changed only outside is loaded without a question. If both sides changed, InkScope saves nothing, shows both texts and asks. The other text is kept as a copy in the project. |
+| **New paper** | A third way to start, beside a folder and an Overleaf ZIP: a title, and one column, two columns or almost empty. |
 
 ### Library (Phase 11)
 
