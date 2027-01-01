@@ -346,7 +346,7 @@ The automatic tests check this. 11 nonlinear NIST sets, from both official start
 **Done when:** results match R for balanced, unbalanced and missing-data examples, and a person qualified in statistics has reviewed them.
 
 - [x] The results match R 4.6.2. `fixtures/r/group_tests.R` makes R's numbers and the automatic tests compare every one, for balanced, unbalanced and missing-data examples.
-- [ ] The review. [design/statistics-review.md](design/statistics-review.md) is a short page for that person, with the two places where InkScope and R differ on purpose. Do it before Release 0.2.
+- [ ] The review. [design/statistics-review.md](design/statistics-review.md) is a short page for that person, with the two places where InkScope and R differ on purpose. The owner decided on 1 January 2027 to publish 0.2.0 before this review. It is still needed.
 
 A project saved with this version cannot be opened by an older version.
 
@@ -359,9 +359,10 @@ Repeat the release checks, with testers from all four fields.
 - [x] Check the security warnings of the parts we use. The ones for `tar`, `minimatch` and `semver` were only in the tools that build the installer, and `app/pnpm-workspace.yaml` now asks for repaired versions. The one for Pillow has no repaired version yet. It needs a calculation on a picture from a stranger, and InkScope never opens pictures.
 - [x] Say what is new and what it cannot do yet, in the [release notes](RELEASE_NOTES.md) and in the app under Help.
 - [x] Installers for all three systems, installed and used on GitHub's computers.
-- [ ] The statistics review from Phase 8. Then remove the sentence about it from the release notes.
+- [x] The owner decided on 1 January 2027 to publish 0.2.0 without the statistics review. The release notes say that nobody qualified has reviewed the tests yet.
 - [ ] Ask at least five researchers, from all four fields, to make a figure and a result without help. The task is in [researcher-test.md](design/researcher-test.md).
-- [ ] The owner decides, and a tag `v0.2.0` makes the draft of the release.
+- [ ] A tag `v0.2.0` makes the draft, and the owner publishes it.
+- [ ] After the release: the statistics review from Phase 8. Then remove the sentence about it from the release notes.
 
 ### Phase 9. Linked numbers
 
