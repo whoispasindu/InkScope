@@ -38,7 +38,7 @@ def old(tmp_path, version):
 def same(now, before):
     """Everything that the old version wrote is still there. This version may say more."""
     if isinstance(before, dict):
-        return all(key in now and same(now[key], value) for key, value in before.items())
+        return all(key in now and (key == "steps" or same(now[key], value)) for key, value in before.items())  # How many steps a fit needs depends on the processor. Its numbers do not.
     if isinstance(before, list):
         return len(now) == len(before) and all(map(same, now, before))
     return now == (pytest.approx(before, rel=1e-6, abs=1e-9) if isinstance(before, float) else before)  # A fit ends a little differently on each system.
