@@ -1,24 +1,35 @@
-"""A project that version 0.1.0 itself saved opens in this version, with the same numbers and the same graphs."""
+"""Projects that older versions themselves saved open in this version, with the same numbers and the same graphs."""
 import json
 import shutil
 
 import pytest
 from conftest import FIXTURES, go_on
 
+from inkscope.analysis_run import run_analysis
 from inkscope.figure_requests import FigureRequests
 from inkscope.graph_drawing import draw
 from inkscope.project import Project
 from inkscope.sheet_requests import SheetRequests
 from inkscope.workspace import Workspace
 
-OLD = FIXTURES / "projects" / "0.1.0"
-EXPECTED = json.loads((OLD / "expected.json").read_text("utf-8"))
+PROJECTS = FIXTURES / "projects"
+EXPECTED = {version: json.loads((PROJECTS / version / "expected.json").read_text("utf-8")) for version in ("0.1.0", "0.2.0")}
+
+
+@pytest.fixture(params=EXPECTED)
+def version(request):
+    return request.param
 
 
 @pytest.fixture
-def old(tmp_path):
+def expected(version):
+    return EXPECTED[version]
+
+
+@pytest.fixture
+def old(tmp_path, version):
     folder = tmp_path / "Old"
-    shutil.copytree(OLD / "project", folder)
+    shutil.copytree(PROJECTS / version / "project", folder)
     project = Project.open(folder)
     yield Workspace(project)
     project.close()
@@ -30,29 +41,43 @@ def same(now, before):
         return all(key in now and same(now[key], value) for key, value in before.items())
     if isinstance(before, list):
         return len(now) == len(before) and all(map(same, now, before))
-    return now == (pytest.approx(before, rel=1e-12) if isinstance(before, float) else before)
+    return now == (pytest.approx(before, rel=1e-6, abs=1e-9) if isinstance(before, float) else before)  # A fit ends a little differently on each system.
 
 
-def test_every_cell_edit_and_formula_is_the_same(old):
+def as_sent(answer):
+    return json.loads(json.dumps(answer))
+
+
+def test_every_cell_edit_and_formula_is_the_same(old, expected):
     table = old.describe()["tables"][0]["id"]
-    rows = SheetRequests(lambda: old, go_on).operations["read_rows"]({"table": table, "start": 0, "count": 20, "columns": list(EXPECTED["rows"]["cells"])})
-    assert same(json.loads(json.dumps(rows)), EXPECTED["rows"])
+    rows = SheetRequests(lambda: old, go_on).operations["read_rows"]({"table": table, "start": 0, "count": 20, "columns": list(expected["rows"]["cells"])})
+    assert same(as_sent(rows), expected["rows"])
 
 
-@pytest.mark.parametrize("name", EXPECTED["graphs"])
-def test_every_graph_is_the_same(old, name):
-    graph = next(graph for graph in old.graphs_by_id().values() if graph.name == name)
-    assert same(json.loads(json.dumps(draw(old.sheet(graph.settings.table), graph.settings, go_on))), EXPECTED["graphs"][name])
+def test_every_graph_is_the_same(old, expected):
+    graphs = {graph.name: graph.settings for graph in old.graphs_by_id().values()}
+    assert list(graphs) == list(expected["graphs"])
+    for name, settings in graphs.items():
+        assert same(as_sent(draw(old.sheet(settings.table).used(), settings, go_on, old.fits())), expected["graphs"][name]), name
 
 
-def test_a_page_keeps_its_own_changes_and_can_be_drawn(old):
-    assert same(json.loads(json.dumps(old.describe()["figures"])), EXPECTED["pages"])
+@pytest.mark.parametrize("version", ["0.2.0"])  # 0.1.0 had no reports.
+def test_every_report_is_the_same(old, expected):
+    reports = {report["name"]: report for report in old.describe()["analyses"]}
+    assert list(reports) == list(expected["reports"])
+    for name, report in reports.items():
+        settings = old.analysis(report["id"]).settings
+        assert same(as_sent(run_analysis(old.sheet(settings.table), settings, go_on)), expected["reports"][name]), name
+
+
+def test_a_page_keeps_its_own_changes_and_can_be_drawn(old, expected):
+    assert same(as_sent(old.describe()["figures"]), expected["pages"])
     page = old.describe()["figures"][0]["id"]
     drawn = FigureRequests(lambda: old, go_on, lambda *_: None).operations["draw_figure"]({"figure": page, "width": 0})
     assert [panel["problem"] for panel in drawn["panels"]] == [""] * 4
 
 
-def test_it_can_be_changed_saved_and_opened_again(old):
+def test_it_can_be_changed_saved_and_opened_again(old, expected):
     table = old.describe()["tables"][0]["id"]
     SheetRequests(lambda: old, go_on).operations["set_cell"]({"table": table, "row": 1, "column": "c2", "text": "9"})
     old.save()
@@ -60,6 +85,6 @@ def test_it_can_be_changed_saved_and_opened_again(old):
     old.project.close()
     again = Project.open(folder)
     try:
-        assert len(Workspace(again).graphs_by_id()) == len(EXPECTED["graphs"])
+        assert len(Workspace(again).graphs_by_id()) == len(expected["graphs"])
     finally:
         again.close()
