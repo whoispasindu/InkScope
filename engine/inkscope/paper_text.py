@@ -27,7 +27,7 @@ TITLE = re.compile(r"\\title\b")
 class Place:
     kind: str
     file: str
-    line: int
+    line: int  # Of the first linked number in it
     pieces: tuple[dict[str, str], ...]
     names: frozenset[str]
     key: str
@@ -148,19 +148,17 @@ class PaperText:
 
     def places(self, names: Collection[str]) -> list[Place]:
         """Every passage with one of these linked numbers, in the order of the paper"""
-        found: dict[tuple[str, int], tuple[Passage, set[str]]] = {}
+        found: dict[tuple[str, int], tuple[Passage, int, set[str]]] = {}
         for file, place, name in self._commands():
             if name in names:
                 passage = self.files[file].passage(place)
-                found.setdefault((file, passage.start), (passage, set()))[1].add(name)
+                found.setdefault((file, passage.start), (passage, place, set()))[2].add(name)
                 if len(found) > MOST_PLACES:
                     raise Problem(f"This paper uses linked numbers in more than {MOST_PLACES:,} places.")
-        return [self._place(file, passage, used, names) for (file, _), (passage, used) in found.items()]
-
-    def _place(self, file: str, passage: Passage, used: set[str], names: Collection[str]) -> Place:
-        text = self.files[file]
-        start = passage.start + len(text.seen[passage.start:passage.end]) - len(text.seen[passage.start:passage.end].lstrip())
-        return Place(passage.kind, file, text.line(start), tuple(text.readable(passage, names)), frozenset(used), f"{file}:{passage.start}")
+        return [
+            Place(passage.kind, file, self.files[file].line(first), tuple(self.files[file].readable(passage, names)), frozenset(used), f"{file}:{passage.start}")
+            for (file, _), (passage, first, used) in found.items()
+        ]
 
     def _commands(self) -> Iterator[tuple[str, int, str]]:
         for file, text in self.files.items():

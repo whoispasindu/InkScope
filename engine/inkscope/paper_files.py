@@ -11,7 +11,7 @@ from .ids import new_id
 from .paper_records import Paper, PaperVersion
 from .paper_text import GENERATED
 from .problems import Problem
-from .safe_files import place_new, replace, sync_file
+from .safe_files import place_new, read_at_most, replace, sync_file
 
 RESULTS = "results.tex"
 FIGURES = "figures"
@@ -54,11 +54,10 @@ class GeneratedFolder:
             if part.is_symlink() or part.is_junction():
                 raise Problem("The folder “generated” is a link to another place, so InkScope does not use it. Delete the link first.")
         try:
-            with open(path, "rb") as file:
-                data = file.read(MOST_BYTES + 1)
+            data = read_at_most(path, MOST_BYTES)
         except (FileNotFoundError, NotADirectoryError):
             return None
-        if len(data) > MOST_BYTES:
+        if data is None:
             raise Problem(f"“{GENERATED}/{name}” is too large. InkScope did not write this file.")
         return data
 

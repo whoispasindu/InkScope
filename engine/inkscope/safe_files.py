@@ -85,12 +85,17 @@ def plain_json(data: bytes) -> object:
     return value
 
 
+def read_at_most(path: Path, most: int) -> bytes | None:
+    """None if the file is larger. Asks for the size first, because `read(most)` would take that much memory for the smallest file."""
+    with open(path, "rb") as file:
+        return None if os.fstat(file.fileno()).st_size > most else file.read()
+
+
 def read_json(path: Path) -> object:
     """Reads a JSON file that may come from a stranger."""
     try:
-        with open(path, "rb") as file:
-            data = file.read(MAX_JSON_BYTES + 1)
-        if len(data) > MAX_JSON_BYTES:
+        data = read_at_most(path, MAX_JSON_BYTES)
+        if data is None:
             raise Problem(f"“{path.name}” is too large to be a project file.")
         return plain_json(data)
     except (ValueError, RecursionError) as error:

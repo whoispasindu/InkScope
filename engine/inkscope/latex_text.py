@@ -16,7 +16,7 @@ TABLES = re.compile(r"(?:tabular[xy]?|longtable|tabu|tblr|longtblr|supertabular|
 CAPTION = re.compile(r"\\caption(?:of\{[^{}\n]{1,40}\})?\*?\s*+(?:\[[^\[\]]{0,2000}\])?+\s*+(?=\{)")
 HEADING = re.compile(r"\\(?:part|chapter|section|subsection|subsubsection|paragraph|subparagraph|title)\*?\s*+(?:\[[^\[\]]{0,2000}\])?+\s*+(?=\{)")
 BREAK = re.compile(r"\n[ \t]*\n\s*|\\(?:begin|end)\s*\{[^{}\n]{1,40}\}|\\item\b|\\par\b|\\maketitle\b|\\[\[\]]")
-SENTENCE_END = re.compile(r"[.!?][)}'’”]*\s+(?=[A-Z\\(“`$])")
+SENTENCE_END = re.compile(r"[.!?][)}'’”]*[\s\x01]+(?=[A-Z\\(“`$])")
 SHORT_WORDS = {"fig", "figs", "eq", "eqs", "ref", "refs", "tab", "sec", "no", "al", "e.g", "i.e", "vs", "cf", "ca", "approx", "resp", "dr", "etc"}
 ROW_END = re.compile(r"\\\\(?:\s*\[[^\[\]\n]{0,40}\])?|\\(?:hline|toprule|midrule|bottomrule|endhead|endfirsthead|endfoot|endlastfoot)\b|\\c(?:mid)?(?:rule|line)\s*+(?:\([^()\n]{0,20}\))?+\s*+\{[^{}\n]{0,20}\}")
 COMMAND = re.compile(r"\\([A-Za-z]+)")
@@ -25,13 +25,14 @@ DEFINED = re.compile(r"\\(?:(?:re|provide)?newcommand|providecommand|DeclareRobu
 LAYOUT = re.compile(r"\\(?:includegraphics|hspace|vspace|label|[a-zA-Z]*ref|cite[a-zA-Z]*|input|include|setlength|addtolength|rule|parbox|resizebox|scalebox|url|href|bibitem|usepackage|documentclass|geometry|begin)\*?")
 ARGUMENTS = re.compile(r"\s*(?:\[[^\[\]]{0,500}\]\s*){0,2}(?:\{[^{}]{0,500}\}(?:\s*\{[^{}]{0,500}\})?)?")
 NEXT_BRACES = re.compile(r"\s*+(?:\[[^\[\]\n]{0,40}\])?+\s*+(?=\{)")
+COMMENT = "\x01"  # Takes the place of each letter in a comment. A line with only a comment does not end a paragraph, but an empty line does.
 LONGEST = 1500  # Letters of one place on the screen
 
 TOKEN = re.compile(
     r"\\(?P<columns>multicolumn)\s*\{[^{}]{0,20}\}\s*\{[^{}]{0,40}\}"
     r"|\\(?P<skip>label|vspace|hspace|footnotemark|index|centering|noindent|small|footnotesize|includegraphics)\b\*?\s*(?:\[[^\[\]]{0,500}\])?(?:\{[^{}]{0,500}\})?"
     r"|\\(?P<cite>cite[a-zA-Z]*|[a-zA-Z]*ref)\b\*?\s*(?:\[[^\[\]]{0,500}\]){0,2}\{[^{}]{0,1000}\}"
-    r"|\\(?P<word>[A-Za-z]+)(?:\{\}|[ \t]*\n?[ \t]*)|\\(?P<sign>.)|(?P<dash>-{2,3})|(?P<quote>``|'')|(?P<gap>[~\s]+)|(?P<cell>&)|(?P<drop>[{}$])",
+    r"|\\(?P<word>[A-Za-z]+)(?:\{\}|[ \t]*\n?[ \t]*)|\\(?P<sign>.)|(?P<dash>-{2,3})|(?P<quote>``|'')|(?P<gap>[~\s\x01]+)|(?P<cell>&)|(?P<drop>[{}$])",
     re.DOTALL,
 )
 WORDS = {
@@ -54,7 +55,7 @@ class Passage:
 class LatexText:
     def __init__(self, text: str) -> None:
         self.text = text.replace("\r\n", "\n").replace("\r", "\n")
-        self.seen = _without_hidden(self.text)  # The same length, with spaces in place of comments
+        self.seen = _without_hidden(self.text)  # The same length, without the words of comments
 
     def line(self, place: int) -> int:
         return bisect_right(self._lines, place)
@@ -188,7 +189,7 @@ class LatexText:
 
 
 def _without_hidden(text: str) -> str:
-    """Comments and examples of code become spaces. Every other letter keeps its place."""
+    """Comments and examples of code lose their letters. Every other letter keeps its place."""
     parts, place = [], 0
     while found := HIDDEN.search(text, place):
         parts.append(text[place:found.start()])
@@ -196,15 +197,16 @@ def _without_hidden(text: str) -> str:
             parts.append(found[0])
             place = found.end()
             continue
+        fill = " "
         if found[0] == "%":
-            end = text.find("\n", found.start())
+            end, fill = text.find("\n", found.start()), COMMENT
         elif found[1]:
             end = text.find(f"\\end{{{found[1]}}}", found.end())
             end = end if end < 0 else end + len(found[1]) + 6
         else:
             end = text.find(text[found.end()], found.end() + 1) + 1 or -1
         end = len(text) if end < 0 else end
-        parts.append("".join("\n" if letter == "\n" else " " for letter in text[found.start():end]))
+        parts.append("".join("\n" if letter == "\n" else fill for letter in text[found.start():end]))
         place = end
     return "".join([*parts, text[place:]])
 

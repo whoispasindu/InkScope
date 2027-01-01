@@ -70,13 +70,19 @@ class PaperValues:
             for settings in (graph.settings, *(fits[fit] for fit in graph.settings.fits if fit in fits)):
                 columns.setdefault(sheet.record.id, set()).update(used_columns(sheet, settings))
         own = fingerprint(json.loads(json.dumps([asdict(record.settings), [asdict(graph.settings) for graph in used], lines])))
-        return FigureNow(drawn, fingerprint(_look(drawn.to_json())), own, columns)
+        return FigureNow(drawn, fingerprint(_look(drawn)), own, columns)
 
 
-def _look(value: Any) -> Any:
-    """Everything a reader can see. Names and IDs are not part of it, and the last digits can differ between computers."""
+def _look(drawn: DrawnFigure) -> Any:
+    """Everything a reader can see. The names of the page and its graphs are not in the picture."""
+    page = drawn.to_json() | {"name": ""}
+    return _steady(page | {"panels": [panel | {"name": ""} for panel in page["panels"]]})
+
+
+def _steady(value: Any) -> Any:
+    """Without IDs, and without the last digits, which can differ between computers"""
     if isinstance(value, dict):
-        return {key: _look(item) for key, item in value.items() if key not in ("id", "graph", "row_id", "table")}
+        return {key: _steady(item) for key, item in value.items() if key not in ("id", "graph", "row_id", "table")}
     if isinstance(value, (list, tuple)):
-        return [_look(item) for item in value]
+        return [_steady(item) for item in value]
     return float(f"{value:.9g}") if isinstance(value, float) else value
