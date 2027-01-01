@@ -53,7 +53,7 @@ def changed_entry(text: str, entry: BibEntry, type: str, key: str, changes: Mapp
         if field and value:
             edits.append((field.value_start, field.end, _value(name, value)))
         elif field:
-            edits.append((*_whole_field(text, field.start, field.end), ""))
+            edits.append((*whole_field(text, field.start, field.end), ""))
     gone = {name for name, value in changes.items() if not value}
     edits += _added(text, entry, {name: changes[name] for name in added}, gone)
     for start, end, new in sorted(edits, key=lambda edit: edit[:2], reverse=True):
@@ -61,7 +61,7 @@ def changed_entry(text: str, entry: BibEntry, type: str, key: str, changes: Mapp
     return text
 
 
-def _whole_field(text: str, start: int, end: int) -> tuple[int, int]:
+def whole_field(text: str, start: int, end: int) -> tuple[int, int]:
     """The field with its comma, and with its line if nothing else stands there"""
     end = re.compile(r"\s*,|").match(text, end).end()
     line, after = text.rfind("\n", 0, start) + 1, re.compile(r"[ \t]*\n").match(text, end)

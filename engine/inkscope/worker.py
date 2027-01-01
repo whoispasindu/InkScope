@@ -22,6 +22,7 @@ from .library_requests import LibraryRequests
 from .paper_requests import PaperRequests
 from .problems import Cancelled, Problem
 from .sheet_requests import SheetRequests
+from .submission_requests import SubmissionRequests
 
 MAX_ROWS_AT_ONCE = 10_000
 SAVE_AFTER = 1.0  # Seconds after a change
@@ -73,6 +74,7 @@ class Worker:
         self._operations |= FigureRequests(self._opened, self._cancelled, self._tell).operations
         papers = PaperRequests(self._opened, self._cancelled)
         self._operations |= papers.operations | LibraryRequests(self._opened, papers).operations
+        self._operations |= SubmissionRequests(self._opened, papers, self._cancelled, self._tell).operations
 
     def cancel(self, request_id: int) -> None:
         """Called from the reading thread while a job runs, or before it starts."""

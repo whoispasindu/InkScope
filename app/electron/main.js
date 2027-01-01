@@ -12,6 +12,7 @@ import { runLockingJob } from './lockingJob.js'
 import { PaperCompiler } from './paperCompiler.js'
 import { askWithoutLatex } from './paperWrites.js'
 import { Papers } from './papers.js'
+import { Submissions } from './submissions.js'
 import { Projects } from './projects.js'
 import { openScreenChannels } from './screenChannels.js'
 
@@ -32,6 +33,7 @@ const TITLE_BAR = {
 
 let engine
 let compiler
+let zipCompiler
 const closing = new Closing()
 const theme = () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
 
@@ -92,10 +94,12 @@ function start() {
     onEvent: (news) => BrowserWindow.getAllWindows().forEach((window) => window.webContents.send('engine:event', news)),
     fontsFolder: path.join(app.getPath('userData'), 'fonts'),
   })
-  compiler = new PaperCompiler({
+  const latex = {
     own: app.isPackaged ? path.join(process.resourcesPath, 'latex') : path.join(here, '../../latex/dist'),
     data: path.join(app.getPath('userData'), 'latex'),
-  })
+  }
+  compiler = new PaperCompiler(latex)
+  zipCompiler = new PaperCompiler({ ...latex, result: 'zip-result' }) // The editor can compile while a ZIP is checked.
   const settings = new AppSettings(app.getPath('userData'))
   nativeTheme.themeSource = settings.appearance
   nativeTheme.on('updated', showTheme)
@@ -120,6 +124,7 @@ function start() {
     projects,
     exports: new Exports({ ask, projects }),
     papers,
+    submissions: new Submissions({ ask, compiler: zipCompiler, papers, projects, room: path.join(app.getPath('userData'), 'checking') }),
     library: new Library({ ask, files, papers, projects, settings }),
     copies: new LockedCopies({ ask, files, papers, projects }),
   })
@@ -136,6 +141,7 @@ app.on('window-all-closed', () => {
 })
 app.on('will-quit', () => {
   compiler?.close()
+  zipCompiler?.close()
   engine?.close()
 })
 

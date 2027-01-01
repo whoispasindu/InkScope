@@ -18,6 +18,7 @@ else {
   console.error('words of Tectonic')
   fs.writeFileSync(result + '.log', 'log of ' + text)
   if (text === 'mistake') process.exit(1)
+  if (text === 'sources') fs.writeFileSync(result + '.bbl', 'the list')
   fs.writeFileSync(result + '.pdf', text === 'no pdf' ? '<html>' : '%PDF-1.5 ' + text)
 }`
 
@@ -46,11 +47,18 @@ test('a paper gives its PDF and its log, and nothing stays in its folder', async
   const answer = await makeCompiler().compile({ file: write('hello') })
   assert.equal(answer.pdf.toString(), '%PDF-1.5 hello')
   assert.deepEqual([answer.log, answer.said.trim(), answer.late], ['log of hello', 'words of Tectonic', false])
+  assert.equal(answer.list, null)
   const { options, folder: started, files } = asked(own)
   assert.equal(path.basename(started), 'my paper é')
   assert.equal(files, path.join(own, 'files'))
   for (const needed of ['--untrusted', '--only-cached', 'https://example.test/files.tar', './main.tex']) assert.ok(options.includes(needed), needed)
   assert.deepEqual([readdirSync(paper), readdirSync(data)], [['main.tex'], []])
+})
+
+test('the finished list of references comes with the PDF, and two compilers do not disturb each other', async () => {
+  const other = new PaperCompiler({ own, data, result: 'other', start: (_program, options, how) => spawn(process.execPath, [path.join(own, 'fake.cjs'), ...options], how) })
+  const [one, two] = await Promise.all([makeCompiler().compile({ file: write('sources') }), other.compile({ file: write('hello', 'b.tex') })])
+  assert.deepEqual([one.list.toString(), two.list, two.pdf.toString()], ['the list', null, '%PDF-1.5 hello'])
 })
 
 test('a mistake and a broken result give no PDF', async () => {

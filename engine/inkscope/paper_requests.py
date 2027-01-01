@@ -73,7 +73,7 @@ class PaperRequests:
             answer |= {"title": text.title, "files": list(text.files), "loads": text.loads and {"file": text.loads[0], "line": text.loads[1]}}
         except (Problem, OSError) as error:
             answer["problem"] = str(error) if isinstance(error, Problem) else NO_FOLDER
-        return answer | {"review": self._review(workspace).describe(text, folder)}
+        return answer | {"review": self.review(workspace).describe(text, folder)}
 
     def _base(self, store: "PaperStore", request: Request) -> Path:
         """The folder of the main file. LaTeX starts there, so `generated` stands beside it."""
@@ -88,7 +88,7 @@ class PaperRequests:
         self._reader = self._reader or PaperReader()
         return self._reader.read(folder)
 
-    def _review(self, workspace: "Workspace") -> "PaperReview":
+    def review(self, workspace: "Workspace") -> "PaperReview":
         from .paper_review import PaperReview
         from .paper_values import PaperValues
         self._values = self._values or PaperValues()
@@ -288,7 +288,7 @@ class PaperRequests:
     def _ready_to_write(self, workspace: "Workspace", request: Request) -> "PaperReview":
         """Refuses early if the author must first decide about a changed file."""
         from .paper_files import GENERATED, GeneratedFolder
-        review = self._review(workspace)
+        review = self.review(workspace)
         if not review.paper.source:
             raise Problem("Link your paper first.")
         if changed := GeneratedFolder(self._base(workspace.paper, request)).changed(review.contents(), review.paper.written):

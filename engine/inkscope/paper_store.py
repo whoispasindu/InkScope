@@ -115,6 +115,12 @@ class PaperStore:
         write_json(self._folder / "paper.json", paper_to_json(paper))
         self.paper = paper
 
+    @property
+    def texts(self) -> dict[str, str]:
+        """Each linked number by its name, as it stands in the paper"""
+        texts = {number.link: number.text for number in self.paper.now.numbers} if self.paper.now else {}
+        return {link.name: texts.get(link.id, "…") for link in self.paper.numbers}
+
     def refuse_if_linked(self, item_id: str, what: str) -> None:
         """A report or a graph that the paper uses cannot go away."""
         if not self.paper.source:

@@ -2,6 +2,7 @@
 const WRITES = new Set([
   'save_paper_text', 'start_paper', 'link_paper', 'link_number', 'link_figure', 'change_number_link', 'remove_link', 'approve_paper', 'go_back_in_paper', 'use_own_files', 'write_paper_files',
   'save_item', 'import_references', 'cite_items', 'add_entries', 'remove_citation', 'change_citation', 'keep_entry',
+  'copy_picture_in', 'correct_file_name',
   'undo', 'redo',
 ])
 

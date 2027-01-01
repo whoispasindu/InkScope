@@ -16,10 +16,11 @@ const SHEET_FILES = [
 
 const REFERENCE_FILES = [{ name: 'BibTeX file', extensions: ['bib', 'bibtex'] }]
 const LOCKED_FILES = [{ name: 'Locked copy', extensions: ['age'] }]
-const PAPER_FILES = [{ name: 'ZIP file', extensions: ['zip'] }]
+const ZIP_FILES = [{ name: 'ZIP file', extensions: ['zip'] }]
+const PICTURE_FILES = [{ name: 'Pictures for LaTeX', extensions: ['pdf', 'png', 'jpg', 'jpeg', 'eps'] }]
 
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, ask, files, projects, exports, papers, library, copies, settings, showTheme, licencesFolder, closing }) {
+export function openScreenChannels({ page, ask, files, projects, exports, papers, submissions, library, copies, settings, showTheme, licencesFolder, closing }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -124,7 +125,7 @@ export function openScreenChannels({ page, ask, files, projects, exports, papers
     return folder && papers.lookAt(folder)
   })
   allow('paper:choose-zip', async (event) => {
-    const [file] = await choose(event, { title: 'Choose the ZIP file of your paper', filters: PAPER_FILES, properties: ['openFile'] })
+    const [file] = await choose(event, { title: 'Choose the ZIP file of your paper', filters: ZIP_FILES, properties: ['openFile'] })
     return file ? papers.unpack(file) : null
   })
   allow('paper:link', (_event, values) => papers.link(values))
@@ -143,6 +144,15 @@ export function openScreenChannels({ page, ask, files, projects, exports, papers
   allow('paper:open-file', async (_event, name) => {
     const problem = await shell.openPath(await papers.fileToOpen(name))
     if (problem) throw new Error('This computer has no program for this file. Choose one in the settings of your computer.')
+  })
+
+  allow('submission:ask', (_event, operation, values) => submissions.ask(operation, values))
+  allow('submission:check', (event, values, job) => runJob(event, job, (follow) => submissions.check(values, follow)))
+  allow('submission:pdf', () => submissions.pdf())
+  allow('submission:save', (event, values) => submissions.save(values, (name) => chooseTarget(event, { title: 'Save the ZIP', name, filters: ZIP_FILES })))
+  allow('submission:choose-picture', async (event, place) => {
+    const [file] = await choose(event, { title: 'Choose a picture', filters: PICTURE_FILES, properties: ['openFile'] })
+    return file ? submissions.usePicture(place, file) : null
   })
 
   allow('library:ask', (event, operation, values, job) => runJob(event, job, (follow) => library.ask(operation, values, follow)))

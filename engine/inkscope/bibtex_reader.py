@@ -70,6 +70,7 @@ class BibFile:
     text: str
     entries: tuple[BibEntry, ...]
     bad: tuple[BadEntry, ...]
+    comments: tuple[tuple[int, int], ...] = ()  # Where each @comment starts and ends
 
 
 class _Mistake(Exception):
@@ -100,12 +101,13 @@ class _Reader:
         return bisect_right(self._lines, place)
 
     def read(self) -> BibFile:
-        entries, bad, place = [], [], 0
+        entries, bad, comments, place = [], [], [], 0
         while found := START.search(self._text, place):
             kind = found[1].lower()
             try:
                 if kind == "comment":
                     place = self._after_comment(found)
+                    comments.append((found.start(), place))
                 elif kind == "preamble":
                     _, place = self._value(found.end())
                 elif kind == "string":
@@ -120,7 +122,7 @@ class _Reader:
                     bad.append(self._bad(found, mistake, place))
             if len(entries) + len(bad) > MOST_ENTRIES:
                 raise Problem(f"This file has more than {MOST_ENTRIES:,} entries. Export a smaller part of your library.")
-        return BibFile(self._text, tuple(entries), tuple(bad))
+        return BibFile(self._text, tuple(entries), tuple(bad), tuple(comments))
 
     def _next_entry(self, place: int) -> int:
         found = re.compile(r"^[ \t]*(?=@[ \t]*[A-Za-z]+\s*[{(])", re.MULTILINE).search(self._text, place)

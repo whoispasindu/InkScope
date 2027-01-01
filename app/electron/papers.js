@@ -7,6 +7,12 @@ const GENERATED = 'generated'
 const TEXTS = ['.tex', '.bib']
 const MOST_PDF = 300 * 1024 * 1024
 
+/** A PDF inside a project with its time, or null. Never follows a link to another place. */
+export async function readPdf(file) {
+  const about = await lstat(file).catch(() => null)
+  return about?.isFile() && about.size <= MOST_PDF ? { pdf: await readFile(file), at: about.mtime.toISOString() } : null
+}
+
 /** The LaTeX paper of the open project. The folder comes from the user or from the settings of this computer, never from a screen or from the project. */
 export class Papers {
   #ask
@@ -64,7 +70,7 @@ export class Papers {
     const { download } = checkCompile(values)
     const { main } = await this.#ask('paper_place', {})
     const [file, kept] = [await this.fileToOpen(main), this.#lastPdf]
-    const answer = await this.#compiler.compile({ file, download, signal })
+    const { list: _, ...answer } = await this.#compiler.compile({ file, download, signal })
     if (!answer.pdf) return { ...answer, at: '' }
     await writeFile(`${kept}.new`, answer.pdf)
     await rename(`${kept}.new`, kept)
@@ -78,9 +84,7 @@ export class Papers {
 
   /** The PDF of the last good compile, or null */
   async lastPdf() {
-    const file = this.#lastPdf
-    const about = await lstat(file).catch(() => null)
-    return about?.isFile() && about.size <= MOST_PDF ? { pdf: await readFile(file), at: about.mtime.toISOString() } : null
+    return readPdf(this.#lastPdf)
   }
 
   async savePdf(target) {

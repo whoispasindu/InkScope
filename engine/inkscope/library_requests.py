@@ -63,8 +63,7 @@ class LibraryRequests:
         references = PaperReferences(source, text, self._files)
         while len(self._files) > MOST_KEPT_FILES:
             self._files.pop(next(iter(self._files)))
-        texts = {number.link: number.text for number in store.paper.now.numbers} if store.paper.now else {}
-        return CitedPaper(source, text, references, {link.name: texts.get(link.id, "…") for link in store.paper.numbers})
+        return CitedPaper(source, text, references, store.texts)
 
     def paper_or_none(self, request: Request) -> CitedPaper | None:
         return self.paper(request) if self._opened().paper.paper.source else None

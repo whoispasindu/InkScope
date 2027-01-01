@@ -67,7 +67,8 @@ class Citation:
 class LatexText:
     def __init__(self, text: str) -> None:
         self.text = text.replace("\r\n", "\n").replace("\r", "\n")
-        self.seen = _without_hidden(self.text)  # The same length, without the words of comments
+        # The same text without the words of comments, which has the same length, and the places of these words
+        self.seen, self.comments = _without_hidden(self.text)
 
     def line(self, place: int) -> int:
         return bisect_right(self._lines, place)
@@ -227,9 +228,9 @@ class LatexText:
         return [(found.start(), ARGUMENTS.match(self.seen, found.end()).end()) for found in LAYOUT.finditer(self.seen)]
 
 
-def _without_hidden(text: str) -> str:
-    """Comments and examples of code lose their letters. Every other letter keeps its place."""
-    parts, place = [], 0
+def _without_hidden(text: str) -> tuple[str, list[tuple[int, int]]]:
+    """Comments and examples of code lose their letters. Every other letter keeps its place. Also returns where the words of each comment are."""
+    parts, comments, place = [], [], 0
     while found := HIDDEN.search(text, place):
         parts.append(text[place:found.start()])
         if found[0] in ("\\\\", "\\%"):
@@ -245,9 +246,14 @@ def _without_hidden(text: str) -> str:
         else:
             end = text.find(text[found.end()], found.end() + 1) + 1 or -1
         end = len(text) if end < 0 else end
+        if found[0] == "%":
+            comments.append((found.end(), end))
+        elif found[1] == "comment":
+            close = text.rfind(r"\end{comment}", found.end(), end)
+            comments.append((found.end(), end if close < 0 else close))
         parts.append("".join("\n" if letter == "\n" else fill for letter in text[found.start():end]))
         place = end
-    return "".join([*parts, text[place:]])
+    return "".join([*parts, text[place:]]), comments
 
 
 def _span_around(spans: list[tuple[int, int]], place: int) -> tuple[int, int] | None:

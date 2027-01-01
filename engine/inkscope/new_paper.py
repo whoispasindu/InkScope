@@ -5,6 +5,7 @@ LAYOUTS = {
     "two": r"\documentclass[5p,twocolumn,times]{elsarticle}",
     "one": r"\documentclass[preprint,12pt]{elsarticle}",
 }
+RESULTS_COMMENT = "% The numbers and graphs from InkScope"
 SPECIAL = str.maketrans({
     "\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "%": r"\%", "&": r"\&", "#": r"\#", "_": r"\_", "$": r"\$", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}",
 })
@@ -14,7 +15,7 @@ ARTICLE = r"""<class>
 \usepackage{booktabs}
 \usepackage{hyperref}
 
-% The numbers and graphs from InkScope
+<comment>
 \input{generated/results}
 \begin{document}
 \begin{frontmatter}
@@ -53,7 +54,7 @@ EMPTY = r"""\documentclass{article}
 \usepackage{graphicx}
 \usepackage{amsmath}
 
-% The numbers and graphs from InkScope
+<comment>
 \input{generated/results}
 \title{<title>}
 \begin{document}
@@ -80,4 +81,4 @@ def first_files(title: str, layout: str) -> dict[str, str]:
     if not words:
         raise Problem("Give your paper a title. You can change it at any time.")
     main = EMPTY if layout == "empty" else ARTICLE.replace("<class>", LAYOUTS[layout])
-    return {"main.tex": main.replace("<title>", words.translate(SPECIAL)), "refs.bib": SOURCES}
+    return {"main.tex": main.replace("<comment>", RESULTS_COMMENT).replace("<title>", words.translate(SPECIAL)), "refs.bib": SOURCES}

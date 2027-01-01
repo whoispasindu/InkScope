@@ -8,6 +8,7 @@ from inkscope.graph_records import GraphSettings
 from inkscope.library_requests import LibraryRequests
 from inkscope.paper_requests import PaperRequests
 from inkscope.sheet_requests import SheetRequests
+from inkscope.submission_requests import SubmissionRequests
 
 PAPER = FIXTURES / "paper"
 DATA = (FIXTURES / "batches.csv").read_text("utf-8")
@@ -25,7 +26,7 @@ class Author:
         self.workspace, self.folder = workspace, folder
         self.table = workspace.describe()["tables"][0]["id"]
         papers = PaperRequests(lambda: workspace, go_on)
-        self._ask = papers.operations | LibraryRequests(lambda: workspace, papers).operations
+        self._ask = papers.operations | LibraryRequests(lambda: workspace, papers).operations | SubmissionRequests(lambda: workspace, papers, go_on, lambda *_: None).operations
         self._sheet = SheetRequests(lambda: workspace, go_on).operations
 
     def ask(self, operation: str, **values: Any) -> Any:

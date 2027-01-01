@@ -4,6 +4,7 @@ import path from 'node:path'
 
 const MOST_SAID = 200_000 // Letters
 const MOST_LOG = 4 * 1024 * 1024
+const MOST_LIST = 20 * 1024 * 1024
 const MOST_PDF = 300 * 1024 * 1024
 const MINUTE = 60_000
 
@@ -16,19 +17,21 @@ export class PaperCompiler {
   #data
   #start
   #minutes
+  #result
   #running = null
   /** Ends when no file of the paper is written any more */
   #writing = Promise.resolve()
 
-  /** `own` is the folder of the LaTeX program in the app, `data` is a folder for the packages that the user downloads. */
-  constructor({ own, data, start = spawn, minutes = { offline: 2, download: 10 } }) {
+  /** `own` is the folder of the LaTeX program in the app, `data` is a folder for the packages that the user downloads. Two compilers need two names for `result`, their folder in `data`. */
+  constructor({ own, data, result = 'result', start = spawn, minutes = { offline: 2, download: 10 } }) {
     this.#own = own
     this.#data = data
+    this.#result = result
     this.#start = start
     this.#minutes = minutes
   }
 
-  /** `pdf` is null if the paper has a mistake. `log` is what LaTeX wrote, and `said` is what Tectonic said. A new call stops the one before. */
+  /** `pdf` is null if the paper has a mistake. `log` is what LaTeX wrote, and `said` is what Tectonic said. `list` is the finished list of references. A new call stops the one before. */
   async compile({ file, download = false, signal }) {
     this.#running?.stop.abort()
     const stop = new AbortController()
@@ -58,17 +61,18 @@ export class PaperCompiler {
   async #compile(file, download, signal) {
     refuseIfStopped(signal)
     const [files, bundle] = await Promise.all([this.#files(download), this.#text('bundle.txt')])
-    const out = path.join(this.#data, 'result') // Only one paper is compiled at a time.
+    const out = path.join(this.#data, this.#result) // Each compiler makes one paper at a time.
     await rm(out, { recursive: true, force: true })
     await mkdir(out, { recursive: true })
     try {
-      const options = ['-X', 'compile', '--untrusted', '--bundle', bundle, '--outdir', out, '--keep-logs', ...(download ? [] : ['--only-cached'])]
+      const options = ['-X', 'compile', '--untrusted', '--bundle', bundle, '--outdir', out, '--keep-logs', '--keep-intermediates', ...(download ? [] : ['--only-cached'])]
       const { code, said, late } = await this.#run([...options, `./${path.basename(file)}`], { cwd: path.dirname(file), files, signal, minutes: download ? this.#minutes.download : this.#minutes.offline })
       refuseIfStopped(signal)
       const result = path.join(out, path.basename(file, path.extname(file)))
       const log = await readAtMost(`${result}.log`, MOST_LOG)
       const pdf = code === 0 ? await readAtMost(`${result}.pdf`, MOST_PDF) : null
-      return { pdf: pdf?.subarray(0, 5).toString('latin1') === '%PDF-' ? pdf : null, log: log?.toString('utf8') ?? '', said, late }
+      const list = pdf && (await readAtMost(`${result}.bbl`, MOST_LIST))
+      return { list, pdf: pdf?.subarray(0, 5).toString('latin1') === '%PDF-' ? pdf : null, log: log?.toString('utf8') ?? '', said, late }
     } finally {
       await rm(out, { recursive: true, force: true }).catch(() => {})
     }
