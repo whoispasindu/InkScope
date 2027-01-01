@@ -1051,6 +1051,11 @@ interface Bridge {
   savePaperFiles(): Asks<{ files: number; folder: string } | null>
   /** Opens a text file of the paper, or the folder `generated`, in the program of the computer. */
   openPaperFile(name: string): Asks<void>
+  compilePaper(values: { download: boolean }, job: number): Asks<unknown>
+  /** The PDF of the last good compile, and when it was made. Null if there is none. */
+  lastPaperPdf(): Asks<{ pdf: Uint8Array; at: string } | null>
+  /** Shows the window for a file name and copies the last PDF there. Null if the user cancels. */
+  savePaperPdf(): Asks<{ file: string } | null>
   savedStyles(): Asks<NamedStyle[]>
   /** Both answer with the new list. */
   saveStyle(style: NamedStyle): Asks<NamedStyle[]>
@@ -1084,7 +1089,7 @@ function open<T>(answer: Answer<T>): T {
   return answer.result
 }
 
-type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'onProgress' | 'onEngineEvent'>
+type AppCall = Exclude<keyof Bridge, 'system' | 'askEngine' | 'askPaper' | 'compilePaper' | 'cancelJob' | 'saveFigures' | 'saveSheet' | 'onProgress' | 'onEngineEvent'>
 type Result<F> = F extends (...values: never[]) => Asks<infer T> ? T : never
 
 /** Asks the app for something outside the engine: `await askApp('chooseFiles')`. */

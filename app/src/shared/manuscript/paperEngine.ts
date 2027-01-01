@@ -155,6 +155,37 @@ export interface PaperResult {
   short: string
 }
 
+/** A text file of the paper, as the editor gets it */
+export interface PaperTextFile {
+  name: string
+  /** It changes with the file, so InkScope sees what another program saved. */
+  mark: string
+  /** Null if the editor has this text already */
+  text: string | null
+  /** InkScope writes this file, so nobody types in it. */
+  locked: boolean
+  /** False for a .tex file that the main file does not load */
+  used: boolean
+}
+
+/** What is in the file now, if it is not the one that the editor read. `changed` is a time. */
+export type SavedText = { saved: true; mark: string } | { saved: false; mark: string; text: string; changed: string }
+
+export type PaperLayout = 'two' | 'one' | 'empty'
+
+/** What came out of LaTeX */
+export interface CompiledPaper {
+  /** Null if the paper has a mistake */
+  pdf: Uint8Array | null
+  /** When the PDF was made, or empty */
+  at: string
+  log: string
+  /** What Tectonic, the program around LaTeX, said */
+  said: string
+  /** True if it was stopped, because it needed too long */
+  late: boolean
+}
+
 /** Every request with its values and its answer. The app checks the values again in `electron/engineRequests.js`, and adds the folder. */
 export interface PaperRequests {
   paper: [object, Paper | { source: '' }]
@@ -173,6 +204,16 @@ export interface PaperRequests {
   use_own_files: [object, Changed & { kept: string[] }]
   write_paper_files: [object, Changed]
   unlink_paper: [object, Changed]
+  /** All text files of the paper. `known` has the marks of the texts that the editor has already. */
+  paper_source: [{ known: Record<string, string> }, { main: string; files: PaperTextFile[] }]
+  /** Saves only over the file with this mark, so the work of another program is never lost. */
+  save_paper_text: [{ file: string; text: string; mark: string }, SavedText]
+  /** Keeps a text as a copy in the project, after the user chose the other one. */
+  keep_paper_text: [{ file: string; text: string }, { copy: string }]
+  add_paper_text: [{ file: string }, { name: string }]
+  /** A PNG or JPEG picture of the author, as base64 */
+  paper_image: [{ file: string }, { kind: string; picture: string }]
+  start_paper: [{ title: string; layout: PaperLayout }, Changed]
 }
 
 /** Requests that change the paper and answer with the new project */
@@ -181,3 +222,6 @@ export type PaperChange = { [K in keyof PaperRequests]: PaperRequests[K][1] exte
 /** Asks the engine about the paper. Abort the signal to stop it. */
 export const askPaper = <K extends keyof PaperRequests>(operation: K, values: PaperRequests[K][0], signal?: AbortSignal) =>
   runJob<PaperRequests[K][1], never>((job) => window.inkscope.askPaper(operation, values, job), { signal })
+
+/** Makes the PDF. It uses the internet only with `download`, after the user said yes. */
+export const compilePaper = (values: { download: boolean }, signal?: AbortSignal) => runJob<CompiledPaper, never>((job) => window.inkscope.compilePaper(values, job), { signal })
