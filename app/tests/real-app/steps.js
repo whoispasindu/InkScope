@@ -4,11 +4,14 @@
  */
 import { app } from 'electron'
 import assert from 'node:assert/strict'
+import { writeSync } from 'node:fs'
 import path from 'node:path'
 import { answerDialog, slowRequests, startApp } from './driver.js'
 
 const pictures = process.argv.slice(2).find((value) => !value.startsWith('-') && !value.endsWith('.js'))
 const steps = []
+/** What the test is doing now, for the message when its time is over */
+let now = 'the start of the app'
 
 export const fixtures = path.join(import.meta.dirname, '../../../fixtures')
 export const step = (name, work) => steps.push({ name, work })
@@ -78,6 +81,7 @@ async function main() {
   page.picture = async (name) => pictures && take(path.join(pictures, `${part}-${String(++number).padStart(2, '0')}-${name}.png`))
   let failed = 0
   for (const { name, work } of steps) {
+    now = name
     try {
       const start = Date.now()
       await work(page)
@@ -101,7 +105,10 @@ const end = (code) => {
 
 /** Electron opens only after the test file is read, so nothing here may wait at the top level. */
 export function runSteps() {
-  setTimeout(() => process.exit(3), 90_000).unref()
+  setTimeout(() => {
+    writeSync(1, `FAIL the 90 seconds are over, during: ${now}\n`)
+    process.exit(3)
+  }, 90_000).unref()
   main().then(
     (failed) => end(failed ? 1 : 0),
     (error) => {
