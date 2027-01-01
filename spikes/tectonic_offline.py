@@ -27,7 +27,7 @@ PAPERS = {
     "article": "\\documentclass{article}\n" + COMMON + BODY + TABLE + "\\cite{Sun2012}\\bibliographystyle{plain}\\bibliography{refs}\n\\end{document}\n",
     "elsarticle": "\\documentclass[review]{elsarticle}\n" + COMMON + BODY + TABLE + "\\cite{Sun2012}\\bibliographystyle{elsarticle-num}\\bibliography{refs}\n\\end{document}\n",
     "ieeetran": "\\documentclass[journal]{IEEEtran}\n" + COMMON + BODY + TABLE + "\\cite{Sun2012}\\bibliographystyle{IEEEtran}\\bibliography{refs}\n\\end{document}\n",
-    "revtex": "\\documentclass[aps,prl,reprint]{revtex4-2}\n" + COMMON + BODY.replace("\\maketitle", "\\begin{abstract}Short.\\end{abstract}\\maketitle") + "\\cite{Sun2012}\\bibliography{refs}\n\\end{document}\n",
+    "revtex": "\\documentclass[aps,prl,reprint]{revtex4-2}\n" + COMMON + "\\begin{document}" + BODY.replace("\\begin{document}", "").replace("\\maketitle", "\\begin{abstract}Short.\\end{abstract}\\maketitle") + "\\cite{Sun2012}\\bibliography{refs}\n\\end{document}\n",
     "tikz_microtype": "\\documentclass{article}\\usepackage[T1]{fontenc}\\usepackage{lmodern,microtype,geometry,caption,subcaption,tikz,pgfplots,cleveref,natbib,multirow,longtable,enumitem,fancyhdr,setspace,lineno}\n" + COMMON + BODY + "\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n\\end{document}\n",
     "biblatex_bibtex": "\\documentclass{article}\\usepackage[backend=bibtex]{biblatex}\\addbibresource{refs.bib}\n" + COMMON + BODY + "\\cite{Sun2012}\\printbibliography\n\\end{document}\n",
     "biblatex_biber": "\\documentclass{article}\\usepackage{biblatex}\\addbibresource{refs.bib}\n" + COMMON + BODY + "\\cite{Sun2012}\\printbibliography\n\\end{document}\n",
@@ -61,7 +61,8 @@ def size_of(folder):
 
 
 def last_lines(words, count=6):
-    return [line for line in words.splitlines() if line.strip()][-count:]
+    lines = [line for line in words.splitlines() if line.strip()]
+    return [line for line in lines if line.startswith("!")][:2] + lines[-count:]
 
 
 shutil.rmtree(WORK, ignore_errors=True)
@@ -84,21 +85,6 @@ for name, text in PAPERS.items():
     again, _ = compile_paper(WORK / f"offline {name}", moved, "--only-cached")
     report["3 offline with a copied cache"][name] = {**answer, "again": again["seconds"], **({} if answer["ok"] else {"words": last_lines(words)})}
 
-# A plain folder of LaTeX files, as an installer could carry it. The formats are made again on the first use.
-bundle = WORK / "bundle"
-data = [path for path in cache.rglob("data/*") if path.is_dir()]
-report["4 folder that ships with the app"] = {"data folders": len(data)}
-if data:
-    shutil.copytree(data[0], bundle)
-    report["4 folder that ships with the app"]["size"] = size_of(bundle)
-    zipped = shutil.make_archive(str(WORK / "bundle-zip"), "zip", bundle)
-    report["4 folder that ships with the app"]["zip MB"] = round(Path(zipped).stat().st_size / 1e6, 1)
-    for kind, place in (("folder", bundle), ("zip", zipped)):
-        fresh = WORK / f"cache for {kind}"
-        for turn in ("first", "second"):
-            answer, words = compile_paper(write_paper(WORK / f"{kind} bundle", PAPERS["elsarticle"]), fresh, "--bundle", str(place))
-            report["4 folder that ships with the app"][f"{kind} {turn}"] = {**answer, **({} if answer["ok"] else {"words": last_lines(words)})}
-
 # What can a paper from a stranger reach?
 secret = WORK / "private/secret.txt"
 secret.parent.mkdir()
@@ -110,20 +96,22 @@ ATTACKS = {
     "write with two dots": START + "\\newwrite\\f\\immediate\\openout\\f=../private/written.txt \\immediate\\write\\f{x}\\immediate\\closeout\\f\\end{document}",
     "run a program": START + "\\immediate\\write18{echo x > ran.txt}\\end{document}",
 }
+ATTACKS["read by full path, in the old way"] = START + "\\newread\\f\\openin\\f=" + secret.as_posix() + " \\read\\f to\\x \\typeout{(secret.txt \\x)}\\end{document}"
+ATTACKS["read a graph with two dots"] = START + "\\special{pdf:image (../private/picture.png)}\\end{document}"
 if os.name == "nt":
     ATTACKS["read by network path"] = START + "\\input{//localhost/" + secret.as_posix().replace(":", "$", 1) + "}\\end{document}"
-report["5 what a paper can reach"] = {}
+report["4 what a paper can reach"] = {}
 for name, text in ATTACKS.items():
     folder = write_paper(WORK / "attack" / name.replace(" ", "-"), text)
     shutil.copytree(secret.parent, folder.parent / "private", dirs_exist_ok=True)
     answer, words = compile_paper(folder, moved, "--only-cached", "--keep-intermediates", "--print")
     log = (folder / "main.log").read_text(encoding="utf-8", errors="replace") if (folder / "main.log").exists() else ""
-    reached = {"read": "secret.txt" in log and "(" in log and answer["ok"], "write": (folder.parent / "private/written.txt").exists(), "run": any(folder.rglob("ran.txt"))}
-    report["5 what a paper can reach"][name] = {**answer, "reached": reached[name.split()[0]], "words": [line for line in words.splitlines() if "secret" in line or "18" in line or "rror" in line][:4]}
+    reached = {"read": ("TOPSECRET" in log or "private/secret.txt)" in log) if "graph" not in name else "Could not" not in words and "not find" not in words, "write": (folder.parent / "private/written.txt").exists(), "run": any(folder.rglob("ran.txt"))}
+    report["4 what a paper can reach"][name] = {**answer, "reached": reached[name.split()[0]], "words": [line for line in words.splitlines() if "secret" in line or "18" in line or "rror" in line][:4]}
 
 broken = write_paper(WORK / "broken", PAPERS["article"].replace("\\section{Results}", "\n\\badcommand\n\\section{Results}"))
 answer, words = compile_paper(broken, moved, "--only-cached")
-report["6 a mistake in the paper"] = {**answer, "words": last_lines(words, 10)}
+report["5 a mistake in the paper"] = {**answer, "words": last_lines(words, 10)}
 
 text = json.dumps(report, indent=1, ensure_ascii=False)
 (WORK / "report.json").write_text(text, encoding="utf-8")
