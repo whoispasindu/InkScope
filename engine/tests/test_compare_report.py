@@ -9,6 +9,7 @@ from inkscope.analysis_records import AnalysisSettings, read_analysis_settings
 from inkscope.analysis_run import run_analysis
 from inkscope.compare_settings import CompareSettings
 from inkscope.exclusions import exclude
+from inkscope.group_marks import group_places, mark_levels
 from inkscope.plain_table import text_of
 from inkscope.result_table import result_tables
 from inkscope.sheet_matching import on_other_sheet
@@ -178,3 +179,20 @@ def test_the_same_comparison_on_another_sheet(sheet_of):
     settings = AnalysisSettings("compare", sheet.record.id, ("c2", "c3"), compare=CompareSettings("many", groups=("c2", "c3"), control="c3"))
     moved, _ = on_other_sheet(settings, sheet, other)
     assert (moved.ys, moved.compare.groups, moved.compare.control) == (("c3", "c4"), ("c3", "c4"), "c4")
+
+
+def test_marks_do_not_cross():
+    places = group_places(4, 0)
+    spans = [(places[a], places[b]) for a, b in ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3))]
+    levels = mark_levels(spans)
+    assert (levels[0], levels[5]) == (0, 0) and levels[3] > 0
+    for level in set(levels):
+        row = sorted(span for span, one in zip(spans, levels, strict=True) if one == level)
+        assert all(a[1] < b[0] for a, b in zip(row, row[1:]))
+    assert group_places(2, 2) == pytest.approx([-0.21, 0.21, 0.79, 1.21])
+
+
+def test_only_pairs_that_differ_have_a_mark_if_there_are_many(sheet_of):
+    sheet = sheet_of("g,y\n" + "".join(f"{g},{base + i}\n" for g, base in zip("abcd", (0, 1, 2, 90), strict=True) for i in range(3)))
+    pairs = run(sheet, CompareSettings("many", "anova", correction="tukey"))["compare"]["pairs"]
+    assert [(one["name"], one["level"]) for one in pairs if one["level"] is not None] == [("a → d", 2), ("b → d", 1), ("c → d", 0)]

@@ -7,6 +7,7 @@ import numpy as np
 from .analysis_data import Dataset, all_points, datasets, groups_of
 from .analysis_records import AnalysisSettings
 from .group_checks import normal_check, normal_places, spread_check
+from .group_marks import group_places, mark_levels
 from .group_shapes import box_of, violin_of
 from .pair_tests import PairResult, cell_pairs, mark_of, mean_pairs, pairs_of, rank_pairs, subject_pairs
 from .problems import Problem
@@ -21,6 +22,7 @@ from .worksheet import Worksheet
 LEAST_GROUPS = {"one": 1, "two": 2, "pairs": 2, "many": 3, "again": 3}
 MOST_LEVELS = 12  # Of each factor
 SURE = 0.05
+FEW_PAIRS = 3  # With more pairs, only the ones that differ have a mark in the picture.
 
 
 def compared_groups(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled) -> tuple[list[Dataset], list[Dataset]]:
@@ -55,10 +57,14 @@ def compare_report(sheet: Worksheet, settings: AnalysisSettings, everything: lis
             test, terms, pairs = _tested(settings, used, [one.y for one in groups], levels, cancelled)
     except Problem as found:
         problem = str(found)
-    count = len(pairs)
+    count, at = len(pairs), group_places(*map(len, levels)) if settings.second else group_places(len(used), 0)
+    marked = [pair for pair in pairs if pair["first"] is not None and (count <= FEW_PAIRS or pair["p"] < SURE)]
+    for pair, level in zip(marked, mark_levels([(at[pair["first"]], at[pair["second"]]) for pair in marked]), strict=True):
+        pair["level"] = level
     return {
         "problem": problem, "all": [{"key": one.key, "name": one.name} for one in everything], "levels": levels,
         "left_out": _left_out(sheet, settings, used, cancelled) if groups else 0, "normal": normal, "spread": spread, "places": _places(settings, used, groups),
+        "at": at,
         "test": test and asdict(test), "terms": [asdict(term) for term in terms], "pairs": pairs, "correction": compare.used_correction, "corrections": list(compare.corrections),
         "chance": 1 - (1 - SURE) ** count,  # Of at least one false find without a correction
     }
@@ -160,7 +166,7 @@ def _tested(settings: AnalysisSettings, used: list[Dataset], values: list[np.nda
 
 
 def _listed(pairs: list[PairResult], names: list[str]) -> list[dict[str, Any]]:
-    return [asdict(pair) | {"name": name, "mark": mark_of(pair.p)} for pair, name in zip(pairs, names, strict=bool(pairs))]
+    return [asdict(pair) | {"name": name, "mark": mark_of(pair.p), "level": None} for pair, name in zip(pairs, names, strict=bool(pairs))]
 
 
 def _cell_names(which: str, first: list[str], second: list[str]) -> list[str]:
