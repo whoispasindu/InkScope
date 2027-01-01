@@ -97,6 +97,24 @@ def test_a_second_import_keeps_the_choice_about_tags(reader, file):
     assert not items(reader)["New2026"]["tags"]
 
 
+def test_a_work_with_another_key_in_the_file_is_the_same_work(reader, file):
+    bring(reader, file)
+    key = next(key for key, item in items(reader).items() if item["title"].startswith("Highly"))
+    item = items(reader)[key]["id"]
+    again = ZOTERO.read_text("utf-8").replace("{sun_highly_2012,", "{sunHighlyStretchable2012,")
+    file.write_text(again, "utf-8")
+    found, groups = review(reader, file)
+    assert found["same"] == 6 and list(groups) == ["bad"]  # Nothing but the key is new, and InkScope does not use it.
+    file.write_text(again.replace("volume = {489}", "volume = {490}"), "utf-8")
+    found, groups = review(reader, file)
+    assert list(groups) == ["ask", "bad"] and [row["key"] for row in groups["ask"]] == [key]
+    bring(reader, file, left_out=[groups["ask"][0]["id"]])
+    assert list(review(reader, file)[1]) == ["ask", "bad"]  # Left out now, so InkScope asks again.
+    bring(reader, file)
+    assert items(reader)[key]["id"] == item and items(reader)[key]["volume"] == "490" and main(reader) == MAIN
+    assert review(reader, file)[0]["same"] == 6
+
+
 def test_a_newer_file(reader, file, tmp_path):
     bring(reader, file)
     hunter, treloar = items(reader)["Hunter2007"]["id"], items(reader)["Treloar1975"]["id"]

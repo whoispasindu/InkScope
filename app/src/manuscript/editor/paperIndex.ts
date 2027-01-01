@@ -227,7 +227,7 @@ export function citationAt(latex: Latex, at: number): (Span & { key: string }) |
     const token = latex.tokens[number]
     const keys = keysOf(latex, token)
     if (keys.length) return at <= citeArgument(latex, token)!.end ? (keys.findLast(({ from }) => from <= at) ?? keys[0]) : null
-    if (token.kind === 'gap' || token.to < at - LONGEST_CITATION) return null
+    if ((token.kind === 'gap' && token.from < at) || token.to < at - LONGEST_CITATION) return null
   }
   return null
 }

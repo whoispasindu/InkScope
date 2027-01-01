@@ -39,6 +39,7 @@ step('a .bib file is shown before anything is imported', async (page, window) =>
 })
 
 step('cite one work in two places', async (page) => {
+  await openTab(page, 'Manuscript')
   await typeAt(page, 'Write here what you found.', ' Gels are tough ')
   await citeHere(page, 'suo 2012')
   await page.picture('cite-panel')
@@ -105,9 +106,8 @@ step('a second import changes no cited key', async (page) => {
 
 step('a new item, with its key made by InkScope', async (page) => {
   await page.click('button', 'New item')
-  await page.fillIn('.dialog input[aria-label="Title"], .dialog textarea[aria-label="Title"]', 'Elasticity of soft gels')
-  await page.fillIn('.dialog textarea[aria-label="Authors"]', 'Lake, Anna')
-  await page.fillIn('.dialog input[aria-label="Year"]', '2024')
+  const field = (name) => page.run((words) => [...document.querySelectorAll('.dialog label.field')].findIndex((label) => label.innerText.startsWith(words)) + 1, name)
+  for (const [name, text] of [['Title', 'Elasticity of soft gels'], ['Authors', 'Lake, Anna'], ['Year', '2024']]) await page.fillIn(`.dialog label.field:nth-of-type(${await field(name)}) input`, text)
   await page.until('the key', () => [...document.querySelectorAll('.dialog input')].some((field) => field.placeholder === 'Lake2024'))
   await page.picture('form')
   await page.click('.dialog button.main', 'Add')

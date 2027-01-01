@@ -62,7 +62,7 @@ export class PaperPdf extends Store<PaperPdfState> {
     clearTimeout(this.#timer)
   }
 
-  async compile(download = false) {
+  async compile(download = false): Promise<void> {
     this.wait()
     this.#running?.abort()
     const running = new AbortController()
@@ -77,6 +77,7 @@ export class PaperPdf extends Store<PaperPdfState> {
       if (this.#running !== running) return
       const stopped = error instanceof EngineProblem && error.cancelled
       this.set({ busy: false, problem: stopped ? '' : error instanceof Error ? error.message : String(error) })
+      if (stopped) this.#timer = setTimeout(() => void this.compile(download), this.#rest) // A file of the paper was written in this moment.
     }
   }
 

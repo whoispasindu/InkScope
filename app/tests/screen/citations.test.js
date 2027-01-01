@@ -26,6 +26,9 @@ test('the citation at the cursor', () => {
   assert.equal(at('% \\cite', 5), null)
   assert.equal(at('End', 8), null)
   assert.equal(citationAt(readLatex('\\textbf{a} b'), 11), null)
+  const end = 'End \\cite{a}\n\nNext'
+  assert.equal(citationAt(readLatex(end), 12)?.key, 'a') // At the end of a paragraph
+  assert.equal(citationAt(readLatex(end), 14), null)
 })
 
 test('a change of the engine is one step for undo, with the cursor behind it', () => {

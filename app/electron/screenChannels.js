@@ -18,7 +18,7 @@ const REFERENCE_FILES = [{ name: 'BibTeX file', extensions: ['bib', 'bibtex'] }]
 const PAPER_FILES = [{ name: 'ZIP file', extensions: ['zip'] }]
 
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, engine, files, projects, exports, papers, library, settings, showTheme, licencesFolder, closing }) {
+export function openScreenChannels({ page, ask, files, projects, exports, papers, library, settings, showTheme, licencesFolder, closing }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -65,13 +65,13 @@ export function openScreenChannels({ page, engine, files, projects, exports, pap
     const checked = checkRequest(operation, values, (id) => files.path(id))
     // One step back can also be a step in the text of the paper.
     const all = operation === 'undo' || operation === 'redo' ? { ...checked, folder: papers.folder } : checked
-    const answer = await runJob(event, job, (follow) => engine.ask(operation, all, follow))
+    const answer = await runJob(event, job, (follow) => ask(operation, all, follow))
     if (operation === 'import_files' || operation === 'sheet_from_results') projects.changed(answer.project)
     return answer
   })
   allow('engine:cancel', (_event, job) => jobs.get(job)?.abort())
   const copy = async (operation, values) => {
-    const { text, rows, columns } = await engine.ask(operation, values)
+    const { text, rows, columns } = await ask(operation, values)
     await clipboard.writeText(text)
     return { rows, columns }
   }

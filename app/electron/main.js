@@ -8,6 +8,7 @@ import { startEngine } from './engine.js'
 import { Exports } from './exports.js'
 import { Library } from './library.js'
 import { PaperCompiler } from './paperCompiler.js'
+import { askWithoutLatex } from './paperWrites.js'
 import { Papers } from './papers.js'
 import { Projects } from './projects.js'
 import { openScreenChannels } from './screenChannels.js'
@@ -96,7 +97,7 @@ function start() {
   const settings = new AppSettings(app.getPath('userData'))
   nativeTheme.themeSource = settings.appearance
   nativeTheme.on('updated', showTheme)
-  const ask = (operation, values, job) => engine.ask(operation, values, job)
+  const ask = askWithoutLatex((operation, values, job) => engine.ask(operation, values, job), compiler)
   const projects = new Projects({
     settings,
     examplesFolder,
@@ -108,7 +109,7 @@ function start() {
   const papers = new Papers({ ask, compiler, projects, settings })
   openScreenChannels({
     page,
-    engine,
+    ask,
     settings,
     showTheme,
     licencesFolder,

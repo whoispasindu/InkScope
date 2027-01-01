@@ -71,7 +71,7 @@ class Review:
 def _shown(row: Row, in_paper: Collection[str]) -> dict[str, Any]:
     return {
         "id": row.id, "key": row.key, "title": row.title, "by": row.by, "head": row.head, "text": row.text, "note": row.note, "can": row.can, "on": row.on,
-        "facts": [{"name": name, "mine": mine, "file": theirs, "differs": mine != theirs} for name, mine, theirs in row.facts],
+        "facts": [{"name": name, "mine": mine, "file": theirs, "differs": row.group != "new" and mine != theirs} for name, mine, theirs in row.facts],
         "ways": [{"id": way.id, "title": way.title, "text": way.text, "what": way.what, "key": way.item.key if way.item else row.key, "changes": way.item is not None} for way in row.ways],
         "in_paper": row.group == "ask" and row.key in in_paper, "lines": [{"number": row.bad.line + i, "text": line, "wrong": row.bad.line + i == row.bad.wrong_line} for i, line in enumerate(row.bad.lines)] if row.bad else [],
     }
@@ -106,18 +106,23 @@ class _Comparison:
 
     def review(self, name: str) -> Review:
         rows = []
+        in_file = {entry.key for entry in self._file.entries} | {bad.key for bad in self._file.bad}
+        missing = {record.item: record for record in self._records.values() if record.key not in in_file}
         for number, (entry, fields) in enumerate(zip(self._file.entries, complete(self._file.entries), strict=True)):
             marks = {field: mark_of(value) for field, value in fields.items() if field == ABSTRACT or not is_private(field)}
             record = self._records.get(entry.key)
             held = self._library.by_id.get(record.item) if record else None
             new = item_from(entry.type, usable_key(entry.key), fields)
+            if record is None:  # Another program can give a work another key. It is still the work of the last import.
+                why, same = self._match(new)
+                if same and why == "same" and (known := missing.pop(same.id, None)):
+                    held, record = same, replace(known, key=entry.key)
             row = self._changed(held, record, fields, marks) if held and record else self._first_time(new, fields, was_deleted=record is not None)
             if row:
                 rows.append(replace(row, id=str(number), file_key=entry.key, marks=marks))
-        in_file = {entry.key for entry in self._file.entries} | {bad.key for bad in self._file.bad}
-        for record in self._records.values():
+        for record in missing.values():
             item = self._library.by_id.get(record.item)
-            if record.key not in in_file and item and not item.trashed:
+            if item and not item.trashed:
                 rows.append(self._gone(record, item))
         rows += [_unreadable(bad) for bad in self._file.bad]
         return Review(name, self._before, len(self._file.entries) + len(self._file.bad), tuple(rows), tuple(self._quiet))
@@ -282,13 +287,14 @@ def finish_import(library: Library, review: Review, ways: Mapping[str, str], lef
     with_tags = review.before.with_tags if review.before else with_tags
     chosen, records = [], [*review.quiet]
     old_records = {entry.key: entry for entry in review.before.entries} if review.before else {}
+    by_item = {entry.item: entry for entry in old_records.values()}
     for row in review.rows:
         way = next((way for way in row.ways if way.id == ways.get(row.id, row.ways[0].id)), None)
         if way is None:
             raise Problem("This choice does not fit to the file any more. Please look at the import again.")
         if row.can and row.id in left_out or row.group == "bad":
-            kept = old_records.get(row.file_key or row.key)
-            records += [kept] if kept else []
+            kept = old_records.get(row.file_key or row.key) or by_item.get(row.ways[0].known)
+            records += [replace(kept, key=row.file_key or kept.key)] if kept else []
             continue
         if way.item:
             chosen.append(way.item)

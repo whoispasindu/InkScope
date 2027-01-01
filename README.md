@@ -2,7 +2,7 @@
 
 A free, private research app for Windows, Mac and Linux. Open your data, make a paper-ready graph and write the paper, all in one place and all on your own computer.
 
-> **Early preview.** You can import, edit, sort, filter and calculate, make nine types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Version 0.2 adds statistics, areas, line and curve fits, smoothing, baselines, peaks, tests between groups, and box and violin plots. Version 0.3 adds the LaTeX paper: you write it in the app without the internet, and its numbers and graphs follow your data after you approve. [Plan.md](Plan.md) shows what is finished and what comes next.
+> **Early preview.** You can import, edit, sort, filter and calculate, make nine types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Version 0.2 adds statistics, areas, line and curve fits, smoothing, baselines, peaks, tests between groups, and box and violin plots. Version 0.3 adds the LaTeX paper: you write it in the app without the internet, and its numbers and graphs follow your data after you approve. The newest code also has a library of references, which comes with the next version. [Plan.md](Plan.md) shows what is finished and what comes next.
 
 ## Install
 
@@ -16,7 +16,7 @@ Download the file for Windows, Mac or Linux from the [releases page](https://git
 | Graphs | Make common scientific graphs and export them at the exact size a journal asks for | 0.1 |
 | Analysis | Statistics, curve fitting, peaks and statistical tests | 0.2 |
 | Paper | Write LaTeX offline, with numbers and figures that update when the data changes | 0.3 |
-| References | Import a library and cite from the app | 1.0 |
+| References | Import a `.bib` file from Zotero, Mendeley and others, and cite from the app | 1.0, already in this code |
 
 ## What we promise
 
