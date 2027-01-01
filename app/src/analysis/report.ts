@@ -9,6 +9,8 @@ export interface ChosenPoint {
   row: number
   /** It is a found peak, and not a single point. */
   peak?: boolean
+  /** It is the mark of two groups. `row` is the place of the pair. */
+  pair?: boolean
 }
 
 /** What a click on the first graph of peaks does */
@@ -41,6 +43,8 @@ export interface Report {
   hidden: ReadonlySet<string>
   flipHidden: (id: string) => void
   putBack: (cells: CellPlace[]) => void
+  /** Shows a section of the report, also if it is folded. */
+  goTo: (section: string) => void
   /** Opens the data below the report at this row. */
   showRow: (column: string, row: number) => void
 }
@@ -57,6 +61,9 @@ const COLORS = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--data-4
 
 /** Five datasets have their own color. All others are gray, because more colors cannot be told apart. */
 export const datasetColor = (place: number) => COLORS[place] ?? 'var(--data-rest)'
+
+/** In a comparison of two factors, the color shows the second factor. Otherwise each dataset has its own. */
+export const placeColor = (result: AnalysisResult | null, place: number) => datasetColor(result?.kind === 'compare' && result.compare.levels[1].length ? place % result.compare.levels[1].length : place)
 
 /** “B · Stress”, or the name of a group */
 export const datasetName = (dataset: Dataset) => (dataset.key.startsWith('=') ? dataset.name : `${dataset.letter} · ${dataset.name}`)

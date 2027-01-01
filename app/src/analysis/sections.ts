@@ -1,3 +1,4 @@
+import { compareSections } from './compareSections.ts'
 import type { AnalysisKind, AnalysisResult, AnalysisSettings, PeaksDataset } from '../shared/engine.ts'
 import { datasetName, type ClickMode } from './report.ts'
 
@@ -13,7 +14,7 @@ export interface Section {
 const DRAG = 'Drag across the curve to'
 const BASELINE_NOTE = 'Click to add a point of the baseline. Click a point again to remove it. The baseline joins the points with straight lines.'
 
-const SECTIONS: Record<Exclude<AnalysisKind, 'curve' | 'peaks' | 'smooth'>, readonly Section[]> = {
+const SECTIONS: Record<Exclude<AnalysisKind, 'curve' | 'peaks' | 'smooth' | 'compare'>, readonly Section[]> = {
   statistics: [
     { id: 'numbers', title: 'Statistics', words: true },
     { id: 'quartiles', title: 'Quartiles', note: 'A quartile between two values is read from the straight line between them, at place (n − 1) · p.' },
@@ -43,6 +44,7 @@ const ALL: Section = { id: 'all', title: 'All datasets', note: 'Click a row to s
 /** The parts of a report, from top to bottom. A calculated curve needs other parts for one dataset than for several, and fitted peaks more than measured ones. */
 export function sectionsOf(settings: AnalysisSettings, result: AnalysisResult | null, place: number, mode: ClickMode): readonly Section[] {
   const { kind, signal } = settings
+  if (kind === 'compare') return compareSections(settings, result?.kind === 'compare' ? result : null)
   if (kind !== 'curve' && kind !== 'peaks' && kind !== 'smooth') return SECTIONS[kind]
   const dataset = result?.datasets[place]
   const several = (result?.datasets.length ?? 0) > 1

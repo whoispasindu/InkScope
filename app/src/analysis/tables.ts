@@ -103,6 +103,14 @@ export function reportTables(result: AnalysisResult, decimals: number): Record<s
         ),
       }
     }
+    case 'compare':
+      return {
+        groups: table(
+          result.datasets,
+          [N, { text: 'Missing', tip: 'Rows without a value' }, { text: withUnit('Mean', units.y) }, { text: 'SD', tip: 'Standard deviation of a sample, with n − 1' }, { text: 'Median' }, { text: 'Q1 to Q3', tip: 'The middle half of the values' }, EXCLUDED],
+          ({ missing, excluded }, { count, mean, sd, median, q1, q3 }) => [whole(count), whole(missing), show(mean), show(sd), show(median), `${show(q1)} to ${show(q3)}`, whole(excluded.length)],
+        ),
+      }
     case 'peaks':
       return {
         all: table(

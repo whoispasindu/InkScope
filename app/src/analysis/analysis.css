@@ -137,3 +137,30 @@
 .no-reports strong { font-weight: 600; font-size: 14px; }
 .no-reports small { font-size: 13px; color: var(--text-quiet); }
 .no-reports p { color: var(--text-quiet); line-height: 1.5; }
+
+/* Compare groups: one card for each test, and what each test needs */
+.check-ok { color: var(--text-good); }
+.check-look { color: var(--text-warn); }
+.check-bad { color: var(--text-bad); }
+.check-you { color: var(--text-quiet); }
+.test-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(236px, 1fr)); gap: 11px; padding: 13px 14px; }
+.test-card { display: flex; flex-direction: column; padding: 12px 13px 13px; border: 1px solid var(--grid-line); border-radius: 10px; background: var(--surface); }
+.test-card.chosen { border-color: var(--link); }
+.test-card > strong { font-size: 14.5px; font-weight: 650; }
+.test-card > p { flex: 1 0 auto; margin: 3px 0 9px; color: var(--text-quiet); line-height: 1.45; }
+.test-summary { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; font-weight: 600; }
+.test-card ul { margin: 0 0 11px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.test-card li { display: grid; grid-template-columns: 15px 1fr auto; align-items: center; gap: 7px; }
+.test-card small { font-size: 13px; color: var(--text-quiet); }
+.test-card li > span:first-child, .check-list li > span:first-child { display: flex; }
+.test-card .box, .compare-tests { justify-content: center; }
+.compare-tests { width: 100%; margin-top: 9px; }
+.check-list { margin: 0; padding: 0; list-style: none; }
+.check-list li { display: grid; grid-template-columns: 20px minmax(120px, 170px) 1fr; gap: 3px 10px; align-items: start; padding: 9px 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.check-list li + li { border-top: 1px solid var(--grid-line-row); }
+.check-list strong { font-weight: 600; }
+.check-list small { display: block; font-weight: 400; font-size: 13px; }
+.chart-legend > span { display: flex; align-items: center; gap: 8px; max-width: 220px; font-size: 13px; }
+.chart-mark path { fill: none; stroke: #111; stroke-width: 1.2; }
+.chart-mark text { fill: #111; }
+.chart-mark.chosen path { stroke: #0a6fe6; stroke-width: 2; }

@@ -98,7 +98,8 @@ const signal = {
   smoothing: 'polynomial', width: 11, order: 2, baseline: 'points', stiffness: 6, knots: [{ curve: 'c2', x: 1, y: 2 }],
   direction: 'up', least: 3, apart: null, shape: 'none', added: [{ curve: '=Gel B', x: 4 }], removed: [],
 }
-const analysis = { kind: 'line', table, ys: ['c2', 'c4'], x: '', group: '', range: 'x', start: 0, end: 50, percent: false, gap: 'stop', decimals: -1, curve, signal }
+const compare = { question: 'many', test: 'anova', groups: ['=Gel A', 'c4'], number: 0, second: '', side: 'two', squares: 2, pairs: 'all', control: '=Gel A', cells: 'second_in_first', correction: 'tukey' }
+const analysis = { kind: 'line', table, ys: ['c2', 'c4'], x: '', group: '', range: 'x', start: 0, end: 50, percent: false, gap: 'stop', decimals: -1, curve, signal, compare }
 const place = { row: 4, column: 'c2' }
 
 test('good analysis requests pass and keep their values', () => {
@@ -106,7 +107,7 @@ test('good analysis requests pass and keep their values', () => {
     run_analysis: { analysis, without: [place] },
     move_analysis: { analysis, table },
     add_analysis: { name: 'Stiffness', analysis },
-    change_analysis: { analysis: table, changes: { name: 'Stiffness', decimals: 2, curve: { order: 4 }, signal: { added: [] } } },
+    change_analysis: { analysis: table, changes: { name: 'Stiffness', decimals: 2, curve: { order: 4 }, signal: { added: [] }, compare: { test: 'kruskal', control: '' } } },
     remove_analysis: { analysis: table },
     exclude_values: { table, cells: [place], reason: 'It slipped' },
     put_back_values: { table, cells: [place] },
@@ -135,6 +136,10 @@ test('strange analysis requests are refused', () => {
   for (const wrong of [{ smoothing: 'more' }, { width: 1 }, { width: 5.5 }, { order: 5 }, { baseline: '' }, { stiffness: 2 }, { knots: [{ curve: 'c2', x: 1 }] }, { least: 101 }, { apart: -1 }, { shape: 'voigt' }, { added: [{ curve: '../x', x: 1 }] }, { removed: Array(501).fill({ curve: 'c2', x: 1 }) }]) {
     refuses('run_analysis', { analysis: { ...analysis, signal: { ...signal, ...wrong } } })
     refuses('change_analysis', { analysis: table, changes: { signal: wrong } })
+  }
+  for (const wrong of [{ question: 'best' }, { test: 'auto' }, { groups: ['../x'] }, { groups: '=A' }, { groups: Array(101).fill('c2') }, { number: NaN }, { second: 'x' }, { side: 'both' }, { squares: 4 }, { squares: 1.5 }, { pairs: '' }, { control: 'Gel A' }, { cells: 'all' }, { correction: 'auto' }, { more: 1 }]) {
+    refuses('run_analysis', { analysis: { ...analysis, compare: { ...compare, ...wrong } } })
+    refuses('change_analysis', { analysis: table, changes: { compare: wrong } })
   }
   const { ys: _ys, ...withoutYs } = analysis
   refuses('add_analysis', { name: 'Fit', analysis: withoutYs })

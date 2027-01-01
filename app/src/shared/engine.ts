@@ -395,7 +395,7 @@ export interface Drawing {
   fits: FittedLine[]
 }
 
-export type AnalysisKind = 'statistics' | 'line' | 'area' | 'highest' | 'curve' | 'peaks' | 'smooth'
+export type AnalysisKind = 'statistics' | 'line' | 'area' | 'highest' | 'curve' | 'peaks' | 'smooth' | 'compare'
 
 /** What the user chose for one parameter of a curve. Null is chosen by InkScope. */
 export interface ParameterSettings {
@@ -443,6 +443,30 @@ export interface SignalSettings {
   removed: CurvePlace[]
 }
 
+export type GroupQuestion = 'one' | 'two' | 'pairs' | 'many' | 'again' | 'factors'
+export type GroupTest = 'one_t' | 'signed_rank' | 'welch_t' | 'student_t' | 'mann_whitney' | 'paired_t' | 'welch_anova' | 'anova' | 'kruskal' | 'friedman' | 'two_way'
+export type Correction = 'tukey' | 'games_howell' | 'holm' | 'bonferroni' | 'bh' | 'none'
+/** Which means of two factors are compared */
+export type CellPairs = 'second_in_first' | 'first_in_second' | 'first' | 'second'
+
+/** Of a comparison of groups. `engine/inkscope/compare_settings.py` explains each part. */
+export interface CompareSettings {
+  question: GroupQuestion
+  /** Empty until the user has chosen */
+  test: GroupTest | ''
+  /** The keys of the groups to compare. Empty uses all. */
+  groups: string[]
+  number: number
+  /** The column of the second factor */
+  second: string
+  side: 'two' | 'less' | 'greater'
+  squares: number
+  pairs: 'all' | 'control' | 'none'
+  control: string
+  cells: CellPairs
+  correction: Correction
+}
+
 /** All settings of an analysis. `engine/inkscope/analysis_records.py` explains each part. */
 export interface AnalysisSettings {
   kind: AnalysisKind
@@ -463,6 +487,7 @@ export interface AnalysisSettings {
   decimals: number
   curve: CurveSettings
   signal: SignalSettings
+  compare: CompareSettings
 }
 
 export interface Analysis extends AnalysisSettings {
@@ -470,7 +495,7 @@ export interface Analysis extends AnalysisSettings {
   name: string
 }
 
-export type AnalysisChanges = Partial<Omit<Analysis, 'id' | 'table' | 'curve' | 'signal'>> & { curve?: Partial<CurveSettings>; signal?: Partial<SignalSettings> }
+export type AnalysisChanges = Partial<Omit<Analysis, 'id' | 'table' | 'curve' | 'signal' | 'compare'>> & { curve?: Partial<CurveSettings>; signal?: Partial<SignalSettings>; compare?: Partial<CompareSettings> }
 
 /** A long curve comes with fewer points, but with every peak. */
 export interface Points {
@@ -669,7 +694,97 @@ export type HighestDataset = DatasetParts & { numbers: HighestNumbers | null; mo
 export type CurveDataset = DatasetParts & { numbers: CurveNumbers | null; more: CurveDetails | null }
 export type PeaksDataset = DatasetParts & { numbers: PeaksNumbers | null; more: PeaksDetails | null }
 export type SmoothDataset = DatasetParts & { numbers: SmoothNumbers | null; more: SignalDetails | null }
-export type Dataset = StatisticsDataset | LineDataset | AreaDataset | HighestDataset | CurveDataset | PeaksDataset | SmoothDataset
+/** One group of a comparison */
+export type GroupDataset = DatasetParts & { numbers: StatisticsNumbers | null; more: { box: Box; violin: DrawnPoints } | null }
+export type Dataset = StatisticsDataset | LineDataset | AreaDataset | HighestDataset | CurveDataset | PeaksDataset | SmoothDataset | GroupDataset
+
+/** The middle half of the values with the median, and where the thin lines end */
+export interface Box {
+  low: number
+  q1: number
+  median: number
+  q3: number
+  high: number
+  mean: number
+}
+
+/** What a test found. A part that the test does not have is null. */
+export interface TestNumbers {
+  /** t, U, V, F, H or Q */
+  value: number
+  p: number
+  effect: number
+  df: number | null
+  df2: number | null
+  difference: number | null
+  low: number | null
+  high: number | null
+  /** False if p of a rank test comes from the normal approximation */
+  exact: boolean | null
+  /** Differences of exactly zero */
+  zeros: number
+}
+
+/** One row of a table of variance */
+export interface VarianceTerm {
+  name: 'groups' | 'first' | 'second' | 'both' | 'rest'
+  squares: number
+  df: number
+  mean_square: number
+  f: number | null
+  p: number | null
+  effect: number | null
+}
+
+export interface GroupPair {
+  /** The places of the two groups. Null for a mean over several of them */
+  first: number | null
+  second: number | null
+  name: string
+  difference: number
+  p: number
+  effect: number
+  low: number | null
+  high: number | null
+  z: number | null
+  /** Stars, or “n.s.” */
+  mark: string
+  /** The row of its mark above the picture, from 0. Null without a mark */
+  level: number | null
+}
+
+/** `engine/inkscope/compare_report.py` makes it. */
+export interface CompareReport {
+  /** Why there is no test. Empty if there is nothing wrong. */
+  problem: string
+  /** Every group that could be compared */
+  all: { key: string; name: string }[]
+  /** The names of the groups of two factors */
+  levels: [string[], string[]]
+  /** Where each dataset stands in the picture */
+  at: number[]
+  /** Rows with only a part of what the comparison needs */
+  left_out: number
+  /** The test of Shapiro and Wilk. Null where it cannot be used. */
+  normal: { name: string; count: number; w: number | null; p: number | null }[]
+  /** The test of Brown and Forsythe, with the smallest and largest SD */
+  spread: { f: number | null; p: number | null; low: number; high: number; ratio: number | null } | null
+  /** For the Q–Q plot, in standard deviations */
+  places: (Points & { name: string })[]
+  test: TestNumbers | null
+  terms: VarianceTerm[]
+  pairs: GroupPair[]
+  correction: Correction
+  corrections: Correction[]
+  /** Of at least one false find without a correction */
+  chance: number
+}
+
+export interface CompareResult {
+  kind: 'compare'
+  datasets: GroupDataset[]
+  compare: CompareReport
+}
 
 export type AnalysisResult =
   | { kind: 'statistics'; datasets: StatisticsDataset[] }
@@ -679,6 +794,7 @@ export type AnalysisResult =
   | { kind: 'curve'; datasets: CurveDataset[] }
   | { kind: 'peaks'; datasets: PeaksDataset[] }
   | { kind: 'smooth'; datasets: SmoothDataset[] }
+  | CompareResult
 
 /** `row` is a row ID. */
 export interface CellPlace {

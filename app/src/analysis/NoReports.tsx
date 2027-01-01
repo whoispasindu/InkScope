@@ -15,7 +15,7 @@ export function NoReports({ project }: { project: Project }) {
   const goToSheet = useOpenSheet()
   const [picked, setPicked] = useState(openSheet)
   const table = project.tables.find((item) => item.id === picked) ?? project.tables[0]
-  const start = (kind: AnalysisKind) => startAnalysis(kind, table)
+  const start = (kind: AnalysisKind) => void startAnalysis(kind, table)
   return (
     <ProjectFrame
       project={project}

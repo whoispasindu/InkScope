@@ -1,19 +1,20 @@
 import { resultNumber, valueWithError, withUnit } from '../shared/analysisText.ts'
 import { curveWords } from '../shared/curveWords.ts'
-import type { AnalysisResult, AnalysisSettings, CurveDataset, FittedParameter, FoundPeak, PeaksDataset, SmoothDataset } from '../shared/engine.ts'
+import { compareTables } from './compareTables.ts'
+import type { AnalysisResult, AnalysisSettings, CurveDataset, FittedParameter, FoundPeak, PeaksDataset, SmoothDataset, Table } from '../shared/engine.ts'
 import { whole } from '../shared/text.ts'
 import type { Head } from './tables.ts'
 
 /** A table about one dataset, for example with a row for each peak */
 export interface DetailTable {
   heads: Head[]
-  rows: { name: string; tip?: string; cells: string[]; peak?: FoundPeak }[]
+  rows: { name: string; tip?: string; cells: string[]; peak?: FoundPeak; /** The place of two groups that have a mark in the picture */ pair?: number }[]
 }
 
 const STATES: Record<FittedParameter['state'], string> = { found: 'Found', fixed: 'Fixed by you', limit: 'At its limit', calculated: 'Calculated', none: 'Not found' }
 
 /** The tables of one dataset, by the name of their section */
-export function detailTables(result: AnalysisResult, place: number, settings: AnalysisSettings): Record<string, DetailTable> {
+export function detailTables(result: AnalysisResult, place: number, settings: AnalysisSettings, table: Table): Record<string, DetailTable> {
   switch (result.kind) {
     case 'curve':
       return { parameters: parameterTable(result.datasets[place], settings) }
@@ -21,6 +22,8 @@ export function detailTables(result: AnalysisResult, place: number, settings: An
       return { peaks: peakTable(result.datasets[place], settings.decimals) }
     case 'smooth':
       return { changes: changeTable(result.datasets[place], settings.decimals) }
+    case 'compare':
+      return compareTables(result, settings, table)
     default:
       return {}
   }

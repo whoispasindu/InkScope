@@ -1,5 +1,6 @@
 import { withUnit } from '../shared/analysisText.ts'
 import type { AnalysisResult, AnalysisSettings, Dataset, DrawnPoints, FoundPeak, Kind, Points } from '../shared/engine.ts'
+import { compareCharts, type GroupLook } from './compareCharts.ts'
 import { curveCharts } from './curveCharts.ts'
 import { datasetName } from './report.ts'
 import { signalCharts } from './signalCharts.ts'
@@ -34,6 +35,31 @@ export interface Stroke {
   dash?: string
   /** Also visible while its key is off */
   always?: boolean
+  /** Below the points instead of above them */
+  under?: boolean
+  /** Written above its right end */
+  label?: string
+}
+
+/** A closed shape of one group, such as a box */
+export interface Shape {
+  place: number
+  points: Place[]
+  /** Of its color inside */
+  opacity: number
+  /** Of the line around it */
+  width: number
+}
+
+/** The mark of a test above two groups */
+export interface Bracket {
+  from: number
+  to: number
+  /** Its row, from 0 at the bottom */
+  level: number
+  text: string
+  /** The place of its pair in the report, for a click */
+  pair: number
 }
 
 /** The number above a peak, or below a peak that points down */
@@ -90,6 +116,12 @@ export interface Chart {
   quiet: boolean
   /** More places that the axes must show */
   include: Place[]
+  shapes: Shape[]
+  brackets: Bracket[]
+  /** The names of the colors, if several groups share one place on the axis */
+  legend: string[]
+  /** Shown below the graph */
+  note: string
 }
 
 /** What the graphs of every kind of report begin with */
@@ -120,7 +152,7 @@ export const joined = (...parts: Points[]): Place[] =>
     .map((point) => point.at)
 
 /** All graphs of a report, by the name of their section. `whole` also shows the points outside the range. */
-export function reportCharts(result: AnalysisResult, chosen: number, whole: boolean, groupName: string, settings: AnalysisSettings): Record<string, Chart> {
+export function reportCharts(result: AnalysisResult, chosen: number, whole: boolean, groupName: string, settings: AnalysisSettings, look: GroupLook = 'box'): Record<string, Chart> {
   const shown = shownPlaces(result.datasets.length, chosen)
   const first = result.datasets[0]
   const units = commonUnits(result)
@@ -129,7 +161,7 @@ export function reportCharts(result: AnalysisResult, chosen: number, whole: bool
   const xTitle = withUnit(first.x_name || 'X', units.x)
   const base: ChartParts['base'] = {
     height: 318, drag: false, names: null, shown, xKind: first.x_kind, xTitle, yTitle, aroundZero: false, lines: [], areas: [], marks: [], fits: [], diamonds: [],
-    keys: [], strokes: [], fills: [], flags: [], knots: [], free: false, quiet: false, include: [],
+    keys: [], strokes: [], fills: [], flags: [], knots: [], free: false, quiet: false, include: [], shapes: [], brackets: [], legend: [], note: '',
   }
 
   const marksOf = (place: number, points: Points, state: Mark['state']): Mark[] => points.row.map((row, i) => ({ dataset: result.datasets[place], place, x: points.x[i], y: points.y[i], row, state }))
@@ -202,6 +234,8 @@ export function reportCharts(result: AnalysisResult, chosen: number, whole: bool
           }),
         },
       }
+    case 'compare':
+      return compareCharts(result, settings, groupName, look, { base, shown, units, marksOf, allMarks })
     case 'curve':
       return curveCharts(result.datasets, chosen, { base, shown, units, marksOf, allMarks })
     case 'peaks':

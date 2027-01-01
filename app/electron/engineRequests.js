@@ -174,10 +174,25 @@ const signalSettings = object({
   removed: places,
 })
 
+/** The same parts as `CompareSettings` in `engine/inkscope/compare_settings.py`. */
+const compareSettings = object({
+  question: oneOf('one', 'two', 'pairs', 'many', 'again', 'factors'),
+  test: oneOf('', 'one_t', 'signed_rank', 'welch_t', 'student_t', 'mann_whitney', 'paired_t', 'welch_anova', 'anova', 'kruskal', 'friedman', 'two_way'),
+  groups: list(curve, 100),
+  number: anyNumber,
+  second: columnOrNone,
+  side: oneOf('two', 'less', 'greater'),
+  squares: whole(1, 3),
+  pairs: oneOf('all', 'control', 'none'),
+  control: matches(/^(c[1-9]\d{0,5}|=[^]{0,300})?$/),
+  cells: oneOf('second_in_first', 'first_in_second', 'first', 'second'),
+  correction: oneOf('tukey', 'games_howell', 'holm', 'bonferroni', 'bh', 'none'),
+})
+
 /** The same parts as `AnalysisSettings` in `engine/inkscope/analysis_records.py`. */
 const analysis = matches(/^[0-9a-f]{12}$/)
 const analysisParts = {
-  kind: oneOf('statistics', 'line', 'area', 'highest', 'curve', 'peaks', 'smooth'),
+  kind: oneOf('statistics', 'line', 'area', 'highest', 'curve', 'peaks', 'smooth', 'compare'),
   table,
   ys: list(column, 1000),
   x: columnOrNone,
@@ -190,6 +205,7 @@ const analysisParts = {
   decimals: whole(-1, 10),
   curve: curveSettings,
   signal: signalSettings,
+  compare: compareSettings,
 }
 const analysisSettings = object(analysisParts)
 const cells = list(object({ row, column }), 10_000, 1)
