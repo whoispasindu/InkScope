@@ -62,9 +62,10 @@ export class Latex {
     return token && token.to > position ? token : undefined
   }
 
-  /** The text in { } after a command, and where the brackets end. Spaces and one [option] may be before it. */
-  argument(token: Token, skip = token.to): (Span & { end: number }) | null {
-    const at = this.#afterOption(skip)
+  /** The text in { } after a command, and where the brackets end. Spaces and one [option] may be before it, or more with `options`. */
+  argument(token: Token, skip = token.to, options = 1): (Span & { end: number }) | null {
+    let at = skip
+    for (let option = 0; option < options; option++) at = this.#afterOption(at)
     const open = this.tokens[this.tokenAt(at)]
     if (open?.kind !== 'open' || open.from !== at || open.pair < 0) return null
     const close = this.tokens[open.pair]

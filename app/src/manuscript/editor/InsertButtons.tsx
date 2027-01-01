@@ -119,15 +119,9 @@ export function SignButton({ off, onInsert }: { off: boolean; onInsert: (name: s
 
 const NOTHING = [{ text: 'Nothing to choose yet', off: true, run: () => {} }]
 
-/** The sources of the .bib files, and the labels in the text */
-export function CiteButtons({ facts, off, onInsert }: { facts: PaperFacts; off: boolean; onInsert: (code: string) => void }) {
-  const sources = facts.sources.map(({ key, title, author }) => ({ id: key, text: key, more: title || author, run: () => onInsert(`\\cite{${key}}`) }))
-  const labels = facts.labels.map((label) => ({ id: label, text: label, run: () => onInsert(`\\ref{${label}}`) }))
-  if (off) return <><button className="tool" disabled aria-label="Cite a source"><Icon name="library" size={17} /></button><button className="tool" disabled aria-label="Refer to a label"><Icon name="tag" size={17} /></button></>
-  return (
-    <>
-      <MenuButton className="tool" title="Cite a source of your .bib file" label="Cite a source" items={sources.length ? sources : NOTHING}><Icon name="library" size={17} /></MenuButton>
-      <MenuButton right className="tool" title="Refer to a figure, table or section" label="Refer to a label" items={labels.length ? labels : NOTHING}><Icon name="tag" size={17} /></MenuButton>
-    </>
-  )
+/** The labels in the text */
+export function LabelButton({ labels, off, onInsert }: { labels: PaperFacts['labels']; off: boolean; onInsert: (code: string) => void }) {
+  if (off) return <button className="tool" disabled aria-label="Refer to a label"><Icon name="tag" size={17} /></button>
+  const items = labels.map((label) => ({ id: label, text: label, run: () => onInsert(`\\ref{${label}}`) }))
+  return <MenuButton right className="tool" title="Refer to a figure, table or section" label="Refer to a label" items={items.length ? items : NOTHING}><Icon name="tag" size={17} /></MenuButton>
 }

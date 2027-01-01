@@ -15,7 +15,7 @@ export type WriteDialog = { kind: 'compare' | 'log' | 'old' | 'new' } | { kind: 
 
 /** The open paper, as the view “Write” and the page around it need it */
 export function useWrite(writing: Writing | null, paper: Paper | null) {
-  const { say, attempt } = useApp()
+  const { say, attempt, library } = useApp()
   const open = writing && openWriting(writing)
   const texts = useStore(writing?.texts ?? null)
   const pdf = useStore(writing?.pdf ?? null)
@@ -24,7 +24,7 @@ export function useWrite(writing: Writing | null, paper: Paper | null) {
   const [dialog, setDialog] = useState<WriteDialog>(null)
   const files = useMemo(() => texts?.files ?? [], [texts?.files])
   const main = texts?.main ?? ''
-  const facts = usePaperFacts(paper, files)
+  const { facts, citations } = usePaperFacts(paper, files, library?.items)
   const calm = useDeferredValue(files)
   const outline = useMemo(() => outlineOf(calm, main, Object.fromEntries(Object.entries(facts.numbers).map(([name, { value }]) => [name, value]))), [calm, main, facts.numbers])
   const made = pdf?.failed ? pdf.made : null
@@ -39,7 +39,7 @@ export function useWrite(writing: Writing | null, paper: Paper | null) {
   }
   const wrong = problems.find((problem) => problem.place)
   return {
-    ...open, writing, texts, files, main, pdf, now, layout, show: open.layout, facts, outline, problems, dialog, setDialog, savePdf,
+    ...open, writing, texts, files, main, pdf, now, layout, show: open.layout, facts, citations, outline, problems, dialog, setDialog, savePdf,
     /** The open file */
     file: files.find((one) => one.name === now.file),
     /** The file with the first mistake, or empty */

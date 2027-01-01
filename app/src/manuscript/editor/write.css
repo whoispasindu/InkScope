@@ -173,3 +173,33 @@
 .visual-cell { min-height: 24px; box-sizing: border-box; padding: 3px 10px; line-height: 1.5; cursor: text; }
 .visual-cell:hover { background: var(--cursor-line); }
 input.visual-cell { width: 100%; min-width: 90px; height: 30px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 2px var(--focus); font: 13px var(--mono); }
+
+/* Citing from the library */
+.write-format { position: relative; }
+.write-format > .anchor:has(.cite-panel) { position: static; }
+.write-pop:has(.cite-panel) { left: auto; right: 8px; width: min(440px, calc(100% - 16px)); box-sizing: border-box; padding: 0; overflow: hidden; }
+.cite-search { position: relative; padding: 10px 10px 8px; }
+.cite-search .icon { position: absolute; left: 20px; top: 18px; color: var(--text-quiet); pointer-events: none; }
+.cite-search input { height: 33px; padding-left: 32px; }
+.cite-items { max-height: 296px; overflow: auto; border: solid var(--grid-line-row); border-width: 1px 0; background: var(--surface); }
+.cite-items .hint { margin: 0; padding: 14px; }
+.cite-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; width: 100%; height: auto; min-height: 49px; padding: 6px 12px 6px 11px; border-radius: 0; text-align: left; line-height: 1.4; }
+.cite-row:focus-visible { outline-offset: -2px; }
+.cite-row[aria-checked='true'] { background: var(--chosen-active); }
+.cite-row > span { min-width: 0; }
+.cite-row > span:last-child { text-align: right; }
+.cite-row strong, .cite-row small { display: block; }
+.cite-row strong { font-weight: 500; }
+.cite-row small { font-size: 12.5px; color: var(--text-quiet); }
+.cite-tick { width: 17px; height: 17px; box-sizing: border-box; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--switch); color: transparent; }
+.cite-tick .icon { stroke-width: 3; }
+.cite-row[aria-checked='true'] .cite-tick { border-color: var(--main); background: var(--main); color: #fff; }
+.cite-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 10px 9px 6px; }
+.cite-foot button:not(.main) { color: var(--link); }
+.cite-mark { display: inline-block; width: 3px; height: 1.25em; margin: 0 -1.5px; vertical-align: text-bottom; border-radius: 2px; background: var(--main); box-shadow: 0 0 0 3px color-mix(in srgb, var(--main) 22%, transparent); }
+.write-citation { flex: none; min-height: 38px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; padding: 4px 6px 4px 13px; border-top: 1px solid var(--line); background: var(--row-head); }
+.write-citation .cite-key { font-weight: 600; margin-right: 6px; }
+.write-citation > span:nth-of-type(2) { flex: 1 1 150px; min-width: 0; color: var(--text-tool); }
+.write-citation > span.wrong { color: var(--text-bad); }
+.write-citation > span:nth-of-type(3) { padding: 0 9px; color: var(--text-quiet); }
+.write-citation button { color: var(--link); }

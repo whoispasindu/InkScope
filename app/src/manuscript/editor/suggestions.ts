@@ -1,7 +1,7 @@
 import { autocompletion, pickedCompletion, startCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import type { Extension } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
-import { deliberate, factsField, latexField, type PaperFacts } from './paperFacts.ts'
+import { deliberate, factsField, latexField, paperActions, type Citable, type PaperFacts } from './paperFacts.ts'
 
 /** A suggestion. A linked number shows its value on the right. */
 interface Suggestion extends Completion {
@@ -63,11 +63,21 @@ function beginOf(name: string): Suggestion {
   return { label: name, type: 'environment', apply }
 }
 
+/** Closes the bracket too, and adds the entry if the .bib file does not have it yet. */
+function sourceOf({ key, title, item }: Citable): Suggestion {
+  const apply: Completion['apply'] = (view, completion, from, to) => {
+    const end = /^\s*[,}]/.test(view.state.sliceDoc(to, to + 20)) ? '' : '}'
+    view.dispatch({ changes: { from, to, insert: key + end }, selection: { anchor: from + key.length + end.length }, annotations: pickedCompletion.of(completion), userEvent: 'input.complete' })
+    if (item) view.state.facet(paperActions).addEntry(item)
+  }
+  return { label: key, detail: title, type: 'source', apply }
+}
+
 const IN_BRACKETS = /\\([A-Za-z]+)\*?(?:\[[^\]\n]*\])*\{([^{}\n]*)$/
 
 /** What can stand in the brackets of this command */
-function namesFor(command: string, { sources, labels, graphs }: PaperFacts): Suggestion[] | null {
-  if (/^[a-z]*cite[a-z]*$/i.test(command)) return sources.map(({ key, title, author }) => ({ label: key, detail: title || author, type: 'source' }))
+function namesFor(command: string, { citable, labels, graphs }: PaperFacts): Suggestion[] | null {
+  if (/^[a-z]*cite[a-z]*$/i.test(command)) return citable.map(sourceOf)
   if (/^(?:eq|auto|page|c|C)?ref$/.test(command)) return labels.map((label) => ({ label, type: 'label' }))
   if (command === 'includegraphics') return Object.keys(graphs).map((label) => ({ label, type: 'graph' }))
   return command === 'begin' ? ENVIRONMENTS.map(beginOf) : null

@@ -7,8 +7,10 @@ import type { PaperPdf } from '../../shared/manuscript/paperPdf.ts'
 import type { PaperText, PaperTexts } from '../../shared/manuscript/paperTexts.ts'
 import { Store } from '../../shared/store.ts'
 import { levelAt, numberAt, toggleStyle, type TextLevel } from './editorCommands.ts'
+import { citeMark, setCiteMark } from './citeMark.ts'
 import { latexColors, mistakeField, setMistake } from './latexColors.ts'
 import { deliberate, factsField, latexField, paperActions, setFacts, type PaperActions, type PaperFacts } from './paperFacts.ts'
+import { citationAt } from './paperIndex.ts'
 import { smallestChange } from './smallestChange.ts'
 import { suggestions } from './suggestions.ts'
 import { visualField } from './visual/visualField.ts'
@@ -27,6 +29,8 @@ interface EditorNow {
   level: TextLevel | null
   /** The linked number at the cursor, or empty */
   number: string
+  /** The key of the citation at the cursor, and where it starts */
+  citation: { key: string; from: number } | null
   canUndo: boolean
   canRedo: boolean
   /** Null if the user does not search. `at` is the number of the chosen place, or 0. */
@@ -71,16 +75,16 @@ export class PaperEditor extends Store<EditorNow> {
   #isNew = false
 
   constructor(texts: PaperTexts, pdf: PaperPdf) {
-    super({ file: '', wanted: 'code', kind: 'code', line: 1, level: 'text', number: '', canUndo: false, canRedo: false, find: null })
+    super({ file: '', wanted: 'code', kind: 'code', line: 1, level: 'text', number: '', citation: null, canUndo: false, canRedo: false, find: null })
     this.#texts = texts
     this.#pdf = pdf
     const ask = (): EditorScreen => this.#screen!
     this.#extensions = [
-      history(), drawSelection(), dropCursor(), EditorView.lineWrapping, factsField, latexField, suggestions, mistakeField,
+      history(), drawSelection(), dropCursor(), EditorView.lineWrapping, factsField, latexField, suggestions, mistakeField, citeMark,
       search({ createPanel: () => ({ dom: document.createElement('div') }) }), // Our own find bar is above the text.
       paperActions.of({
         openFile: (...file) => ask().openFile(...file), openGraph: (picture) => ask().openGraph(picture), readPicture: (picture) => ask().readPicture(picture),
-        showCode: () => this.show('code'), say: (words) => ask().say(words),
+        showCode: () => this.show('code'), say: (words) => ask().say(words), addEntry: (item) => ask().addEntry(item),
       }),
       Prec.highest(keymap.of([// A list that opened a moment ago does not take the key yet. Then nothing happens, and the line does not move.
         { key: 'Tab', run: (view) => acceptCompletion(view) || completionStatus(view.state) === 'active' }])),
@@ -114,6 +118,26 @@ export class PaperEditor extends Store<EditorNow> {
 
   setScreen(screen: EditorScreen) {
     this.#screen = screen
+  }
+
+  /** The text of the open file, with what was typed a moment ago */
+  get text() {
+    return this.#text
+  }
+
+  /** Puts the cursor at a place of the open file. */
+  select(at: number) {
+    this.#view.dispatch({ selection: { anchor: Math.min(at, this.#view.state.doc.length) }, effects: EditorView.scrollIntoView(at, { y: 'center' }) })
+    this.#view.focus()
+  }
+
+  /** Marks the cursor while a small window has the focus. The text moves so that the line is not behind the window, which ends at `below`. */
+  markCursor(below: number): () => void {
+    const { head } = this.#view.state.selection.main
+    this.#view.dispatch({ effects: setCiteMark.of(head) })
+    const at = this.#view.coordsAtPos(head)
+    if (at && at.top < below) this.#view.scrollDOM.scrollTop -= below - at.top
+    return () => this.#view.dispatch({ effects: setCiteMark.of(null) })
   }
 
   /** The open file and its cursor. Null before the first file */
@@ -312,7 +336,7 @@ export class PaperEditor extends Store<EditorNow> {
     const { state } = this.#view
     const isLatex = isLatexFile(this.now().file)
     this.set({
-      line: state.doc.lineAt(state.selection.main.head).number, level: isLatex ? levelAt(state) : null, number: isLatex ? numberAt(state) : '',
+      line: state.doc.lineAt(state.selection.main.head).number, level: isLatex ? levelAt(state) : null, number: isLatex ? numberAt(state) : '', citation: isLatex ? citationAt(state.field(latexField), state.selection.main.head) : null,
       canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0,
     })
   }

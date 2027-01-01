@@ -7,7 +7,7 @@ import { FACTS, open } from './textInEditor.js'
 
 const FULL = {
   ...FACTS, labels: ['fig:strength', 'tab:new'], graphs: { 'generated/figures/strength.pdf': 'a.pdf' },
-  sources: [{ key: 'Sun2012', title: 'Tough hydrogels', author: 'Sun', where: '', year: '2012' }, { key: 'Gong2010', title: '', author: 'Gong', where: '', year: '2010' }],
+  citable: [{ key: 'Sun2012', title: 'Tough hydrogels', item: '' }, { key: 'Gong2010', title: 'Gong', item: '' }],
 }
 
 /** Opens a text with the cursor at “|”, and can take one of the suggestions. */
@@ -43,6 +43,7 @@ test('a command gets its brackets only once', () => {
 test('names of sources, labels and graphs', () => {
   assert.deepEqual(suggest('\\cite{|}').names, ['Sun2012', 'Gong2010'])
   assert.equal(suggest('\\citep[p. 3]{Sun2012, Go|}').take('Gong2010'), '\\citep[p. 3]{Sun2012, Gong2010|}')
+  assert.equal(suggest('\\cite{Go|').take('Gong2010'), '\\cite{Gong2010}|')
   assert.deepEqual(suggest('\\ref{fig|}').names, ['fig:strength', 'tab:new'])
   assert.deepEqual(suggest('\\includegraphics[width=3cm]{|}').names, ['generated/figures/strength.pdf'])
 })

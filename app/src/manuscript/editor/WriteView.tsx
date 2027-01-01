@@ -4,16 +4,18 @@ import type { Project } from '../../shared/engine.ts'
 import { Icon } from '../../shared/Icon.tsx'
 import type { Paper } from '../../shared/manuscript/paperEngine.ts'
 import { isCommand } from '../../shared/text.ts'
+import { CitationStrip } from './CitationStrip.tsx'
 import { Divider } from './Divider.tsx'
 import { EditorSwitch, FormatBar } from './EditorToolbar.tsx'
 import { FindBar } from './FindBar.tsx'
 import type { PaperProblem } from './latexProblems.ts'
 import { NumberStrip } from './NumberStrip.tsx'
 import { isLatexFile } from './paperEditor.ts'
-import { loadedFile, usesOf } from './paperIndex.ts'
+import { countKeys, loadedFile, usesOf, type CitedKey } from './paperIndex.ts'
 import { PdfPane } from './PdfPane.tsx'
 import { ProblemList } from './ProblemList.tsx'
 import { readPicture } from './readPicture.ts'
+import { useCiting } from './useCiting.ts'
 import type { Write } from './useWrite.ts'
 import './write.css'
 
@@ -31,7 +33,7 @@ interface WriteViewProps {
 /** The paper as text on the left and as PDF on the right */
 export function WriteView({ project, paper, write, onLink, onLinkedNumbers }: WriteViewProps) {
   const { say, openPaperFile, readPaper } = useApp()
-  const { editor, show: shape, layout, writing, files, file, facts, problems, pdf, now, setDialog } = write
+  const { editor, show: shape, layout, writing, files, file, facts, citations, problems, pdf, now, setDialog } = write
   const { texts, pdf: compiler } = writing
   /** Counts the searches that start with the places in all files */
   const [searches, setSearches] = useState(0)
@@ -45,7 +47,9 @@ export function WriteView({ project, paper, write, onLink, onLinkedNumbers }: Wr
   const number = isLocked ? undefined : paper?.review.numbers.find((one) => one.name === now.number)
   const places = useMemo(() => (number ? usesOf(number.name, files.filter((one) => isLatexFile(one.name) && !one.locked)).length : 0), [number, files])
 
-  const screen = useEditorScreen({ project, paper, write })
+  const citing = useCiting(write)
+  const cited = useMemo(() => countKeys(citations), [citations])
+  const screen = useEditorScreen({ project, paper, write, addEntry: citing.addEntry })
   useEffect(() => editor.setScreen(screen))
   const attach = useEffectEvent(() => editor.attach(place.current!, screen))
   const isTextShown = shown !== 'pdf'
@@ -80,12 +84,16 @@ export function WriteView({ project, paper, write, onLink, onLinkedNumbers }: Wr
     editor.openFind(`\\${now.number}`)
     setSearches((before) => before + 1)
   }
+  const goToCitation = ({ file: next, from }: CitedKey) => {
+    openPaperFile(next)
+    editor.select(from)
+  }
   return (
     <div className="write" ref={box}>
       {isTextShown && (
         <section className="write-text" aria-label="Text of the paper" style={shown === 'both' ? { width: `calc(${layout.part}% - 4px)` } : { flex: 1 }}>
           <EditorSwitch editor={editor} hasVisual={isLatexFile(name) && !isLocked} alone={shown === 'text'} wide={isWide} onAlone={() => shape.change({ show: !isWide ? 'pdf' : layout.show === 'text' ? 'both' : 'text' })} />
-          <FormatBar editor={editor} facts={facts} figures={paper?.review.figures ?? []} titles={titles} off={isLocked || !isLatexFile(name)} onLink={onLink} />
+          <FormatBar editor={editor} facts={facts} figures={paper?.review.figures ?? []} titles={titles} off={isLocked || !isLatexFile(name)} onLink={onLink} cited={cited} onCite={(items) => void citing.cite(items)} />
           {now.find && <FindBar key={searches} editor={editor} files={files} everywhere={searches > 0} off={isLocked} onGo={openPaperFile} say={say} />}
           {file?.other && (
             <div className="write-note" role="alert"><Icon name="warn" /><span><strong>This file was changed here and in another program.</strong> InkScope did not save over it. Choose which text to keep.</span><button className="box" onClick={() => setDialog({ kind: 'compare' })}>Compare and choose</button></div>
@@ -97,6 +105,7 @@ export function WriteView({ project, paper, write, onLink, onLinkedNumbers }: Wr
           )}
           <div className="write-place" ref={place} />
           {number && <NumberStrip number={number} places={places} onPlaces={findPlaces} />}
+          {now.citation && !isLocked && now.kind === 'code' && <CitationStrip citation={now.citation} file={name} citations={citations} cited={facts.cited} onGo={goToCitation} onRemove={() => void citing.remove(now.citation!.key)} />}
           {(pdf.failed || pdf.problem) && (
             <ProblemList problems={pdf.problem ? [{ title: 'The PDF could not be made', help: pdf.problem, raw: '', place: null }] : problems} file={name} onFix={fix} onDownload={(missing) => setDialog({ kind: 'package', name: missing })} onGo={openPaperFile} />
           )}
@@ -114,11 +123,11 @@ export function WriteView({ project, paper, write, onLink, onLinkedNumbers }: Wr
 }
 
 /** What the editor can ask from the app around it */
-function useEditorScreen({ project, paper, write }: Pick<WriteViewProps, 'project' | 'paper' | 'write'>) {
+function useEditorScreen({ project, paper, write, addEntry }: Pick<WriteViewProps, 'project' | 'paper' | 'write'> & { addEntry: (item: string) => void }) {
   const { say, showGraph, showFigure, openPaperFile } = useApp()
   const { files, main, facts, writing, editor } = write
   return {
-    say,
+    say, addEntry,
     saves: () => say('InkScope saves by itself while you type.'),
     compile: () => void writing.pdf.compile(),
     showCode: () => editor.show('code'),
