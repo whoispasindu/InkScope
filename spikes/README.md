@@ -63,7 +63,7 @@ Tectonic 0.17.0, tested on GitHub machines with Windows, Mac and Linux. The test
 | --- | --- |
 | Offline with an empty cache | Fails. InkScope must bring the LaTeX files with it. |
 | Offline with those files | Works for article, elsarticle, IEEEtran and REVTeX, in about 1 to 1.5 s. A folder name with a space and an é is fine. |
-| Size | 226 common classes, packages and bibliography styles need 82 MB, or 43.5 MB zipped. About 35 MB of this is Chinese fonts. |
+| Size | 226 common classes, packages and bibliography styles need 82 MB, or 43.5 MB zipped. About 35 MB of this is Chinese fonts. On the Mac, which did not collect them, the set is 47 MB, or 16.8 MB zipped. |
 | biblatex | Works with `backend=bibtex`, in about 3 s. It does not work with biber, which is a separate program. |
 | A mistake | Gives LaTeX's message and the line, for example `l.7 \badcommand` |
 | A missing package | Gives the name of the file at once |
