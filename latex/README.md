@@ -5,6 +5,7 @@ InkScope compiles papers with its own build of [Tectonic](https://tectonic-types
 | File | What it does |
 | --- | --- |
 | `change_tectonic.py` | Changes the source of Tectonic, so a paper stays in its folder, starts no other program, and never uses the internet by itself |
+| `bundle.txt` | The address of the set of LaTeX files. The app uses it too, when the user allows the download of a missing package. |
 | `build.sh` | Builds the changed program |
 | `collect_files.py` | Collects the LaTeX files that come with the app, and whole font families |
 | `finish.py` | Puts everything into `latex/dist/` and makes the first compile fast |

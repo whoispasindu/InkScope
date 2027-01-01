@@ -18,11 +18,17 @@ def paper(document, style, start=START):
     return f"\\documentclass{document}{start}{BODY}\\bibliographystyle{{{style}}}\\bibliography{{refs}}\n\\end{{document}}\n"
 
 
+def title_inside(text):
+    """REVTeX wants the title after the start of the document."""
+    title, start = BODY.split("\n")[0], "\\begin{document}"
+    return text.replace(title + "\n", "").replace(start, start + title)
+
+
 PAPERS = {
     "article": paper("{article}", "plain"),
     "elsarticle": paper("[5p,times]{elsarticle}", "elsarticle-num"),
     "ieee": paper("[journal]{IEEEtran}", "IEEEtran"),
-    "revtex": paper("[aps,prl,reprint]{revtex4-2}", "apsrev4-2"),
+    "revtex": title_inside(paper("[aps,prl,reprint]{revtex4-2}", "apsrev4-2")),
     "old-fonts": paper("[12pt]{article}", "unsrt", r"\usepackage[T1]{fontenc}\usepackage[ngerman]{babel}" + START),
     "biblatex": "\\documentclass{article}\\usepackage[backend=bibtex]{biblatex}\\addbibresource{refs.bib}\n" + START + BODY + "\\printbibliography\n\\end{document}\n",
 }
@@ -45,7 +51,7 @@ def test_a_paper_compiles_and_the_latex_files_stay_as_they_are(tmp_path, name):
 def test_it_never_asks_the_internet(tmp_path):
     with socket.create_server(("127.0.0.1", 0)) as internet:
         internet.settimeout(0.2)
-        old = next((FILES / "hashes").glob("*.lock"))
+        old = next(FILES.rglob("hashes/*.lock"))
         time = old.read_text()
         old.write_text("0")  # The last look at the internet was very long ago.
         try:

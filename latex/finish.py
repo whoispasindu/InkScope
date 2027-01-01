@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from tectonic import DIST, FILES, PROGRAM
+from tectonic import BUNDLE, DIST, FILES, PROGRAM
 
 NOTE = """The LaTeX files in this app
 
@@ -23,6 +23,7 @@ def main(program, files, licences):
     shutil.copytree(files, FILES, ignore=shutil.ignore_patterns("*.prefetch", "*-tmp-pid*"))
     shutil.copy2(program, PROGRAM)
     shutil.copytree(licences, DIST / "licences")
+    (DIST / "bundle.txt").write_text(BUNDLE + "\n", encoding="utf-8")
     (DIST / "licences/LaTeX files.txt").write_text(NOTE, encoding="utf-8")
     # The app copies the files when the user downloads a missing package. This text tells it when they are newer than the copy.
     names = sorted(path.relative_to(FILES).as_posix() for path in FILES.rglob("*") if path.is_file())

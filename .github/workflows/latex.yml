@@ -27,10 +27,10 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Look for a finished build
         id: kept
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: latex/dist
-          key: latex-${{ runner.os }}-${{ hashFiles('latex/*.py', 'latex/build.sh') }}
+          key: latex-${{ runner.os }}-${{ hashFiles('latex/*.py', 'latex/build.sh', 'latex/bundle.txt') }}
       - if: steps.kept.outputs.cache-hit != 'true'
         uses: actions/setup-python@v6
         with:
@@ -58,12 +58,18 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then program=$program.exe; fi
           python latex/collect_files.py "$program" work/files work/papers
           python latex/finish.py "$program" work/files source/licences
-      - name: Test it
-        working-directory: engine
-        run: uv run --locked pytest ../latex/tests --rootdir ../latex
+      - name: Keep the build, also if a test fails
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: latex/dist
+          key: ${{ steps.kept.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7
         with:
           name: latex-${{ runner.os }}
           path: latex/dist
           if-no-files-found: error
           retention-days: 30
+      - name: Test it
+        working-directory: engine
+        run: uv run --locked pytest ../latex/tests --rootdir ../latex

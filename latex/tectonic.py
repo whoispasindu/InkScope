@@ -7,6 +7,8 @@ from pathlib import Path
 DIST = Path(__file__).parent / "dist"
 PROGRAM = DIST / ("tectonic.exe" if os.name == "nt" else "tectonic")
 FILES = DIST / "files"
+# Always the same set of LaTeX files: TeX Live 2022 as Tectonic gives it out.
+BUNDLE = Path(__file__).with_name("bundle.txt").read_text(encoding="utf-8").strip()
 NO_INTERNET = "http://127.0.0.1:9"  # Nothing listens here
 SUN_2012 = "@article{Sun2012, author={Sun, J.-Y. and Zhao, X.}, title={Highly stretchable and tough hydrogels}, journal={Nature}, year={2012}, volume={489}, pages={133--136}}\n"
 
@@ -27,7 +29,7 @@ def compile_paper(folder, *options, files=FILES, proxy=NO_INTERNET, program=PROG
     environment = {**os.environ, "TECTONIC_CACHE_DIR": str(files)}
     if proxy:
         environment |= {name: proxy for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")}
-    command = [program, "-X", "compile", "--untrusted", "--outdir", out, *options, "main.tex"]
+    command = [program, "-X", "compile", "--untrusted", "--bundle", BUNDLE, "--outdir", out, *options, "main.tex"]
     done = subprocess.run(command, cwd=folder, env=environment, capture_output=True, timeout=300)
     pdf = out / "main.pdf"
     return pdf if done.returncode == 0 and pdf.exists() else None, (done.stdout + done.stderr).decode("utf-8", "replace")

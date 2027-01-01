@@ -13,9 +13,7 @@ rustup target add "$target"
 cargo install --locked cargo-vcpkg
 cargo vcpkg -v build --target "$target"
 export TECTONIC_DEP_BACKEND=vcpkg VCPKG_ROOT="$PWD/target/vcpkg"
-# Always the same set of LaTeX files: TeX Live 2022 as Tectonic gives it out.
-export TECTONIC_BUNDLE_LOCKED=https://data1b.fullyjustified.net/tlextras-2022.0r0.tar
-cargo build --release --locked --target "$target"
+TECTONIC_BUNDLE_LOCKED=$(cat "$here/bundle.txt") CARGO_PROFILE_RELEASE_STRIP=symbols cargo build --release --locked --target "$target"
 
 mkdir -p licences/libraries licences/rust
 cp LICENSE licences/Tectonic.txt
