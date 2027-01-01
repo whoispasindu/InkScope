@@ -1,0 +1,175 @@
+/* The view “Write”: the text on the left, the PDF on the right. */
+.write { flex: 1; min-height: 120px; display: flex; position: relative; }
+.write-text { min-width: 0; flex: none; display: flex; flex-direction: column; background: var(--surface); }
+.write-pdf { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--desk); }
+.write-bar { flex: none; min-height: 42px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 1px; padding: 5px 8px 5px 10px; border-bottom: 1px solid var(--line); background: var(--bar); }
+.write-bar + .write-bar { min-height: 39px; padding: 4px 8px; background: var(--surface); }
+.write-kinds { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line-control); border-radius: 17px; background: var(--surface); }
+.write-kinds button { height: 26px; padding: 0 13px; border-radius: 13px; font-weight: 500; color: var(--text-tool); }
+.write-kinds button[aria-pressed='true'] { background: var(--main); color: var(--on-main); font-weight: 600; }
+.write-level { width: 128px; padding: 0 7px; justify-content: space-between; }
+.write-format > .anchor > button:not(.tool) { padding: 0 7px; }
+.write-bold { font-weight: 700; font-size: 15px; }
+.write-italic { font: italic 17px Cambria, Georgia, serif; }
+.write-sign { font-size: 17px; }
+
+/* The small windows of the toolbar */
+.write-pop { padding: 9px; }
+.write-pop-list { max-height: 292px; overflow: auto; margin: 7px -4px 0; }
+.write-pop-list button { width: 100%; height: auto; min-height: 40px; padding: 4px 9px; gap: 9px; text-align: left; white-space: normal; }
+.write-pop-list button > span:not(.paper-picture) { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.write-pop-list small { display: block; font-size: 12.5px; color: var(--text-quiet); }
+.write-pop-list strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.write-pop-list .mono { color: var(--text-formula); }
+.write-pop-list .hint { margin: 8px 9px; }
+.write-pop .box { width: 100%; justify-content: center; margin-top: 8px; }
+.write-numbers { width: 330px; }
+.write-graphs { width: 300px; }
+.write-graphs .paper-picture { flex: none; width: 92px; min-height: 0; padding: 0; align-self: center; box-shadow: 0 0 1px var(--shadow-pop); font-size: 11.5px; }
+.write-signs { width: 210px; display: grid; grid-template-columns: repeat(6, 1fr); }
+.write-signs button { height: 32px; padding: 0; justify-content: center; font: 16px Cambria, 'Cambria Math', serif; }
+.write-format .menu { max-width: 330px; }
+
+/* Find and replace */
+.write-find { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--surface-quiet); }
+.write-find input { flex: 1 1 90px; width: 90px; }
+.write-find > span { min-width: 62px; text-align: center; font-size: 13px; color: var(--text-quiet); }
+.write-find .tool + .tool { margin-left: -6px; }
+.write-hits { flex: none; max-height: 150px; overflow: auto; border-bottom: 1px solid var(--line); }
+.write-hits button { width: 100%; border-radius: 0; gap: 10px; text-align: left; }
+.write-hits button:focus-visible { outline-offset: -2px; }
+.write-hits small { flex: none; width: 178px; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; color: var(--text-quiet); }
+.write-hits .hint { margin: 4px 9px 8px; }
+
+/* What the user should know about this file or this PDF */
+.write-note { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; padding: 8px 12px; border-bottom: 1px solid var(--warn-line); background: var(--warn); color: var(--text-warn); line-height: 1.45; }
+.write-note > span { flex: 1 1 240px; }
+.write-note strong { font-weight: 600; }
+.write-note .box { color: var(--text); }
+.write-note.locked { background: var(--chosen-column); border-color: var(--report-line); color: var(--text); }
+.write-note.locked .icon { color: var(--link); }
+
+.write-number { flex: none; min-height: 38px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 11px; padding: 4px 8px 4px 13px; border-top: 1px solid var(--line); background: var(--formula-row); }
+.write-number .mono { color: var(--text-formula); font-weight: 600; }
+.write-number strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.write-number > span:nth-of-type(2) { flex: 1 1 130px; }
+.write-number button { color: var(--link); }
+
+.write-problems { flex: none; max-height: 42%; box-sizing: border-box; overflow: auto; border-top: 1px solid var(--mistake-line); background: var(--mistake); }
+.write-problems > div { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding: 10px 13px; line-height: 1.45; }
+.write-problems > div + div { border-top: 1px solid var(--mistake-line); }
+.write-problems .icon { color: var(--text-bad); margin-top: 1px; }
+.write-problems strong { font-weight: 600; }
+.write-problems pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; color: var(--text-quiet); }
+.write-problems > div > div > div { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+
+.write-divider { flex: none; width: 9px; box-sizing: border-box; z-index: 4; cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: center; background: var(--row-head); border: 1px solid var(--line); border-width: 0 1px; }
+.write-divider span { width: 3px; height: 30px; border-radius: 2px; background: var(--thumb); }
+.write-divider:hover span { background: var(--main); }
+.write-divider:focus-visible { outline-offset: -2px; }
+
+/* The PDF */
+.write-compile { display: flex; }
+.write-compile > .main { min-width: 98px; justify-content: center; border-radius: 7px 0 0 7px; font-weight: 500; }
+.write-compile .anchor .main { width: 27px; padding: 0; justify-content: center; border-radius: 0 7px 7px 0; border-left-color: #ffffff55; }
+.write-compile .menu { min-width: 270px; }
+.write-pages { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+.write-zoom { min-width: 52px; padding: 0 4px; justify-content: center; font-variant-numeric: tabular-nums; }
+.write-no-pdf { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; line-height: 1.55; color: var(--text-quiet); }
+
+/* The editor. CodeMirror makes these parts, so their names start with “cm-”. */
+.write-place { flex: 1; min-height: 80px; overflow: hidden; }
+.write-place .cm-editor { height: 100%; color: var(--text); }
+.write-place .cm-editor.cm-focused { outline: none; }
+.write-place .cm-panels { display: none; } /* Our own find bar takes its place. */
+.write-place .cm-scroller { overflow: auto; }
+.write-place .cm-cursor { border-left: 1.5px solid var(--text); }
+.write-place .cm-selectionBackground, .write-place .cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: var(--chosen-cell); }
+.write-place .cm-searchMatch { background: var(--found); }
+.write-place .cm-searchMatch-selected { outline: 2px solid var(--focus); border-radius: 2px; }
+
+.code-editor .cm-scroller { font-family: var(--mono); font-size: 13px; line-height: 21px; letter-spacing: 0; }
+.code-editor .cm-content { padding: 8px 0 60px; }
+.code-editor .cm-line { padding: 0 12px 0 6px; }
+.code-editor .cm-gutters { background: none; border: 0; color: var(--text-faint); font: 12px/21px var(--font); font-variant-numeric: tabular-nums; }
+.code-editor .cm-lineNumbers .cm-gutterElement { min-width: 42px; padding: 0 9px 0 8px; }
+.code-editor .cm-activeLine { background: color-mix(in srgb, var(--cursor-line) 70%, transparent); }
+.code-editor .cm-activeLineGutter { background: none; color: var(--text); font-weight: 600; }
+.tex-comment { color: var(--text-faint); }
+.tex-command { color: var(--link); }
+.tex-environment { color: var(--text-warn); }
+.tex-math { color: var(--icon-table); }
+.tex-bracket { color: var(--text-faint); }
+.tex-number { color: var(--text-formula); background: var(--number-in-text); border-radius: 3px; }
+.write-place .tex-wrong-line { background: var(--mistake); }
+.tex-wrong, .tex-wrong > * { color: var(--text-bad); text-decoration: underline wavy 1px; }
+
+/* Suggestions while typing */
+.write-place .cm-tooltip { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-raised); box-shadow: 0 8px 30px var(--shadow-pop); overflow: hidden; }
+.write-place .cm-tooltip.cm-tooltip-autocomplete > ul { width: 360px; max-height: 232px; padding: 4px; box-sizing: border-box; font-family: var(--font); }
+.write-place .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; align-items: center; gap: 10px; height: 30px; box-sizing: border-box; padding: 0 9px; border-radius: 7px; }
+.write-place .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--chosen-tab); color: inherit; }
+.write-place .cm-completionLabel { font: 13px var(--mono); color: var(--link); }
+.suggest-number .cm-completionLabel { color: var(--text-formula); }
+.suggest-source .cm-completionLabel, .suggest-label .cm-completionLabel, .suggest-environment .cm-completionLabel, .suggest-graph .cm-completionLabel { color: var(--text-tag); }
+.write-place .cm-completionMatchedText { text-decoration: none; font-weight: 700; }
+.write-place .cm-completionDetail { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: 12.5px; color: var(--text-quiet); }
+.suggest-value { font-variant-numeric: tabular-nums; }
+
+/* The Visual Editor: the text nearly as in print. The PDF shows the real pages. */
+.visual-editor .cm-scroller { font: 16px/1.58 'Noto Serif', Cambria, Georgia, 'Times New Roman', serif; letter-spacing: 0; }
+.visual-editor .cm-content { padding: 22px clamp(16px, 7%, 60px) 90px; }
+.visual-editor .cm-line { padding: 0; }
+.visual-gap { line-height: 11px; height: 11px; overflow: hidden; }
+.visual-no-gap { height: 0; }
+.visual-title { font-size: 25px; line-height: 1.25; font-weight: 600; text-align: center; }
+.visual-author { text-align: center; }
+.visual-place { text-align: center; font-style: italic; font-size: 14.5px; }
+.visual-section { font-size: 21px; line-height: 1.35; font-weight: 700; padding-top: 13px !important; }
+.visual-subsection { font-size: 18px; line-height: 1.35; font-weight: 700; padding-top: 8px !important; }
+.visual-subsubsection { font-weight: 700; padding-top: 4px !important; }
+.visual-name { display: block; font-weight: 700; margin-bottom: 3px; }
+.visual-bold { font-weight: 700; }
+.visual-italic { font-style: italic; }
+.visual-command { font: 13.5px var(--mono); color: var(--link); background: var(--row-head); border-radius: 3px; padding: 1px 2px; }
+.visual-item { padding-left: calc(26px * (var(--depth) + 1)) !important; text-indent: -22px; }
+.visual-item > * { text-indent: 0; }
+.visual-point { display: inline-block; width: 22px; text-indent: 0; color: var(--text-quiet); font-variant-numeric: tabular-nums; }
+.visual-note, .visual-code { font: 13px/21px var(--mono); }
+.visual-note { opacity: .95; }
+.visual-code { background: var(--row-head); padding: 0 11px !important; }
+.visual-why { padding: 7px 11px 3px; border-radius: 8px 8px 0 0; background: var(--row-head); font: 12.5px var(--font); color: var(--text-quiet); }
+.visual-editor button { font-family: var(--font); letter-spacing: -.1px; }
+
+.visual-number, .visual-tag, .visual-formula { cursor: pointer; border-radius: 4px; }
+.visual-number { padding: 1px 4px; background: var(--number-in-text); color: var(--text-formula); font-variant-numeric: tabular-nums; }
+.visual-tag { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 4px; font: 13px/1.5 var(--mono); color: var(--text-tag); background: var(--row-head); text-indent: 0; }
+.visual-tag .icon { width: 13px; height: 13px; align-self: center; }
+.visual-formula:hover { background: var(--hover); }
+.visual-editor math { font-family: 'Cambria Math', 'Latin Modern Math', 'STIX Two Math', math; }
+.visual-formula-line { display: flex; justify-content: center; width: 100%; height: auto; min-height: 52px; padding: 8px; font-size: 21px; overflow-x: auto; }
+
+.visual-line-card { padding: 7px 0; }
+.visual-line-card > div { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--grid-line); border-radius: 8px; background: var(--surface-quiet); font: 13.5px/1.4 var(--font); color: var(--text-tool); }
+.visual-line-card span { flex: 1; overflow-wrap: anywhere; }
+.visual-line-card strong { font-weight: 600; }
+.visual-sources { padding: 12px 0 8px; font-size: 14.5px; }
+.visual-sources > div { margin-bottom: 5px; }
+.visual-sources-title { font-size: 21px; font-weight: 700; }
+.visual-sources .box { margin: 5px 7px 0 0; }
+.visual-quiet { color: var(--text-quiet); }
+
+.visual-card, .visual-code:has(> .visual-why) { border-top: 7px solid transparent; background-clip: padding-box; }
+.visual-card { position: relative; padding: 16px max(16px, calc(50% - 235px)) 13px !important; border-radius: 9px; background: var(--row-head); text-align: center; font-size: 15px; line-height: 1.5; }
+.visual-card-part { display: inline-block; width: 100%; text-align: center; }
+.visual-card-part > .visual-tag { margin-top: 5px; }
+.visual-paper { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 9px; margin-bottom: 7px; border-radius: 3px; background: #fff; color: #555e6d; font: 13px/1.45 var(--font); }
+.visual-paper img { display: block; max-width: 100%; max-height: 360px; }
+.visual-pen { position: absolute; top: 11px; right: 11px; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
+.visual-table { margin: 7px auto 5px; max-width: 100%; border-collapse: collapse; background: var(--surface); }
+.visual-table td { min-width: 64px; padding: 0; border: 1px solid var(--line-control); text-align: right; }
+.visual-table td:first-child { text-align: left; }
+.visual-table tr:first-child td { font-weight: 600; border-bottom-color: var(--text-faint); }
+.visual-cell { min-height: 24px; box-sizing: border-box; padding: 3px 10px; line-height: 1.5; cursor: text; }
+.visual-cell:hover { background: var(--cursor-line); }
+input.visual-cell { width: 100%; min-width: 90px; height: 30px; border: 0; border-radius: 0; box-shadow: inset 0 0 0 2px var(--focus); font: 13px var(--mono); }

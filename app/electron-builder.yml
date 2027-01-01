@@ -14,6 +14,11 @@ afterPack: build/checkLicences.js
 extraResources:
   - from: ../engine/dist/inkscope-worker
     to: inkscope-worker
+  - from: ../latex/dist
+    to: latex
+    filter: ['**/*', '!licences/**']
+  - from: ../latex/dist/licences
+    to: licences/latex
   - from: ../fixtures/real
     to: examples
     filter: ['**/*', '!**/original-figure.pdf']

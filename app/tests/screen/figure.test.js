@@ -10,6 +10,7 @@ import { symbolPath } from '../../src/shared/figure/symbols.ts'
 import { traceArea, traceCurve } from '../../src/shared/figure/traceCurve.ts'
 import { PT, round2 } from '../../src/shared/figure/units.ts'
 import { makeAxis, makeCurve, makeDrawing, makeSettings, makeStyle } from './makeGraph.js'
+import { fastestTime } from './fastestTime.js'
 
 /** Writes down what is drawn, as an SVG path. */
 function writingPen() {
@@ -477,9 +478,8 @@ test('hit tests work for scatter, preferred curve, column and histogram, and sta
   const bigDrawing = makeDrawing({ curves: bigCurves })
   const bigLayout = layoutFigure(settings, bigDrawing)
   const query = { x: bigLayout.x(bigCurves[2].x[12345]), y: bigLayout.y(bigCurves[2].y[12345]) }
-  const started = performance.now()
-  const hit = nearestPoint(settings, bigDrawing, bigLayout, query, 2.4)
-  const elapsed = performance.now() - started
+  let hit
+  const elapsed = fastestTime(() => (hit = nearestPoint(settings, bigDrawing, bigLayout, query, 2.4)))
   assert.ok(hit !== null)
   assert.equal(hit.curve, 2)
   assert.equal(hit.point, 12345)

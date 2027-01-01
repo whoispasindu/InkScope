@@ -17,7 +17,7 @@ function writeLicences(resources, names) {
     writeFileSync(file, 'Free to use')
   }
 }
-const all = ['InkScope.txt', 'screens.md', 'engine/Python.txt', 'fonts/inter-LICENSE.txt', 'fonts/roboto-mono-LICENSE.txt', 'electron/LICENSE', 'electron/LICENSES.chromium.html']
+const all = ['InkScope.txt', 'screens.md', 'engine/Python.txt', 'fonts/inter-LICENSE.txt', 'fonts/roboto-mono-LICENSE.txt', 'latex/Tectonic.txt', 'latex/LaTeX files.txt', 'electron/LICENSE', 'electron/LICENSES.chromium.html']
 
 test('an app with all licences can be packed, also on a Mac', () => {
   writeLicences('resources', all)

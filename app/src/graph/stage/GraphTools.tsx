@@ -1,5 +1,5 @@
 import { useApp } from '../../shared/app.ts'
-import type { IconName } from '../../shared/Icon.tsx'
+import type { IconName } from '../../shared/iconPaths.ts'
 import { ToolButton } from '../../shared/stage/ToolButton.tsx'
 import { useGraph, type Pane } from '../../shared/graph/editor.ts'
 import type { Stage, Tool } from './useStage.ts'

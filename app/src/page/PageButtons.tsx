@@ -1,5 +1,6 @@
 import { hasLine, isXY } from '../shared/figure/curves.ts'
-import { Icon, type IconName } from '../shared/Icon.tsx'
+import { Icon } from '../shared/Icon.tsx'
+import type { IconName } from '../shared/iconPaths.ts'
 import { LayoutPictures } from './LayoutPictures.tsx'
 import { panelTag } from './layouts.ts'
 import { usePage } from './pageContext.ts'

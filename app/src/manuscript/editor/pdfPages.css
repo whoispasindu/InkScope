@@ -1,0 +1,22 @@
+.pdf-pages {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+  background: var(--desk);
+}
+.pdf-pages:focus-visible { outline-offset: -3px; }
+.pdf-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+}
+.pdf-page { flex: none; background: var(--on-main); box-shadow: 0 2px 7px var(--shadow-pop); }
+.pdf-picture, .pdf-picture canvas { display: block; width: 100%; height: 100%; }
+.pdf-pages.old .pdf-page { filter: grayscale(.6) brightness(.94); }

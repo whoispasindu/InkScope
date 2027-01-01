@@ -153,10 +153,12 @@ function LinkedGraphs({ project, paper, sections }: { project: Project; paper: P
 }
 
 function Checks({ paper, sections, onChoose }: { paper: Paper; sections: Sections; onChoose: (number: PaperNumber) => void }) {
-  const { changePaper, say } = useApp()
+  const { changePaper, say, writing } = useApp()
   const copyText = useCopyText()
   const write = async () => {
-    if (await changePaper('write_paper_files', {})) say('The files are written. Compile the paper to see them.')
+    if (!(await changePaper('write_paper_files', {}))) return
+    writing?.pdf.soon()
+    say('The files are written.')
   }
   const checks = paperChecks(paper)
   if (!checks.length) return null

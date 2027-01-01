@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { useApp } from '../app.ts'
 import { analysisInfo } from '../analysisKinds.ts'
-import { askApp, type Project } from '../engine.ts'
+import type { Project } from '../engine.ts'
 import { kindInfo } from '../graphKinds.ts'
-import { Icon, type IconName } from '../Icon.tsx'
+import { Icon } from '../Icon.tsx'
+import type { IconName } from '../iconPaths.ts'
 import { many } from '../text.ts'
+import { useStore } from '../useStore.ts'
 
 interface ProjectTreeProps {
   project: Project
@@ -15,19 +17,23 @@ interface ProjectTreeProps {
   figure?: string
   /** The ID of the open analysis */
   analysis?: string
+  /** The open text file of the paper */
+  text?: string
+  /** A text file with a mistake */
+  wrongText?: string
   onSheet: (id: string) => void
   /** Closes the list if it covers the page. */
   onPick: () => void
 }
 
 /** The sheets, graphs, pages and reports of the project, in folders. */
-export function ProjectTree({ project, sheet, graph, figure, analysis, onSheet, onPick }: ProjectTreeProps) {
-  const { screen, show, showGraph, showFigure, showAnalysis, makeGraph, makeFigure, paper, attempt } = useApp()
+export function ProjectTree({ project, sheet, graph, figure, analysis, text, wrongText, onSheet, onPick }: ProjectTreeProps) {
+  const { screen, show, showGraph, showFigure, showAnalysis, makeGraph, makeFigure, writing, openPaperFile } = useApp()
+  const paper = useStore(writing?.texts ?? null)
   const pick = (act: () => void) => () => {
     act()
     onPick()
   }
-  const openFile = (name: string) => pick(() => void attempt(() => askApp('openPaperFile', name)))
   return (
     <div className="project-tree">
       <Folder name="Sheets" icon="sheets" color="var(--icon-table)">
@@ -59,14 +65,11 @@ export function ProjectTree({ project, sheet, graph, figure, analysis, onSheet, 
       )}
       {(project.paper.linked || screen === 'manuscript') && (
         <Folder name="Manuscript" icon="folder" color="var(--icon-folder)">
-          {paper?.files.map((name) => (
-            <Leaf key={name} text={name} tip={`Open ${name} in your own editor`} icon="manuscript" color="var(--icon-folder)" chosen={false} onPick={openFile(name)} />
-          ))}
-          {project.paper.linked ? (
-            <Leaf text="generated" tip="Open the folder that InkScope writes" icon="lock" color="var(--icon-folder)" chosen={false} onPick={openFile('generated')} />
-          ) : (
-            <Leaf text="Link your paper" icon="plus" color="var(--text-sidebar)" chosen={false} onPick={pick(() => show('manuscript'))} />
-          )}
+          {paper?.files.map(({ name, locked }) => {
+            const isWrong = name === wrongText
+            return <Leaf key={name} text={name} tip={isWrong ? `${name} has a mistake` : undefined} icon={locked ? 'lock' : /\.bib$/i.test(name) ? 'library' : 'manuscript'} color={isWrong ? 'var(--text-bad)' : 'var(--icon-folder)'} chosen={name === text} onPick={pick(() => openPaperFile(name))} />
+          })}
+          {!project.paper.linked && <Leaf text="Start or link a paper" icon="plus" color="var(--text-sidebar)" chosen={false} onPick={pick(() => show('manuscript'))} />}
         </Folder>
       )}
     </div>

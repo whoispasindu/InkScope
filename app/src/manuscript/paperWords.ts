@@ -10,12 +10,12 @@ export const commandOf = (name: string) => `\\${name}{}`
 export const figureFile = (name: string) => `generated/figures/${name}.pdf`
 export const includeLine = (name: string) => `\\includegraphics{${figureFile(name)}}`
 
-const SPECIAL: Record<string, string> = { '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}' }
+const SPECIAL: Record<string, string> = { '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}', '|': '\\textbar{}' }
 /** Plain words, safe for LaTeX */
-export const latexText = (text: string) => text.replace(/[\\~^%$#&_{}]/g, (letter) => SPECIAL[letter] ?? `\\${letter}`)
+export const latexText = (text: string) => text.replace(/[\\~^|%$#&_{}]/g, (letter) => SPECIAL[letter] ?? `\\${letter}`)
 
-/** The text for a new figure. After the author pastes it, the words are theirs. */
-export const figureCode = (name: string, caption: string) => `\\begin{figure}\n  ${includeLine(name)}\n  \\caption{${latexText(caption)}.}\n\\end{figure}`
+/** The text for a new figure. When it is in the paper, the words are the author's. */
+export const figureCode = (name: string, title: string, label = `fig:${name}`) => `\\begin{figure}[ht]\n  \\centering\n  ${includeLine(name)}\n  \\caption{${latexText(title)}.}\n  \\label{${label}}\n\\end{figure}`
 
 export const numbersAndFigures = (numbers: number, figures: number) => [...(numbers || !figures ? [many(numbers, 'number')] : []), ...(figures ? [many(figures, 'figure')] : [])].join(' and ')
 

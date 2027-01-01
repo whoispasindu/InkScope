@@ -8,14 +8,7 @@ from inkscope.paper_requests import PaperRequests
 from inkscope.problems import Problem
 from inkscope.project import Project
 from inkscope.workspace import Workspace
-from paper_help import DATA, MAIN, RESULTS, Author
-
-
-@pytest.fixture
-def author(workspace_of, tmp_path):
-    folder = tmp_path / "paper"
-    folder.mkdir()
-    return Author(workspace_of(DATA), folder)
+from paper_help import MAIN, RESULTS, Author
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""The requests of the Manuscript tab. Only these write into the folder of a paper, and only into its folder `generated`.
+"""The requests of the Manuscript tab for linked numbers and graphs. They write only into the folder `generated` of a paper.
 
 The app adds the folder of the paper to each request, because only the app knows what the user chose on this computer.
 """
@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .ids import new_id
+from .paper_editor_requests import PaperEditorRequests
 from .paper_records import LONGEST_NOTE, FigureLink, NumberLink, Paper, PaperFigure, PaperNumber, PaperVersion, read_decimals
 from .problems import Problem
 from .sheet_requests import Request
@@ -53,7 +54,7 @@ class PaperRequests:
             "use_own_files": self._use_own_files,
             "write_paper_files": self._write_paper_files,
             "save_paper_files": self._save_paper_files,
-        }
+        } | PaperEditorRequests(opened, self).operations
 
     # What the screen shows
 
@@ -67,14 +68,14 @@ class PaperRequests:
             return answer
         text, folder = None, None
         try:
-            text = self._text(store, request)
+            text = self.text(store, request)
             folder = GeneratedFolder(self._base(store, request))
             answer |= {"title": text.title, "files": list(text.files), "loads": text.loads and {"file": text.loads[0], "line": text.loads[1]}}
         except (Problem, OSError) as error:
             answer["problem"] = str(error) if isinstance(error, Problem) else NO_FOLDER
         return answer | {"review": self._review(workspace).describe(text, folder)}
 
-    def _root(self, store: "PaperStore", request: Request) -> Path:
+    def root(self, store: "PaperStore", request: Request) -> Path:
         folder = store.copy_folder if store.paper.source == "copy" else Path(request["folder"]) if request.get("folder") else None
         if folder is None or not folder.is_dir():
             raise Problem(NO_FOLDER)
@@ -82,11 +83,11 @@ class PaperRequests:
 
     def _base(self, store: "PaperStore", request: Request) -> Path:
         """The folder of the main file. LaTeX starts there, so `generated` stands beside it."""
-        return (self._root(store, request) / store.paper.main).parent
+        return (self.root(store, request) / store.paper.main).parent
 
-    def _text(self, store: "PaperStore", request: Request) -> "PaperText":
+    def text(self, store: "PaperStore", request: Request) -> "PaperText":
         from .paper_text import PaperText
-        return PaperText(self._read(self._root(store, request)), store.paper.main)
+        return PaperText(self._read(self.root(store, request)), store.paper.main)
 
     def _read(self, folder: Path) -> dict[str, Any]:
         from .paper_text import PaperReader
@@ -165,18 +166,23 @@ class PaperRequests:
             if store.paper.source == "copy" and store.copy_folder.is_dir():
                 before = self._read(store.copy_folder)
             store.use_waiting_copy()
-        store.save(replace(store.paper, source=source, main=request["main"], zip_name=request.get("zip_name", "")))
+        self.start(workspace, request)
+        return self.done() | {"changed": [name for name, text in files.items() if before and (name not in before or before[name].text != text.text)]}
+
+    def start(self, workspace: "Workspace", request: Request) -> None:
+        """Saves which paper belongs to the project, and writes its files."""
+        store = workspace.paper
+        store.save(replace(store.paper, source=request["source"], main=request["main"], zip_name=request.get("zip_name", "")))
         with suppress(Problem):  # If someone changed the file, the screen asks what to do with it.
             self._publish(workspace, request, store.paper)
-        return self._done() | {"changed": [name for name, text in files.items() if before and (name not in before or before[name].text != text.text)]}
 
     def _unlink_paper(self, _: Request) -> dict[str, Any]:
         """The files of the paper stay as they are, and a later link finds all numbers again."""
         store = self._opened().paper
         store.save(replace(store.paper, source=""))
-        return self._done()
+        return self.done()
 
-    def _done(self) -> dict[str, Any]:
+    def done(self) -> dict[str, Any]:
         return {"project": self._opened().describe(), "note": ""}
 
     # Linking numbers and graphs
@@ -202,7 +208,7 @@ class PaperRequests:
             number = PaperNumber(link.id, result.value, decimals, written(result.key, result.value, decimals), result.name, review.report_settings(link))
             paper = self._with_new(workspace, paper, [table], numbers=(number,))
         self._publish(workspace, request, paper)
-        return self._done() | {"link": link.id, "waits": waits}
+        return self.done() | {"link": link.id, "waits": waits}
 
     def _link_figure(self, request: Request) -> dict[str, Any]:
         """`file` comes from `draw_paper_figure`."""
@@ -218,7 +224,7 @@ class PaperRequests:
         if not waits:
             paper = self._with_new(workspace, paper, list(now.columns), figures=(self._drawn_figure(link, request["file"], now.look),))
         self._publish(workspace, request, paper)
-        return self._done() | {"link": link.id, "name": link.name, "waits": waits}
+        return self.done() | {"link": link.id, "name": link.name, "waits": waits}
 
     def _drawn_figure(self, link: FigureLink, file: str, look: str) -> PaperFigure:
         drawn = self._ready.get(file)
@@ -241,7 +247,7 @@ class PaperRequests:
     def _check_name(self, store: "PaperStore", request: Request, name: str, own: str = "") -> None:
         from .latex_names import problem_with_name
         others = {link.name for link in store.paper.numbers if link.id != own}
-        if problem := problem_with_name(name, others, self._text(store, request).defined()):
+        if problem := problem_with_name(name, others, self.text(store, request).defined()):
             raise Problem(problem)
 
     def _change_number_link(self, request: Request) -> dict[str, Any]:
@@ -259,10 +265,10 @@ class PaperRequests:
         else:
             self._ready_to_write(workspace, request)
             self._publish(workspace, request, paper)
-        return self._done()
+        return self.done()
 
     def _refuse_if_used(self, store: "PaperStore", request: Request, link: NumberLink) -> None:
-        if used := self._text(store, request).first_use({link.name}).get(link.name):
+        if used := self.text(store, request).first_use({link.name}).get(link.name):
             raise Problem(f"\\{link.name} is still in {used[0]}, line {used[1]}. Take it out of your text first, or the paper will not compile.")
 
     def _remove_link(self, request: Request) -> dict[str, Any]:
@@ -270,18 +276,18 @@ class PaperRequests:
         from .paper_files import FIGURES, GeneratedFolder
         workspace = self._opened()
         store = workspace.paper
-        paper, text = store.paper, self._text(store, request)
+        paper, text = store.paper, self.text(store, request)
         self._ready_to_write(workspace, request)
         if figure := next((link for link in paper.figures if link.id == request["link"]), None):
             if used := text.pictures([figure.name])[figure.name]:
                 raise Problem(f"{figure.name}.pdf is still in {used[0][0]}, line {used[0][1]}. Take it out of your text first, or the paper will not compile.")
             self._publish(workspace, request, replace(paper, figures=tuple(link for link in paper.figures if link is not figure)))
             GeneratedFolder(self._base(store, request)).remove(f"{FIGURES}/{figure.name}.pdf", paper.written)
-            return self._done()
+            return self.done()
         number = paper.number(request["link"])
         self._refuse_if_used(store, request, number)
         self._publish(workspace, request, replace(paper, numbers=tuple(link for link in paper.numbers if link is not number), removed=(*paper.removed, number.name)[-500:]))
-        return self._done()
+        return self.done()
 
     # Writing
 
@@ -313,7 +319,7 @@ class PaperRequests:
         workspace = self._opened()
         store = workspace.paper
         review, paper, picked = self._ready_to_write(workspace, request), store.paper, set(request["causes"])
-        text = self._text(store, request)
+        text = self.text(store, request)
         shown = review.describe(text, GeneratedFolder(self._base(store, request)))
         if shown["seen"] != request["seen"]:
             raise Problem("Your data or your paper changed while you looked at this. Look at the changes again, then approve them.")
@@ -339,7 +345,7 @@ class PaperRequests:
             tuple(numbers), tuple(figures), old.tables | self._states(workspace, picked),
         )
         self._publish(workspace, request, replace(paper, versions=(*paper.versions, version)))
-        return self._done() | {"version": version.number}
+        return self.done() | {"version": version.number}
 
     def _go_back(self, request: Request) -> dict[str, Any]:
         """Makes a new version with the numbers and figures of an older one. Links that are newer than it keep what they have."""
@@ -359,7 +365,7 @@ class PaperRequests:
             new_numbers, new_figures, now.tables | wanted.tables,
         )
         self._publish(workspace, request, replace(paper, versions=(*paper.versions, version)))
-        return self._done() | {"version": version.number}
+        return self.done() | {"version": version.number}
 
     def _use_own_files(self, request: Request) -> dict[str, Any]:
         """The author decided for InkScope. Each changed file stays in the folder under another name."""
@@ -369,14 +375,14 @@ class PaperRequests:
         folder = GeneratedFolder(self._base(store, request))
         kept = [folder.set_aside(name) for name in folder.changed(store.contents(store.paper), store.paper.written)]
         self._publish(workspace, request, store.paper)
-        return self._done() | {"kept": kept}
+        return self.done() | {"kept": kept}
 
     def _write_paper_files(self, request: Request) -> dict[str, Any]:
         """Writes files again that are missing or older than the version in the paper."""
         workspace = self._opened()
         self._ready_to_write(workspace, request)
         self._publish(workspace, request, workspace.paper.paper)
-        return self._done()
+        return self.done()
 
     def _save_paper_files(self, request: Request) -> dict[str, Any]:
         """Writes the folder `generated` into another folder, to upload it to Overleaf."""

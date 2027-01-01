@@ -76,7 +76,7 @@ export async function everySize(page) {
 }
 
 async function main() {
-  const { page } = await startApp()
+  const { page, window } = await startApp()
   const take = page.picture.bind(page)
   const part = path.basename(process.argv.find((value) => value.endsWith('.js')) ?? 'test', '.js')
   let number = 0
@@ -86,7 +86,7 @@ async function main() {
     now = name
     try {
       const start = Date.now()
-      await work(page)
+      await work(page, window)
       console.log(`ok   ${name} (${Date.now() - start} ms)`)
     } catch (error) {
       failed++

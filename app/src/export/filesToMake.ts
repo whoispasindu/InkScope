@@ -1,7 +1,7 @@
 import type { DrawnFigure, FileKind, Project } from '../shared/engine.ts'
 import { round2 } from '../shared/figure/units.ts'
 import { kindInfo } from '../shared/graphKinds.ts'
-import type { IconName } from '../shared/Icon.tsx'
+import type { IconName } from '../shared/iconPaths.ts'
 import { PANELS } from '../shared/newFigure.ts'
 import { many, whole } from '../shared/text.ts'
 import type { ExportChoices } from './useExportChoices.ts'

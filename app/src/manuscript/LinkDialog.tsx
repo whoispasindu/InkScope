@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useApp } from '../shared/app.ts'
+import { useApp, type AppState } from '../shared/app.ts'
 import { Dialog, Segments, Select } from '../shared/controls.tsx'
 import type { Project } from '../shared/engine.ts'
 import { askPaper, type Paper } from '../shared/manuscript/paperEngine.ts'
@@ -13,7 +13,7 @@ import { useNewFigures } from './useNewFigures.ts'
 interface LinkDialogProps {
   project: Project
   paper: Paper
-  start: { report?: string; figure?: string }
+  start: NonNullable<AppState['linking']>
   onClose: () => void
   /** Gets the ID of a new number, to show its settings */
   onLinked: (number: string) => void
@@ -23,7 +23,7 @@ const KINDS = [['number', 'Number'], ['graph', 'Graph']] as const
 
 /** Chooses a result of a report and its name in LaTeX, or a graph. */
 export function LinkDialog({ project, paper, start, onClose, onLinked }: LinkDialogProps) {
-  const [kind, setKind] = useState<'number' | 'graph'>(start.figure ? 'graph' : 'number')
+  const [kind, setKind] = useState(start.kind ?? (start.figure ? 'graph' : 'number'))
   return (
     <Dialog title="Link a number or graph" width={600} onClose={onClose}>
       <div className="paper-kinds"><Segments value={kind} options={KINDS} label="Kind" onChange={setKind} /></div>

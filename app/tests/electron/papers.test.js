@@ -71,10 +71,10 @@ test('a ZIP file is linked with its name and without a folder', async () => {
 })
 
 test('only text files of the paper and its generated folder can be opened', async () => {
-  const { papers, settings } = makePapers({ paper: { source: 'folder', main: 'main.tex' } })
+  const { papers, settings } = makePapers({ paper_place: { source: 'folder', main: 'main.tex' } })
   await assert.rejects(() => papers.fileToOpen('main.tex'), /not part of the paper/)
+  await assert.rejects(() => makePapers({ paper_place: { source: '', main: '' } }).papers.fileToOpen('main.tex'), /not part of the paper/)
   settings.rememberPaper('aaaaaaaaaaaa', paper)
-  await papers.ask('paper', {})
   assert.equal(path.basename(await papers.fileToOpen('parts/one.tex')), 'one.tex')
   assert.equal(path.basename(await papers.fileToOpen('generated')), 'generated')
   for (const name of ['../outside.tex', 'run.exe', 'parts', '', '..', path.join(folder, 'outside.tex'), null]) await assert.rejects(() => papers.fileToOpen(name), /not part of the paper|not there/)

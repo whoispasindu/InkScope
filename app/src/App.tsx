@@ -5,11 +5,13 @@ import { ExportScreen } from './export/ExportScreen.tsx'
 import { GraphScreen } from './graph/GraphScreen.tsx'
 import { NewGraphScreen } from './graph/NewGraphScreen.tsx'
 import { PageScreen } from './page/PageScreen.tsx'
+import { openWriting } from './manuscript/editor/openWriting.ts'
 import { ManuscriptScreen } from './manuscript/ManuscriptScreen.tsx'
 import { AppContext, EMPTY_REVIEW, type AppState, type NewGraph, type PaperView, type ScreenName } from './shared/app.ts'
 import { askApp, askEngine, EngineProblem, type AnalysisSettings, type ChosenFile, type Project } from './shared/engine.ts'
 import { askPaper } from './shared/manuscript/paperEngine.ts'
 import { usePaper } from './shared/manuscript/usePaper.ts'
+import { useWriting } from './shared/manuscript/useWriting.ts'
 import type { Selection } from './shared/sheet/sheet.ts'
 import { analysisInfo } from './shared/analysisKinds.ts'
 import { freeName } from './shared/freeName.ts'
@@ -34,10 +36,11 @@ export default function App() {
   const [openAnalysis, setOpenAnalysis] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
   const [newGraph, setNewGraph] = useState<NewGraph | null>(null)
-  const [paperView, setPaperView] = useState<PaperView>('links')
+  const [paperView, setPaperView] = useState<PaperView>('write')
   const [review, setReview] = useState(EMPTY_REVIEW)
   const [linking, setLinking] = useState<AppState['linking']>(null)
   const { paper, paperRead, paperProblem, paperBusy, readPaper } = usePaper(project)
+  const writing = useWriting(project)
   const [waiting, setWaiting] = useState(0)
   const [saveFailed, setSaveFailed] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
@@ -47,7 +50,7 @@ export default function App() {
   if (lastProject !== project?.id) {
     setLastProject(project?.id)
     setMessage(null)
-    setPaperView('links')
+    setPaperView('write')
     setReview(EMPTY_REVIEW)
     setLinking(null)
   }
@@ -96,6 +99,16 @@ export default function App() {
     setPaperView(view)
     show('manuscript')
   }, [])
+  const openPaperFile = useCallback<AppState['openPaperFile']>(
+    (file, line) => {
+      if (!writing) return
+      const { editor, layout } = openWriting(writing)
+      if (layout.now().show === 'pdf') layout.change({ show: 'both' })
+      editor.open(file, line)
+      showPaper('write')
+    },
+    [writing, showPaper],
+  )
   const linkToPaper = useCallback<AppState['linkToPaper']>((start) => {
     setLinking(start)
     if (start) show('manuscript')
@@ -199,13 +212,20 @@ export default function App() {
     [say],
   )
 
+  const texts = writing?.texts
+  useEffect(() => window.inkscope.onLeaving(async () => void window.inkscope.hasLeft(texts ? await texts.leave() : 'saved')), [texts])
+  // On the start screen, the user can open another project.
+  useEffect(() => {
+    if (screen === 'start') void texts?.leave()
+  }, [screen, texts])
+
   const state = useMemo<AppState>(
     () => ({
       project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph,
-      paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, review, setReview, linking, linkToPaper, changePaper,
+      paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, writing, openPaperFile, review, setReview, linking, linkToPaper, changePaper,
       saveFailed, files, setFiles, chooseFiles, say, attempt, change, waiting, undo, redo,
     }),
-    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph, paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, review, linking, linkToPaper, changePaper, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
+    [project, screen, openSheet, selections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph, paper, paperRead, paperProblem, paperBusy, readPaper, paperView, showPaper, writing, openPaperFile, review, linking, linkToPaper, changePaper, saveFailed, files, chooseFiles, say, attempt, change, waiting, undo, redo],
   )
   return (
     <AppContext value={state}>

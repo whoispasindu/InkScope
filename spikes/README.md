@@ -16,7 +16,7 @@ Small tests, not app code. Measured on 31 December 2026 on the development PC: W
 | 100,000-point line on screen | 6 ms at the 95th percentile, in the Claude browser pane | Pass |
 | 100,000 separate points on screen | 28 ms with our own drawing; 153 ms with uPlot's | Pass with our own drawing |
 | 100,000-point paper figure | 79 ms PNG, 56 ms PDF | Good |
-| Offline LaTeX | Moved to Phase 10 | Not run |
+| Offline LaTeX, 1 January 2027 | Works offline on all three systems when the LaTeX files come with the app. See below. | Pass, with conditions |
 
 Memory for the large file is Python only. The window needs its own memory on top.
 
@@ -54,3 +54,21 @@ From `app/`:
 | `pnpm exec electron spikes/scatter.cjs` | Measures the scatter graph |
 
 `spikes/check_app.py` tests an installed app. GitHub runs it on Windows, Mac and Linux through `.github/workflows/window-test.yml`. For the line graph, run `pnpm dev` in `app/` and open `/spikes/uplot.html`.
+
+## Offline LaTeX (Phase 10)
+
+Tectonic 0.17.0, tested on GitHub machines with Windows, Mac and Linux. The scripts of this test became the folder [`latex/`](../latex/README.md).
+
+| Question | Answer |
+| --- | --- |
+| Offline with an empty cache | Fails. InkScope must bring the LaTeX files with it. |
+| Offline with those files | Works for article, elsarticle, IEEEtran and REVTeX, in about 1 to 1.5 s. A folder name with a space and an é is fine. |
+| Size | 226 common classes, packages and bibliography styles need 82 MB, or 43.5 MB zipped. About 35 MB of this is Chinese fonts. On the Mac, which did not collect them, the set is 47 MB, or 16.8 MB zipped. |
+| biblatex | Works with `backend=bibtex`, in about 3 s. It does not work with biber, which is a separate program. |
+| A mistake | Gives LaTeX's message and the line, for example `l.7 \badcommand` |
+| A missing package | Gives the name of the file at once |
+
+Two things had to be solved. The folder `latex/` does both:
+
+- **Fonts:** a paper that mixes many packages asked for a font size that was not in the collected files. The set now holds whole font families, without the Chinese ones.
+- **A stranger's paper:** Tectonic's `--untrusted` stops shell commands, but it does not keep a paper in its folder. A paper could read and write files next to it. So InkScope uses its own build of Tectonic. It refuses every file outside the paper's folder, also through a link, and never starts another program.

@@ -1,9 +1,12 @@
 import { app, BrowserWindow, Menu, nativeTheme, session } from 'electron'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { AppSettings } from './appSettings.js'
 import { ChosenFiles } from './chosenFiles.js'
+import { Closing } from './closing.js'
 import { startEngine } from './engine.js'
 import { Exports } from './exports.js'
+import { PaperCompiler } from './paperCompiler.js'
 import { Papers } from './papers.js'
 import { Projects } from './projects.js'
 import { openScreenChannels } from './screenChannels.js'
@@ -24,6 +27,8 @@ const TITLE_BAR = {
 }
 
 let engine
+let compiler
+const closing = new Closing()
 const theme = () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
 
 function createWindow() {
@@ -48,6 +53,7 @@ function createWindow() {
   // The window only ever shows our own page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+  closing.watch(window)
   window.once('ready-to-show', () => window.show())
   window.loadFile(page)
   return window
@@ -82,6 +88,10 @@ function start() {
     onEvent: (news) => BrowserWindow.getAllWindows().forEach((window) => window.webContents.send('engine:event', news)),
     fontsFolder: path.join(app.getPath('userData'), 'fonts'),
   })
+  compiler = new PaperCompiler({
+    own: app.isPackaged ? path.join(process.resourcesPath, 'latex') : path.join(here, '../../latex/dist'),
+    data: path.join(app.getPath('userData'), 'latex'),
+  })
   const settings = new AppSettings(app.getPath('userData'))
   nativeTheme.themeSource = settings.appearance
   nativeTheme.on('updated', showTheme)
@@ -99,10 +109,11 @@ function start() {
     settings,
     showTheme,
     licencesFolder,
+    closing,
     files: new ChosenFiles(),
     projects,
     exports: new Exports({ ask, projects }),
-    papers: new Papers({ ask, projects, settings }),
+    papers: new Papers({ ask, compiler, projects, settings }),
   })
 
   const window = createWindow()
@@ -115,7 +126,23 @@ function start() {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' || smokeTest) app.quit()
 })
-app.on('will-quit', () => engine?.close())
+app.on('will-quit', () => {
+  compiler?.close()
+  engine?.close()
+})
+
+/** “made” if the LaTeX program of the app makes a PDF on this computer, or else what it said */
+async function compileSample() {
+  const folder = await mkdtemp(path.join(app.getPath('temp'), 'inkscope-sample-'))
+  try {
+    const file = path.join(folder, 'sample.tex')
+    await writeFile(file, '\\documentclass{article}\\usepackage{amsmath}\\begin{document}$x = 1$\\end{document}')
+    const { pdf, said } = await compiler.compile({ file })
+    return pdf ? 'made' : said
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}
 
 async function runSmokeTest(window) {
   try {
@@ -126,7 +153,8 @@ async function runSmokeTest(window) {
     const answerMs = Date.now() - started
     const nodeHidden = await run('typeof require === "undefined" && typeof process === "undefined"')
     const text = await run('document.body.innerText')
-    console.log(JSON.stringify({ answer, nodeHidden, text, windowMs, answerMs, enginePid: engine.pid }))
+    const paper = await compileSample()
+    console.log(JSON.stringify({ answer, nodeHidden, text, windowMs, answerMs, paper, enginePid: engine.pid }))
   } catch (error) {
     console.log(JSON.stringify({ error: String(error) }))
   }

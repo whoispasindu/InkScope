@@ -5,6 +5,7 @@
  */
 const MAX_ROW = 2 ** 40
 const MAX_COLUMNS = 16_384
+const MOST_PAPER_TEXT = 2 * 1024 * 1024
 
 const fail = (what) => {
   throw new Error(`This request is not allowed: ${what}.`)
@@ -323,6 +324,8 @@ const RESULTS_EXPORT = object({ analysis, name: text(1000) })
 
 /** The complete list for the Manuscript tab. `papers.js` adds the folder of the paper, because only the app knows what the user chose. */
 const item = matches(/^[0-9a-f]{12}$/)
+const paperFile = text(1000)
+const mark = matches(/^[0-9a-f]{64}$/)
 const PAPER_REQUESTS = {
   paper: object({}),
   paper_results: object({ report: item }),
@@ -337,13 +340,20 @@ const PAPER_REQUESTS = {
     note: text(1000),
     read: list(text(2000), 5000),
     figures: list(object({ link: item, file: item }), 2000),
-    seen: matches(/^[0-9a-f]{64}$/),
+    seen: mark,
   }),
   go_back_in_paper: object({ version: whole(1, 5000) }),
   use_own_files: object({}),
   write_paper_files: object({}),
   unlink_paper: object({}),
+  paper_source: object({ known: namedBy(paperFile, mark, 1000) }),
+  save_paper_text: object({ file: paperFile, text: text(MOST_PAPER_TEXT), mark }),
+  keep_paper_text: object({ file: paperFile, text: text(MOST_PAPER_TEXT) }),
+  add_paper_text: object({ file: paperFile }),
+  paper_image: object({ file: paperFile }),
+  start_paper: object({ title: text(300), layout: oneOf('two', 'one', 'empty') }),
 }
+const COMPILE = object({ download: yesOrNo })
 const PAPER_LINK = object({ source: oneOf('folder', 'copy'), folder, main: text(1000) })
 
 const PAGE_STYLE = object({ name: text(60), ...pageStyle })
@@ -354,6 +364,7 @@ export const checkSheetExport = (values) => SHEET_EXPORT(values, 'sheet')
 export const checkResultsExport = (values) => RESULTS_EXPORT(values, 'results')
 export const checkPageStyle = (values) => PAGE_STYLE(values, 'style')
 
+export const checkCompile = (values) => COMPILE(values, 'compile')
 export const checkPaperLink = (values) => PAPER_LINK(values, 'paper')
 
 export function checkPaperRequest(operation, values) {

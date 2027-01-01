@@ -1,5 +1,5 @@
 import type { GraphKind } from './engine.ts'
-import type { IconName } from './Icon.tsx'
+import type { IconName } from './iconPaths.ts'
 
 export interface KindInfo {
   kind: GraphKind

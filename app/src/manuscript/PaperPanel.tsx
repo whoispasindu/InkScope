@@ -93,7 +93,7 @@ export function ReviewPanel({ changes }: { changes: PickedChanges }) {
           </label>
         </Fold>
         <Fold title="After you approve">
-          <p className="hint paper-above">InkScope writes <span className="mono">generated/results.tex</span> and the changed figures. Then compile your paper as always.</p>
+          <p className="hint paper-above">InkScope writes <span className="mono">generated/results.tex</span> and the changed figures. The PDF shows them at once.</p>
           <p className="hint">You can go back to every earlier version.</p>
         </Fold>
       </div>

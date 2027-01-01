@@ -16,7 +16,7 @@ const SHEET_FILES = [
 const PAPER_FILES = [{ name: 'ZIP file', extensions: ['zip'] }]
 
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, engine, files, projects, exports, papers, settings, showTheme, licencesFolder }) {
+export function openScreenChannels({ page, engine, files, projects, exports, papers, settings, showTheme, licencesFolder, closing }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -130,6 +130,19 @@ export function openScreenChannels({ page, engine, files, projects, exports, pap
     const folder = await chooseFolder(event, 'Choose where to put the folder “generated”')
     return folder && papers.saveFiles(folder)
   })
+  allow('paper:compile', (event, values, job) => runJob(event, job, (follow) => papers.compile(values, follow)))
+  allow('paper:last-pdf', () => papers.lastPdf())
+  allow('paper:save-pdf', async (event) => {
+    const chosen = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: 'Save the PDF',
+      defaultPath: `${projects.current?.name ?? 'paper'}.pdf`,
+      filters: [{ name: 'PDF file', extensions: ['pdf'] }],
+      properties: ['showOverwriteConfirmation', 'createDirectory'],
+    })
+    if (chosen.canceled) return null
+    await papers.savePdf(chosen.filePath)
+    return path.basename(chosen.filePath)
+  })
   allow('paper:open-file', async (_event, name) => {
     const problem = await shell.openPath(await papers.fileToOpen(name))
     if (problem) throw new Error('This computer has no program for this file. Choose one in the settings of your computer.')
@@ -139,6 +152,7 @@ export function openScreenChannels({ page, engine, files, projects, exports, pap
   allow('styles:save', (_event, style) => settings.saveStyle(style))
   allow('styles:remove', (_event, name) => settings.removeStyle(name))
 
+  allow('app:left', (event, outcome) => closing.answer(event.sender, outcome))
   allow('app:appearance', () => settings.appearance)
   allow('app:set-appearance', (_event, value) => {
     settings.appearance = value

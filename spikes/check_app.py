@@ -1,4 +1,4 @@
-"""Phase 0 test: does the packaged app reach Python, and is nothing left running after it closes or is killed?
+"""Does the packaged app reach Python and make a PDF from LaTeX, and is nothing left running after it closes or is killed?
 
 Usage: check_app.py path/to/InkScope
 """
@@ -22,6 +22,7 @@ def start(*args):
         raise SystemExit(f"the app gave no answer, exit code {p.wait()}")
     assert r.get("answer") == "pong", r
     assert r["nodeHidden"], "the page can reach Node.js"
+    assert r["paper"] == "made", r["paper"]
     return p, r
 
 def wait_gone(pid, seconds=5):

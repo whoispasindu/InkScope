@@ -1,5 +1,5 @@
 import type { AnalysisKind, AnalysisSettings, CompareSettings, CurveSettings, SignalSettings, Table } from './engine.ts'
-import type { IconName } from './Icon.tsx'
+import type { IconName } from './iconPaths.ts'
 
 export interface AnalysisInfo {
   kind: AnalysisKind

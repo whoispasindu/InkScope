@@ -4,6 +4,7 @@ node_modules/
 /app/release/
 /engine/build/
 /engine/dist/
+/latex/dist/
 .venv/
 __pycache__/
 *.pyc

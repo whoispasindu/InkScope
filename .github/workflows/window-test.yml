@@ -5,14 +5,17 @@ on:
   workflow_dispatch:
   workflow_call:
   pull_request:
-    paths: [app/**, engine/**, .github/workflows/window-test.yml]
+    paths: [app/**, engine/**, latex/**, .github/workflows/latex.yml, .github/workflows/window-test.yml]
 permissions:
   contents: read
 concurrency:
   group: window-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  latex:
+    uses: ./.github/workflows/latex.yml
   window:
+    needs: latex
     strategy:
       fail-fast: false
       matrix:
@@ -34,6 +37,13 @@ jobs:
           cache-dependency-path: app/pnpm-lock.yaml
       - uses: astral-sh/setup-uv@v10.4.2
       - run: bash engine/package.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: latex-${{ runner.os }}
+          path: latex/dist
+      - name: Let the LaTeX program run again, because GitHub forgets this
+        if: runner.os != 'Windows'
+        run: chmod +x latex/dist/tectonic
       - run: pnpm install --frozen-lockfile
         working-directory: app
       - run: pnpm run package
