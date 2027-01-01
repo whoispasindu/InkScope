@@ -39,7 +39,7 @@ def from_latex(text: str) -> str:
 
 def file_mark(name: str, data: bytes) -> str:
     """The fingerprint of a file. Git may change how the lines of a text end, and that is not an edit."""
-    return hashlib.sha256(data.replace(b"\r\n", b"\n") if name.endswith(".tex") else data).hexdigest()
+    return hashlib.sha256(data.replace(b"\r\n", b"\n") if name.lower().endswith((".tex", ".bib")) else data).hexdigest()
 
 
 class GeneratedFolder:

@@ -33,8 +33,8 @@ class Place:
     key: str
 
 
-def text_files(folder: Path) -> list[str]:
-    """All `.tex` files of a folder, without hidden folders and the one that InkScope writes. Links are not followed."""
+def text_files(folder: Path, ends: tuple[str, ...] = (".tex",)) -> list[str]:
+    """All text files of a folder, without hidden folders and the one that InkScope writes. Links are not followed."""
     found, seen, waiting = [], 0, [("", 0)]
     while waiting:
         inside, depth = waiting.pop()
@@ -54,7 +54,7 @@ def text_files(folder: Path) -> list[str]:
             if entry.is_dir(follow_symlinks=False):
                 if entry.name != GENERATED and depth < DEEPEST:
                     waiting.append((f"{name}/", depth + 1))
-            elif entry.name.lower().endswith(".tex"):
+            elif entry.name.lower().endswith(ends):
                 found.append(name)
     if len(found) > MOST_FILES:
         raise Problem(f"This folder has more than {MOST_FILES} text files. Choose the folder that holds only your paper.")
@@ -77,19 +77,25 @@ class PaperReader:
                 raise Problem(f"“{name}” is too large to be the text of a paper.")
             stamp = (about.st_mtime_ns, about.st_size)
             known = self._kept.get(path)
-            kept[path] = known if known and known[0] == stamp else (stamp, LatexText(_decoded(path)))
+            kept[path] = known if known and known[0] == stamp else (stamp, LatexText(decoded(_read(path))[0]))
             files[name] = kept[path][1]
         self._kept = kept
         return files
 
 
-def _decoded(path: Path) -> str:
+def _read(path: Path) -> bytes:
     with open(path, "rb") as file:
-        data = file.read(MOST_FILE_BYTES + 1)
-    try:
-        return data.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        return data.decode("cp1252", "replace")
+        return file.read(MOST_FILE_BYTES + 1)
+
+
+def decoded(data: bytes) -> tuple[str, str]:
+    """The text of a file, and the alphabet that gives exactly the same bytes again"""
+    for alphabet in ("utf-8-sig" if data.startswith(b"\xef\xbb\xbf") else "utf-8", "cp1252"):
+        try:
+            return data.decode(alphabet), alphabet
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1"), "latin-1"  # Every byte is a letter in it.
 
 
 def main_files(files: dict[str, LatexText]) -> list[str]:

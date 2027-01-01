@@ -92,3 +92,12 @@ def panels_of(*items):
     from inkscope.figure_records import MOST_PANELS, Panel
 
     return (*items, *(Panel() for _ in range(MOST_PANELS - len(items))))
+
+
+@pytest.fixture
+def author(workspace_of, tmp_path):
+    """Someone with a project and an empty folder for a paper"""
+    from paper_help import DATA, Author
+    folder = tmp_path / "paper"
+    folder.mkdir()
+    return Author(workspace_of(DATA), folder)

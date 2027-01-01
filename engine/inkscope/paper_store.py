@@ -1,15 +1,18 @@
 """The paper of a project on the disk: `paper/paper.json`, its figures, and the state of each sheet at every approval."""
+import datetime
 import hashlib
 import json
 import shutil
+from contextlib import suppress
 from dataclasses import asdict
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
 from .ids import ID, new_id
 from .paper_files import FIGURES, RESULTS, results_text
 from .paper_records import Paper, paper_to_json, read_paper
 from .problems import Problem
+from .records import safe_name
 from .safe_files import read_json, sync_file, write_json
 from .safe_files import replace as rename
 
@@ -51,10 +54,28 @@ class PaperStore:
         self.waiting_copy.mkdir()
         return self.waiting_copy
 
+    def keep_text(self, name: str, text: str) -> str:
+        """Keeps a text that the author did not choose. Returns the name of the copy in the project folder."""
+        copy = self._kept_folder() / safe_name(PurePosixPath(name).name)
+        with open(copy, "x", encoding="utf-8", newline="\n") as file:
+            file.write(text)
+        sync_file(copy)
+        return copy.relative_to(self._project.folder).as_posix()
+
+    def _kept_folder(self) -> Path:
+        """A new folder in `paper/kept`, named after this moment"""
+        now = datetime.datetime.now().strftime("%Y-%m-%d %H.%M.%S")
+        for number in range(1, 1000):
+            folder = self._folder / "kept" / (now if number == 1 else f"{now} {number}")
+            with suppress(FileExistsError):
+                folder.mkdir(parents=True)
+                return folder
+        raise Problem("There are too many kept texts in this project. Delete the folder “kept” in its folder “paper” first.")
+
     def use_waiting_copy(self) -> None:
-        """Puts the new text in the place of the old one. The old one goes only after the new one is there."""
+        """Puts the new text in the place of the old one, which stays in the folder `kept`: the author could have written in it."""
         old = self._folder / "before"
-        remove(old)
+        self._keep_old_copy()
         if self.copy_folder.exists():
             rename(self.copy_folder, old)
         try:
@@ -63,7 +84,12 @@ class PaperStore:
             if old.exists():
                 rename(old, self.copy_folder)
             raise
-        remove(old)
+        self._keep_old_copy()
+
+    def _keep_old_copy(self) -> None:
+        old = self._folder / "before"
+        if old.is_dir():
+            rename(old, self._kept_folder() / "paper")
 
     def _load(self) -> Paper:
         """A damaged file stops only the paper, not the project."""
@@ -77,8 +103,9 @@ class PaperStore:
             return Paper()
         if not self.copy_folder.exists() and (self._folder / "before").is_dir():  # The program stopped between two steps.
             rename(self._folder / "before", self.copy_folder)
-        for folder in (self.waiting_copy, self._folder / "before"):
-            remove(folder)
+        remove(self.waiting_copy)
+        with suppress(OSError):
+            self._keep_old_copy()
         self._remove_leftovers(paper)
         return paper
 
