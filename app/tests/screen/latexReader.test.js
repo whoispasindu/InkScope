@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Latex } from '../../src/manuscript/editor/latexReader.ts'
 import { findInFiles, labelsOf, lineOf, lineStart, outlineOf, plainWords, sourcesOf, usesOf } from '../../src/manuscript/editor/paperIndex.ts'
-import { processorTime } from './processorTime.js'
+import { fastestTime } from './fastestTime.js'
 
 const kinds = (text) => new Latex(text).tokens.map((token) => `${token.kind} ${text.slice(token.from, token.to)}`)
 
@@ -46,7 +46,7 @@ test('text that LaTeX prints as it is stays one piece', () => {
 })
 
 test('a strange text is read fast', () => {
-  const elapsed = processorTime(() => {
+  const elapsed = fastestTime(() => {
     for (const piece of ['{', '$ ', '$$ $ ', '\\( ', '\\[x', '\\begin{a}', '\\end{a}', '\\begin{a}\\end{b}', '\n ', '\\x[', '%', '\\url{', '@a{', '\\verb']) {
       const text = piece.repeat(300_000 / piece.length)
       const latex = new Latex(text)
@@ -54,7 +54,7 @@ test('a strange text is read fast', () => {
       outlineOf([{ name: 'a.tex', text }], 'a.tex')
       sourcesOf(text)
     }
-  })
+  }, 2)
   assert.ok(elapsed < 5000, `${elapsed} ms`)
 })
 

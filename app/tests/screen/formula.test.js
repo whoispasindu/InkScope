@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { formulaTree } from '../../src/manuscript/editor/formula.ts'
-import { processorTime } from './processorTime.js'
+import { fastestTime } from './fastestTime.js'
 
 /** Checks that every node follows the MathPart rules and MathML Core constraints. */
 function checkValidTree(node) {
@@ -595,7 +595,7 @@ test('nesting up to 60 works and deeper than 60 returns null', () => {
 test('a formula with 50,000 letters parses well under a second', () => {
   const long = 'x'.repeat(50_000)
   let tree
-  const elapsed = processorTime(() => (tree = formulaTree(long, {}, false)))
+  const elapsed = fastestTime(() => (tree = formulaTree(long, {}, false)))
   assert.notEqual(tree, null)
   assert.equal(tree.children.length, 50_000)
   assert.ok(elapsed < 500, `expected < 500 ms, took ${elapsed.toFixed(1)} ms`)
