@@ -34,5 +34,12 @@ export function hasWords(item: LibraryItem, words: string): boolean {
   return wanted.every((word) => text.includes(word))
 }
 
+/** How often each key is cited */
+export function countKeys(places: readonly { key: string }[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const { key } of places) counts.set(key, (counts.get(key) ?? 0) + 1)
+  return counts
+}
+
 /** “Sun et al., Nature, 2012” */
 export const aboutItem = ({ by, place, year }: Pick<LibraryItem, 'by' | 'place' | 'year'>) => [by, place, year].filter(Boolean).join(', ')

@@ -83,43 +83,51 @@ export default function App() {
     [say],
   )
 
+  /** Runs one change. The window does not close before the last one is done. */
+  const lastChange = useRef<Promise<unknown>>(Promise.resolve())
+  const waitFor = useCallback(
+    async <T,>(work: () => Promise<T>) => {
+      setWaiting((now) => now + 1)
+      const answer = attempt(work)
+      lastChange.current = answer
+      await answer
+      setWaiting((now) => now - 1)
+      return answer
+    },
+    [attempt],
+  )
+
   const change = useCallback<AppState['change']>(
     async (operation, values) => {
-      setWaiting((now) => now + 1)
-      const answer = await attempt(() => askEngine(operation, values))
-      setWaiting((now) => now - 1)
+      const answer = await waitFor(() => askEngine(operation, values))
       if (answer) setProject(answer.project)
       if (answer?.note) say(answer.note)
       return answer
     },
-    [attempt, say],
+    [waitFor, say],
   )
   const changePaper = useCallback<AppState['changePaper']>(
     async (operation, values) => {
-      setWaiting((now) => now + 1)
-      const answer = await attempt(() => askPaper(operation, values))
-      setWaiting((now) => now - 1)
+      const answer = await waitFor(() => askPaper(operation, values))
       if (answer) setProject(answer.project)
       readPaper() // Also after a failure, because then the files are often not the same any more.
       return answer
     },
-    [attempt, readPaper],
+    [waitFor, readPaper],
   )
   const changeLibrary = useCallback<AppState['changeLibrary']>(
     async (operation, values) => {
-      setWaiting((now) => now + 1)
-      const answer = await attempt(async () => {
+      const answer = await waitFor(async () => {
         if (writing) await saveTextsFirst(writing.texts)
         return askLibrary(operation, values)
       })
-      setWaiting((now) => now - 1)
       if (answer) setProject(answer.project) // The editor then reads the files again.
       if (answer?.note) say(answer.note)
       if (answer?.wrote.length) readPaper()
       readLibrary()
       return answer
     },
-    [attempt, readLibrary, readPaper, say, writing],
+    [waitFor, readLibrary, readPaper, say, writing],
   )
   const showLibrary = useCallback((start?: LibraryStart) => {
     setLibraryStart(start ?? null)
@@ -250,7 +258,15 @@ export default function App() {
   )
 
   const texts = writing?.texts
-  useEffect(() => window.inkscope.onLeaving(async () => void window.inkscope.hasLeft(texts ? await texts.leave() : 'saved')), [texts])
+  useEffect(
+    () =>
+      window.inkscope.onLeaving(async () => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur() // A field, such as a private note, saves when it loses the focus.
+        await lastChange.current
+        window.inkscope.hasLeft(texts ? await texts.leave() : 'saved')
+      }),
+    [texts],
+  )
   // On the start screen, the user can open another project.
   useEffect(() => {
     if (screen === 'start') void texts?.leave()

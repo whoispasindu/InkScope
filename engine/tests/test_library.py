@@ -341,6 +341,13 @@ def _places(value, path=()):
         yield from _places(one, (*path, key))
 
 
+def test_a_new_item_without_an_author_or_a_year_gets_a_key_too(author):
+    for key in ("Item", "Itemb"):
+        seen = author.ask("check_item", item="", form=FORM | {"title": "A website"})
+        assert seen["wrong"] == {} and seen["key"] == key
+        assert author.ask("save_item", item="", form=FORM | {"title": "A website"}, collection="")["key"] == key
+
+
 def test_a_strange_library_gives_a_plain_sentence(author):
     made = author.ask("save_collection", collection="", name="Gels")["collection"]
     author.ask("save_item", item="", form=FORM | {"title": "T", "authors": "A B", "year": "2001"}, collection=made)

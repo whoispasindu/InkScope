@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { citationAt, citationsOf, countKeys, readLatex } from '../../src/manuscript/editor/paperIndex.ts'
+import { citationAt, citationsOf, readLatex } from '../../src/manuscript/editor/paperIndex.ts'
 import { replacePart } from '../../src/manuscript/editor/editorCommands.ts'
-import { aboutItem, hasWords, isReferenceFile } from '../../src/shared/library/libraryView.ts'
+import { aboutItem, countKeys, hasWords, isReferenceFile } from '../../src/shared/library/libraryView.ts'
 import { open } from './textInEditor.js'
 
 const TEXT = 'Gels \\cite{Sun2012}, and \\citep[see][p. 3]{Gong2010,\n  Sun2012 }.\n% \\cite{Old}\nEnd \\cite{}.'

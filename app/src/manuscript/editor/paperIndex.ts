@@ -221,13 +221,6 @@ export function citationsOf(files: readonly NamedText[]): CitedKey[] {
   })
 }
 
-/** How often each key is cited */
-export function countKeys(citations: readonly CitedKey[]): Map<string, number> {
-  const counts = new Map<string, number>()
-  for (const { key } of citations) counts.set(key, (counts.get(key) ?? 0) + 1)
-  return counts
-}
-
 /** The key at the cursor. Between two keys it is the one before. Null outside of a citation */
 export function citationAt(latex: Latex, at: number): (Span & { key: string }) | null {
   for (let number = latex.tokenAt(at + 1) - 1; number >= 0; number--) {

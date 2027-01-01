@@ -121,12 +121,13 @@ class LibraryRequests:
         """The item before and after, and what the person has to correct"""
         from .ids import new_id
         from .library_items import NEW, automatic_key, changed_item, mistakes
+        from .reference_facts import free_key
         library = self._opened().library
         before = library.item(request["item"]) if request["item"] else None
         taken = [item.key for item in library.items if item is not before]
         form = request["form"]
         if not form["key"].strip() and before is None:
-            form = form | {"key": automatic_key(form, taken)}
+            form = form | {"key": automatic_key(form, taken) or free_key("Item", taken)}  # Without an author or a year
         if before and paper and paper.places.get(before.key) and form["key"].strip() != before.key:
             raise Problem(f"Your paper cites {before.key}, so this key cannot change.")
         return before, changed_item(before or replace(NEW, id=new_id()), form), mistakes(form, taken, before.key if before else "")
@@ -139,15 +140,11 @@ class LibraryRequests:
         return {"wrong": wrong, "key": after.key, "uses": uses, "lines": paper.references.lines(before, after) if paper and before and not wrong else [], "file": paper.references.file if paper else ""}
 
     def _save_item(self, request: Request) -> dict[str, Any]:
-        from .library_items import automatic_key, refuse_mistakes
-        from .reference_facts import free_key
+        from .library_items import refuse_mistakes
         paper = self.paper_or_none(request)
         library = self.library_with(paper)
         before, after, wrong = self._edited(request, paper)
         if before is None:
-            if not request["form"]["key"].strip() and not automatic_key(request["form"], ()):  # Without an author or a year
-                wrong.pop("key", None)
-                after = replace(after, key=free_key("Item", library.by_key))
             after = replace(after, collections=tuple(one.id for one in library.collections if one.id == request["collection"]))
         refuse_mistakes(wrong)
         written = self._follow(paper, [(before, after)]) if before else self._entry_if_cited(paper, after)
