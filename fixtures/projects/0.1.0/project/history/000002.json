@@ -1,0 +1,98 @@
+{
+ "format": 3,
+ "number": 2,
+ "saved": "2027-01-01T04:01:44+00:00",
+ "name": "",
+ "project_id": "3ea8b4d83a64",
+ "project_name": "Saved by 0.1.0",
+ "state": {
+  "tables": [
+   {
+    "id": "6f928d7a6d83",
+    "name": "gels",
+    "source": "ddf46492e953",
+    "columns": [
+     {
+      "id": "c1",
+      "kind": "number",
+      "name": "time",
+      "unit": "s",
+      "role": "X",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c2",
+      "kind": "number",
+      "name": "force",
+      "unit": "N",
+      "role": "Y",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c3",
+      "kind": "text",
+      "name": "gel",
+      "unit": "",
+      "role": "Label",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     },
+     {
+      "id": "c4",
+      "kind": "number",
+      "name": "error",
+      "unit": "",
+      "role": "Y",
+      "comment": "",
+      "decimals": -1,
+      "formula": "",
+      "stored": true
+     }
+    ],
+    "part_rows": [
+     12
+    ],
+    "rejected": 0,
+    "next_row_id": 13,
+    "empty_rows": 0,
+    "changed": {},
+    "left_out": {},
+    "imported_with": {
+     "encoding": "UTF-8",
+     "separator": "comma",
+     "decimal": "point",
+     "quoted": true,
+     "names_row": 1,
+     "units": "brackets",
+     "first_row": 2,
+     "missing": [
+      "NA",
+      "NaN"
+     ]
+    },
+    "edits": ""
+   }
+  ],
+  "sources": [
+   {
+    "id": "ddf46492e953",
+    "name": "gels.csv",
+    "keep": "copy",
+    "size": 196,
+    "sha256": "bdf1593e5cf0a5110db112043ef4a948f91e93c1bddc4f76874571d70ea5bb94",
+    "modified": 1798776104139500400,
+    "path": ""
+   }
+  ],
+  "graphs": [],
+  "figures": []
+ }
+}
