@@ -56,9 +56,20 @@ def test_a_minus_and_a_small_p_are_right_in_text_and_in_a_formula(workspace_of, 
     assert pdf_text(folder).startswith("A was −11.5 (p < 0.001). x = −11.5 and p < 0.001.")
 
 
-def test_no_short_name_that_inkscope_allows_belongs_to_latex(tmp_path):
+WORDS = """
+absorbance acid activity age amount amplitude angle area average band base baseline batch best between bias block bulk cell center change charge chi clear coefficient color column concentration
+conductivity contrast control correlation cost count current curve cycle data days decay delta density depth deviation diameter difference dose drift duration effect elongation energy error estimate
+factor field final first fit flow flux force fraction frequency gain gel gradient group growth half heat height high hour humidity index initial intensity intercept interval kappa kind label last
+lead length level lifetime light limit line load long loss low lower major male mass max maximum mean median mass middle min minimum minor mode model modulus molar noise normal number offset optimum order
+origin outer oxygen pairs part peak percent period phase point polymer position power pressure probability product protein quality quantity radius range rank rate ratio reaction reference region relative residual
+resistance response rest result rise run salt sample scale score series shape shift short side signal size slope small smooth solid solution speed spread stable standard state steps strain strength stress sum
+surface temperature tension test thickness threshold time top total toughness transition treatment trend unit upper value variance velocity voltage volume water wave weight width yield young zero
+""".split()
+
+
+def test_no_short_or_common_name_that_inkscope_allows_belongs_to_latex(tmp_path):
     """LaTeX stops with an error if `\\newcommand` gets a name that exists."""
-    names = ["".join(letters) for size in (1, 2, 3) for letters in product(ascii_letters, repeat=size)]
+    names = [*WORDS, *(word.capitalize() for word in WORDS), *("".join(letters) for size in (1, 2, 3) for letters in product(ascii_letters, repeat=size))]
     checks = "\n".join(f"\\ifcsname {name}\\endcsname\\typeout{{TAKEN {name}.}}\\fi" for name in names if name not in TAKEN)
     (tmp_path / "main.tex").write_text(f"\\documentclass{{article}}\n\\usepackage{{amsmath,amssymb,graphicx}}\n\\begin{{document}}\n{checks}\nx\n\\end{{document}}\n", "utf-8")
     assert [line for line in run_latex(tmp_path).splitlines() if line.startswith("TAKEN")] == []

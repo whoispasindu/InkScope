@@ -83,6 +83,8 @@ test('the checks name what would surprise the author', () => {
   assert.equal(found.length, 9)
   assert.match(found[8], /2 more numbers/)
   assert.deepEqual(texts(paper({ problem: 'The folder is not there.', loads: null })), [])
+  const empty = paper({ review: review({ numbers: [number({ now: '', causes: [], problem: 'There are no values.' })], causes: [] }) })
+  assert.deepEqual(texts(empty), ['\\meanA has no value now'])
 })
 
 test('every version has a title and says what changed', () => {

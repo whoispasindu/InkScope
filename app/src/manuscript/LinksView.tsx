@@ -7,7 +7,7 @@ import type { Sections } from '../shared/report/useSections.ts'
 import { many } from '../shared/text.ts'
 import { useCopyText } from '../shared/useCopyText.ts'
 import { PaperPicture } from './PaperPicture.tsx'
-import { clock, commandOf, figureFile, includeLine, inPaper, paperChecks } from './paperWords.ts'
+import { clock, commandOf, figureFile, includeLine, inPaper, paperChecks, withoutValue } from './paperWords.ts'
 import { PlaceRow } from './PlaceRow.tsx'
 import { placesOf } from './reviewState.ts'
 
@@ -68,7 +68,7 @@ function PaperHead({ paper }: { paper: Paper }) {
     ? (['warn', 'You need to decide'] as const)
     : review.causes.length
       ? (['clock', `${many(review.causes.length, 'change')} to review`] as const)
-      : review.numbers.length || review.figures.length ? (['okay', 'Up to date'] as const) : (['circle', 'Nothing linked yet'] as const)
+      : withoutValue(review).length ? (['warn', 'Something has no value now'] as const) : review.numbers.length || review.figures.length ? (['okay', 'Up to date'] as const) : (['circle', 'Nothing linked yet'] as const)
   return (
     <section className="report-head" aria-label="About this paper">
       <div>
@@ -112,7 +112,7 @@ function NumbersTable({ project, paper, sections, chosen, onChoose }: LinksViewP
           </tbody>
         </table>
       </div>
-      <p className="report-note">{review.causes.length ? 'Yellow: your data gives another value now. The paper keeps the old one until you approve.' : 'Every number in the paper is the same as in your data.'}</p>
+      <p className="report-note">{review.causes.length ? 'Yellow: your data gives another value now. The paper keeps the old one until you approve.' : review.numbers.some((number) => number.problem) ? 'Yellow: your data gives no value now. The paper keeps the old one.' : 'Every number in the paper is the same as in your data.'}</p>
     </ReportSection>
   )
 }

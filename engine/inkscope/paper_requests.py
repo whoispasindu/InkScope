@@ -331,6 +331,8 @@ class PaperRequests:
                 figures.append(self._drawn_figure(link, files.get(link.id, ""), review.figures[link.id].look))
             else:
                 figures += [figure for figure in old.figures if figure.link == link.id]
+        if {(one.link, one.text) for one in numbers} == {(one.link, one.text) for one in old.numbers} and figures == list(old.figures):
+            raise Problem("These changes alone change nothing in the paper. Choose the other changes too.")
         before = {*old.numbers, *old.figures}
         version = PaperVersion(
             old.number + 1, _now(), _note(request["note"]), 0, sum(one not in before for one in numbers), sum(one not in before for one in figures),

@@ -7,6 +7,7 @@ import type { Sections } from '../shared/report/useSections.ts'
 import { useShowCell } from '../shared/sheet/useShowCell.ts'
 import { joinWords, many } from '../shared/text.ts'
 import { PaperPicture, Picture } from './PaperPicture.tsx'
+import { withoutValue } from './paperWords.ts'
 import { Change, PlaceRow } from './PlaceRow.tsx'
 import { afterOf, DECIMALS, placesOf, readMark, type PickedChanges } from './reviewState.ts'
 import type { NewFigure } from './useNewFigures.ts'
@@ -26,11 +27,12 @@ export function ReviewView({ project, paper, sections, changes, drawn }: ReviewV
   const { review } = paper
   const { picked, numbers, figures, places, again, tests } = changes
   if (!review.causes.length) {
+    const good = !withoutValue(review).length
     return (
       <div className="paper-none">
-        <Icon name="okay" size={34} color="var(--icon-table)" />
-        <h2>The paper is up to date</h2>
-        <p>Every linked number and graph is the same as in your data. When you change a value, the effect on the paper appears here.</p>
+        <Icon name={good ? 'okay' : 'warn'} size={34} color={good ? 'var(--icon-table)' : 'var(--text-warn)'} />
+        <h2>{good ? 'The paper is up to date' : 'Nothing to approve'}</h2>
+        <p>{good ? 'Every linked number and graph is the same as in your data.' : 'Something in the paper has no value in your data now. See “Check the paper” under Linked numbers.'} When you change a value, the effect on the paper appears here.</p>
       </div>
     )
   }

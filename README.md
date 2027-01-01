@@ -2,7 +2,7 @@
 
 A free, private research app for Windows, Mac and Linux. Open your data, make a paper-ready graph, and later write the paper, all in one place and all on your own computer.
 
-> **Early preview.** You can import, edit, sort, filter and calculate, make nine types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Version 0.2 adds statistics, areas, line and curve fits, smoothing, baselines, peaks, tests between groups, and box and violin plots. [Plan.md](Plan.md) shows what is finished and what comes next.
+> **Early preview.** You can import, edit, sort, filter and calculate, make nine types of graphs, put up to six graphs on one page, and export PDF, SVG, PNG, TIFF and CSV. Version 0.2 adds statistics, areas, line and curve fits, smoothing, baselines, peaks, tests between groups, and box and violin plots. The next version links numbers and graphs to your LaTeX paper: you see what a corrected value changes, and the paper follows after you approve. [Plan.md](Plan.md) shows what is finished and what comes next.
 
 ## Install
 
@@ -61,6 +61,7 @@ GitHub runs the engine tests on Windows, Mac and Linux after every push that cha
 | --- | --- |
 | `pnpm test:app` in `app/` | The real app: every step from importing a file to the exported figure. Add a folder at the end to get a picture of each screen. |
 | `pnpm test:speed <project folder>` in `app/` | How fast the app answers, best with a project of millions of rows |
+| `uv run pytest tests/test_paper_latex.py` in `engine/` | A linked paper in a real LaTeX program. Needs `pdflatex` and `pdftotext`; GitHub runs it after every push. |
 | `INKSCOPE_WORKER=dist/inkscope-worker/inkscope-worker uv run pytest tests/test_worker.py` in `engine/` | The packed engine, after `package.sh` (Git Bash) |
 | `uv run python checks/large_import.py 1000000 200` in `engine/` | Time and memory for 1 million rows and 200 columns (Windows, about 4 GB of free disk space) |
 

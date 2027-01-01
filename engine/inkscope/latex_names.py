@@ -26,6 +26,8 @@ tabcolsep table tablename tableofcontents tabularnewline tag tan tanh tau tbinom
 unboldmath underbar underbrace underline underset unit unitlength unskip uparrow uplus uppercase upshape upsilon url usebox usecounter usepackage
 value varepsilon varphi varpi varrho varsigma vartheta vbox vdash vdots vec vee verb verse vert vfill vline voffset vphantom vrule vskip vspace vss vtop
 wedge while widehat widetilde width wp wr write xi xdef xspace year zeta
+AA AE AmS And Bar Bbb Big Box Cap Cup DH DJ Dot H Hat IJ IeC Im L Lsh NG O OE P Phi Pi Pr Psi Re Ref Rsh S SS TH TeX Vec Xi a aa ae b c cr d dh dj do dp ell eth fam ggg ht i iff ij j jot k l lhd lll lq
+mag mit o pod r rhd rq t u v wd yen
 """.split())
 
 

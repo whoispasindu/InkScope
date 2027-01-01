@@ -44,7 +44,7 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Done |
 | 8. Statistical tests | t-tests, ANOVA and matching plots | M | Built. A statistics review is still needed. |
 | **Release 0.2** | **Analysis** | | Published, 1 January 2027 |
-| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | In progress |
+| 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Done |
 | 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Not started |
 | **Release 0.3** | **Paper** | | |
 | 11. References | Import a library and cite from the app | M | Not started |
@@ -367,13 +367,17 @@ Repeat the release checks, with testers from all four fields.
 ### Phase 9. Linked numbers
 
 - [x] Design and approve the screens for this phase.
-- [ ] Write `generated/results.tex` and figures for a LaTeX paper.
-- [ ] List every place a number or figure is used, across all `.tex` files.
-- [ ] Review before and after values, then approve or reject.
-- [ ] Never overwrite the author's text. Explain if a generated file was edited by hand.
-- [ ] Go back to an earlier approved version.
+- [x] Write `generated/results.tex` and figures for a LaTeX paper.
+- [x] List every place a number or figure is used, across all `.tex` files.
+- [x] Review before and after values, then approve or reject.
+- [x] Never overwrite the author's text. Explain if a generated file was edited by hand.
+- [x] Go back to an earlier approved version.
 
 **Done when:** changing 16 to 20 shows 14.0 in review while the paper still shows 13.0. Approving updates the sentence, table and caption, even if they were reworded. Going back restores 13.0. It also works through Overleaf.
+
+- [x] The whole story runs in the real app with mouse and keyboard (`app/tests/real-app/paper.js`), and GitHub compiles the paper with a real LaTeX program and reads the numbers in the PDF (`engine/tests/test_paper_latex.py`).
+- [x] Overleaf: the folder to upload and a newer ZIP file work with files like those of Overleaf.
+- [ ] Try it once with a real Overleaf account. Only the owner can do this.
 
 ### Phase 10. Paper editor
 

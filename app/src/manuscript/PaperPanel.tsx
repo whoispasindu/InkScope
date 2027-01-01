@@ -57,7 +57,7 @@ export function NumberPanel({ project, paper, number }: { project: Project; pape
             <label className="row">Decimals<DecimalsSelect value={number.is_whole ? 0 : number.decimals} fixed={number.is_whole} onChange={(text) => void setDecimals(text)} /></label>
             <div className="row"><span>Looks like</span><span className="value paper-serif">{number.now || number.old}</span></div>
           </div>
-          <p className="hint">{unitHint(number)}</p>
+          {number.now && <p className="hint">{unitHint(number)}</p>}
         </Fold>
         <section><button className="box paper-wide" onClick={() => void remove()}>Remove this link</button></section>
       </div>

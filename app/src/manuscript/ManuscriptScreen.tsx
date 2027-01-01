@@ -225,11 +225,13 @@ function ApproveBar({ paper, changes, drawn, drawing, busy, onLater, onApprove }
       ? 'First decide what to do with the changed file.'
       : !picked.size
         ? 'Choose what goes into the paper.'
-        : unread.length
-          ? `Read ${isOne ? 'one sentence' : `${unread.length} sentences`} again first, and tick ${isOne ? 'it' : 'them'}.`
-          : drawing
-            ? 'Drawing the new figures…'
-            : figures.some((figure) => !drawn[figure.figure]?.file) ? 'A changed graph cannot be drawn now. Correct the graph first.' : ''
+        : !numbers.length && !figures.length
+          ? 'These changes alone change nothing in the paper. Choose the others too.'
+          : unread.length
+            ? `Read ${isOne ? 'one sentence' : `${unread.length} sentences`} again first, and tick ${isOne ? 'it' : 'them'}.`
+            : drawing
+              ? 'Drawing the new figures…'
+              : figures.some((figure) => !drawn[figure.figure]?.file) ? 'A changed graph cannot be drawn now. Correct the graph first.' : ''
   const change = `${numbersAndFigures(numbers.length, figures.length)}${paper.review.numbers.length ? `, and ${many(places.length, 'place')} in the text,` : ''} will change.`
   return (
     <div className="paper-approve">

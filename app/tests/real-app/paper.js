@@ -178,6 +178,43 @@ step('the same with Overleaf: a folder to upload, and a newer ZIP file', async (
   await page.picture('zip')
 })
 
+step('other decimals wait too, and a report that the paper needs stays', async (page) => {
+  await page.click('.paper-table button', '\\meanB')
+  await choose(page, 'Decimals', '2')
+  await view(page, 'Review changes')
+  await seeIn(page, 'What changed in your data', '\\meanB: 1 2 decimals')
+  await seeIn(page, 'Numbers that change', '17.5 17.50')
+  await page.click('.paper-cause button[role=checkbox]', 'from batches')
+  await page.see('1 number, and 2 places in the text, will change.', '.paper-approve')
+  await page.picture('decimals')
+  await page.click('.paper-approve button.main', 'Approve for the paper')
+  await toast(page, 'is in the paper now')
+  await view(page, 'Review changes')
+  await page.click('.paper-cause button', 'Show in the sheet')
+  await page.see('B4', '.sheet-place')
+  await page.click('.project-leaf', 'Compare groups')
+  await chooseMenu(page, 'Edit', 'Delete this report')
+  await page.until('why not', () => /paper/.test(document.querySelector('.toast')?.innerText))
+  await page.picture('needed')
+  await page.click('.page-tabs button', 'Manuscript')
+})
+
+step('a mean without values keeps the number in the paper', async (page) => {
+  await page.click('.page-tabs button', 'Worksheet')
+  await page.click(...cellPoint(1, 2))
+  await page.mouse('mousePressed', ...Object.values(await page.middleOf(...cellPoint(4, 2))), { modifiers: 8 })
+  await page.mouse('mouseReleased', ...Object.values(await page.middleOf(...cellPoint(4, 2))), { modifiers: 8 })
+  await page.press('Delete')
+  await cellIs(page, 2, 2, '')
+  await page.click('.page-tabs button', 'Manuscript')
+  await view(page, 'Linked numbers')
+  await seeIn(page, 'Linked numbers', '13.0 no value')
+  await seeIn(page, 'Check the paper', '\\meanA has no value now')
+  await page.picture('no-value')
+  await page.press('Ctrl+z')
+  await seeIn(page, 'Linked numbers', '13.0 14.0')
+})
+
 step('every view in every size, in light and in dark', async (page) => {
   for (const name of ['Linked numbers', 'Review changes', 'Versions']) {
     await view(page, name)

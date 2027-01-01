@@ -429,3 +429,19 @@ These add to the approved screens for tests, box plots and violin plots.
 | **Marks** | Column graphs can have them too, below their error bars settings |
 | **Box plot** | If values outside the thin lines are hidden, the caption says so |
 | **Graph type** | A column with a different name in each row, such as a patient number, is not suggested as groups |
+
+## Small decisions made while building Phase 9
+
+These add to the approved screens for linked numbers.
+
+| Screen | Decision |
+| --- | --- |
+| **Review** | The old and the new picture stand side by side, without a circle around the changed point. An automatic axis can change too, and a note says so. |
+| **Review** | A graph that uses two changed sheets goes into the paper only when both are chosen |
+| **Review** | A tick for "I read it" disappears if the words or the result of the test change again |
+| **Linked numbers** | A number can have 0 to 10 decimals. Another number of decimals waits for the review like every change. |
+| **Linked numbers** | If a report gives no value any more, the paper keeps the last number, and "Check the paper" says so |
+| **Linked graphs** | A graph has "Remove this link", like a number |
+| **Link a number** | "Link to the paper" in a report or graph also works before a paper is linked. The choice comes back after linking. |
+| **Reports and graphs** | A report or graph that the paper uses cannot be deleted. The message names the link. |
+| **Copy** | Every Copy button asks the app, because a page has no right to the clipboard. This also repairs the buttons for captions and report sentences, which did not work in 0.1 and 0.2. |

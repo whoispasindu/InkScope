@@ -41,6 +41,9 @@ export function nameProblem(name: string, review: PaperReview, own?: PaperNumber
 export const inPaper = (number: PaperNumber, review: PaperReview) =>
   review.changed_files.find((changed) => changed.file === RESULTS_FILE)?.lines.find((line) => line.name === number.name)?.theirs || number.old || '–'
 
+/** Linked numbers and graphs that the project cannot make any more. The paper keeps the last ones. */
+export const withoutValue = (review: PaperReview) => [...review.numbers, ...review.figures].filter((link) => link.problem)
+
 interface PaperCheck {
   good: boolean
   text: string
@@ -61,6 +64,8 @@ export function paperChecks(paper: Paper): PaperCheck[] {
     const used = review.numbers.filter((number) => number.places)
     if (used.length && !review.unknown.length) checks.push({ good: true, text: 'Every linked name in the text is known', more: `${many(used.length, 'name')} in ${many(review.places.length, 'place')}` })
   }
+  for (const number of review.numbers.filter((one) => one.problem)) checks.push({ good: false, text: `\\${number.name} has no value now`, more: `${number.problem} The paper keeps ${number.old || 'nothing'}.`, action: { show: number } })
+  for (const figure of review.figures.filter((one) => one.problem)) checks.push({ good: false, text: `${figure.name}.pdf cannot be drawn now`, more: `${figure.problem} The paper keeps the last picture.` })
   if (review.missing_files.length) checks.push({ good: false, text: `${review.missing_files.map((name) => `generated/${name}`).join(', ')} ${review.missing_files.length === 1 ? 'is' : 'are'} missing or older than version ${review.version}`, more: 'InkScope can write the files of this version again.', action: 'write' })
   for (const { number, file, line, words, link } of review.typed.slice(0, MOST_TYPED)) {
     const linked = review.numbers.find((one) => one.id === link)!

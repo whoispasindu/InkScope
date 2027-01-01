@@ -114,6 +114,19 @@ def test_other_decimals_wait_like_every_change(paper):
     assert "{13.00}" in paper.results and paper.shown("meanA")["now"] == "14.00"
 
 
+def test_a_version_always_changes_something(author):
+    author.write({"main.tex": MAIN})
+    author.link()
+    author.reports()
+    author.number("meanA", author.means, "numbers:mean:=A")
+    author.ask("change_number_link", link=author.shown("meanA")["id"], decimals=2)
+    author.set(4, "16.16")
+    with pytest.raises(Problem, match="change nothing"):
+        author.approve(author.table)  # 13.04 is still 13.0 with one decimal.
+    author.approve()
+    assert author.shown("meanA")["old"] == "13.04" and author.review["version"] == 2
+
+
 def test_another_link_to_a_sheet_with_waiting_changes_waits_too(paper):
     paper.set(4, "20")
     assert paper.number("sdA", paper.means, "numbers:sd:=A")["waits"]
