@@ -1,21 +1,25 @@
-import { realpath, stat } from 'node:fs/promises'
+import { copyFile, lstat, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ChosenFolders } from './chosenFolders.js'
-import { checkPaperLink, checkPaperRequest } from './engineRequests.js'
+import { checkCompile, checkPaperLink, checkPaperRequest } from './engineRequests.js'
 
 const GENERATED = 'generated'
+const TEXTS = ['.tex', '.bib']
+const MOST_PDF = 300 * 1024 * 1024
 
 /** The LaTeX paper of the open project. The folder comes from the user or from the settings of this computer, never from a screen or from the project. */
 export class Papers {
   #ask
+  #compiler
   #projects
   #settings
   #folders = new ChosenFolders()
   #zip = ''
   #paper = { source: '', main: '' }
 
-  constructor({ ask, projects, settings }) {
+  constructor({ ask, compiler, projects, settings }) {
     this.#ask = ask
+    this.#compiler = compiler
     this.#projects = projects
     this.#settings = settings
   }
@@ -57,6 +61,35 @@ export class Papers {
     return { files, folder }
   }
 
+  /** Makes the PDF of the paper. A good one is kept in the project, so it is there again after the next start. */
+  async compile(values, { signal } = {}) {
+    const { download } = checkCompile(values)
+    const [file, kept] = [await this.fileToOpen(this.#paper.main), this.#lastPdf]
+    const answer = await this.#compiler.compile({ file, download, signal })
+    if (!answer.pdf) return { ...answer, at: '' }
+    await writeFile(`${kept}.new`, answer.pdf)
+    await rename(`${kept}.new`, kept)
+    return { ...answer, at: new Date().toISOString() }
+  }
+
+  get #lastPdf() {
+    if (!this.#projects.current) throw new Error('Open a project first.')
+    return path.join(this.#projects.current.folder, 'paper', 'last.pdf')
+  }
+
+  /** The PDF of the last good compile, or null */
+  async lastPdf() {
+    const file = this.#lastPdf
+    const about = await lstat(file).catch(() => null)
+    return about?.isFile() && about.size <= MOST_PDF ? { pdf: await readFile(file), at: about.mtime.toISOString() } : null
+  }
+
+  async savePdf(target) {
+    await copyFile(this.#lastPdf, target).catch((error) => {
+      throw new Error(error.code === 'ENOENT' ? 'There is no PDF yet. Compile your paper first.' : 'The PDF could not be saved there. Is it open in another program?')
+    })
+  }
+
   /** The path of a text file of the paper, or of the folder that InkScope writes. Nothing else can be opened. */
   async fileToOpen(name) {
     if (typeof name !== 'string' || !this.#paper.source) throw new Error('This file is not part of the paper.')
@@ -68,7 +101,7 @@ export class Papers {
     })
     const inside = path.relative(realRoot, real)
     const about = await stat(real)
-    const good = isFolder ? about.isDirectory() : about.isFile() && path.extname(real).toLowerCase() === '.tex'
+    const good = isFolder ? about.isDirectory() : about.isFile() && TEXTS.includes(path.extname(real).toLowerCase())
     if (!good || !inside || inside.startsWith('..') || path.isAbsolute(inside)) throw new Error('This file is not part of the paper.')
     return real
   }

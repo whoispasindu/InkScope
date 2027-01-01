@@ -4,6 +4,7 @@ import { AppSettings } from './appSettings.js'
 import { ChosenFiles } from './chosenFiles.js'
 import { startEngine } from './engine.js'
 import { Exports } from './exports.js'
+import { PaperCompiler } from './paperCompiler.js'
 import { Papers } from './papers.js'
 import { Projects } from './projects.js'
 import { openScreenChannels } from './screenChannels.js'
@@ -24,6 +25,7 @@ const TITLE_BAR = {
 }
 
 let engine
+let compiler
 const theme = () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
 
 function createWindow() {
@@ -82,6 +84,10 @@ function start() {
     onEvent: (news) => BrowserWindow.getAllWindows().forEach((window) => window.webContents.send('engine:event', news)),
     fontsFolder: path.join(app.getPath('userData'), 'fonts'),
   })
+  compiler = new PaperCompiler({
+    own: app.isPackaged ? path.join(process.resourcesPath, 'latex') : path.join(here, '../../latex/dist'),
+    data: path.join(app.getPath('userData'), 'latex'),
+  })
   const settings = new AppSettings(app.getPath('userData'))
   nativeTheme.themeSource = settings.appearance
   nativeTheme.on('updated', showTheme)
@@ -102,7 +108,7 @@ function start() {
     files: new ChosenFiles(),
     projects,
     exports: new Exports({ ask, projects }),
-    papers: new Papers({ ask, projects, settings }),
+    papers: new Papers({ ask, compiler, projects, settings }),
   })
 
   const window = createWindow()
@@ -115,7 +121,10 @@ function start() {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' || smokeTest) app.quit()
 })
-app.on('will-quit', () => engine?.close())
+app.on('will-quit', () => {
+  compiler?.close()
+  engine?.close()
+})
 
 async function runSmokeTest(window) {
   try {
