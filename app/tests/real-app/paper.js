@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { answerDialog, catchCopies } from './driver.js'
 import { makeZip } from './makeZip.js'
-import { cellIs, cellPoint, choose, chooseMenu, everySize, fixtures, importFile, runSteps, seeIn, step } from './steps.js'
+import { cellIs, cellPoint, choose, chooseMenu, everySize, FIGURE_PATIENCE, fixtures, importFile, runSteps, seeIn, step } from './steps.js'
 
 const folder = mkdtempSync(path.join(tmpdir(), 'inkscope-paper-'))
 cpSync(path.join(fixtures, 'paper'), folder, { recursive: true })
@@ -22,15 +22,17 @@ const linkNumber = async (page, result, name) => {
   await page.click('.dialog button.main', 'Link this number')
   await page.until('the closed window', () => !document.querySelector('.dialog'))
 }
-const setCell = async (page, row, column, text) => {
+/** F2 opens a cell only when its old value is there, so this waits until it can be seen. */
+const setCell = async (page, row, column, old, text) => {
   await page.click('.page-tabs button', 'Worksheet')
+  await cellIs(page, row, column, old)
   await page.click(...cellPoint(row, column))
   await page.press('F2')
   await page.fillIn('.sheet-input', text)
   await page.press('Enter')
   await cellIs(page, row, column, text)
 }
-const pictures = (page, count) => page.until(`${count} pictures`, (wanted) => [...document.querySelectorAll('img.paper-picture')].filter((image) => image.naturalWidth).length === wanted, count)
+const pictures = (page, count) => page.untilWithin(FIGURE_PATIENCE, `${count} pictures`, (wanted) => [...document.querySelectorAll('img.paper-picture')].filter((image) => image.naturalWidth).length === wanted, count)
 
 step('from a report to a new paper', async (page) => {
   await page.see('Rubber tensile tests')
@@ -88,7 +90,7 @@ step('a p value and a graph', async (page) => {
 })
 
 step('16 becomes 20: the review shows 14.0 and the paper keeps 13.0', async (page) => {
-  await setCell(page, 4, 2, '20')
+  await setCell(page, 4, 2, '16', '20')
   await page.click('button', 'Review changes')
   await seeIn(page, 'Numbers that change', '13.0 14.0 +1.0')
   await seeIn(page, 'What changed in your data', '16 20')
