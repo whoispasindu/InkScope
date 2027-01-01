@@ -217,7 +217,7 @@ Tests live on the approved Analysis screen as one new kind of report, "Compare g
 | **Marks** | Stars or p values always come from a report with the same values. They cannot be drawn by hand, and they change or disappear with the test. |
 | **Caption** | Made by the app: what the box shows, n of each group, the test, the correction and the meaning of the stars |
 
-The numbers in the frames are calculated before with NumPy and SciPy, from the Palmer penguins (Gorman, Williams and Fraser, [10.1371/journal.pone.0090081](https://doi.org/10.1371/journal.pone.0090081), CC0), the sleep data of Cushny and Peebles (1905) that Student used in 1908, and the rubber sample. They are not yet compared with R.
+The numbers in the frames are calculated before with NumPy and SciPy, from the Palmer penguins (Gorman, Williams and Fraser, [10.1371/journal.pone.0090081](https://doi.org/10.1371/journal.pone.0090081), CC0), the sleep data of Cushny and Peebles (1905) that Student used in 1908, and the rubber sample. The app's own numbers are compared with R 4.6.2.
 
 ## Other original screens: what to keep, change or remove
 
@@ -394,3 +394,19 @@ These add to the approved screens for fitting and peaks.
 | **Smooth and baseline** | An even number of points becomes the next odd one, so each point has as many neighbors on both sides |
 | **Graph** | A peak name moves to a free place when it would cover another one. A name with no room is left out. |
 | **Graph** | The settings of fitted lines, curves and peaks are together under "From reports" |
+
+## Small decisions made while building Phase 8
+
+These add to the approved screens for tests, box plots and violin plots.
+
+| Screen | Decision |
+| --- | --- |
+| **Compare groups** | InkScope suggests the question from the data, such as "Three or more groups", but never a test |
+| **Graph** | The groups can be in one column, in two columns (side by side, with a legend), or every column can be a group |
+| **Marks** | A graph shows the marks of one report. Another report starts again with its own pairs. |
+| **Marks** | "Automatic" marks every pair while there are only a few. With many pairs it marks only the clear differences, and the caption says so. |
+| **Marks** | If the report does not fit the graph any more, the marks disappear and the Marks tab says why |
+| **Marks** | The Y axis grows to make room, and the automatic legend never covers a mark if another corner is free |
+| **Marks** | Column graphs can have them too, below their error bars settings |
+| **Box plot** | If values outside the thin lines are hidden, the caption says so |
+| **Graph type** | A column with a different name in each row, such as a patient number, is not suggested as groups |
