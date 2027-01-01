@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from .ids import new_id
 from .paper_editor_requests import PaperEditorRequests
 from .paper_records import LONGEST_NOTE, FigureLink, NumberLink, Paper, PaperFigure, PaperNumber, PaperVersion, read_decimals
+from .paper_source import NO_FOLDER, paper_folder
 from .problems import Problem
 from .sheet_requests import Request
 from .source_rows import Cancelled
@@ -26,7 +27,6 @@ if TYPE_CHECKING:
     from .paper_text import PaperText
     from .workspace import Workspace
 
-NO_FOLDER = "InkScope cannot find the folder of your paper. Choose it again on the Manuscript tab."
 PICTURE_DPI = 200
 MOST_READY = 100
 
@@ -75,19 +75,13 @@ class PaperRequests:
             answer["problem"] = str(error) if isinstance(error, Problem) else NO_FOLDER
         return answer | {"review": self._review(workspace).describe(text, folder)}
 
-    def root(self, store: "PaperStore", request: Request) -> Path:
-        folder = store.copy_folder if store.paper.source == "copy" else Path(request["folder"]) if request.get("folder") else None
-        if folder is None or not folder.is_dir():
-            raise Problem(NO_FOLDER)
-        return folder
-
     def _base(self, store: "PaperStore", request: Request) -> Path:
         """The folder of the main file. LaTeX starts there, so `generated` stands beside it."""
-        return (self.root(store, request) / store.paper.main).parent
+        return (paper_folder(store, request.get("folder")) / store.paper.main).parent
 
     def text(self, store: "PaperStore", request: Request) -> "PaperText":
         from .paper_text import PaperText
-        return PaperText(self._read(self.root(store, request)), store.paper.main)
+        return PaperText(self._read(paper_folder(store, request.get("folder"))), store.paper.main)
 
     def _read(self, folder: Path) -> dict[str, Any]:
         from .paper_text import PaperReader

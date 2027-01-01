@@ -2,6 +2,7 @@
 
 Nothing here runs LaTeX. The text can come from a stranger, so every step takes a time that grows only with its length.
 """
+import hashlib
 import re
 from bisect import bisect_right
 from collections.abc import Collection
@@ -20,6 +21,7 @@ SENTENCE_END = re.compile(r"[.!?][)}'’”]*[\s\x01]+(?=[A-Z\\(“`$])")
 SHORT_WORDS = {"fig", "figs", "eq", "eqs", "ref", "refs", "tab", "sec", "no", "al", "e.g", "i.e", "vs", "cf", "ca", "approx", "resp", "dr", "etc"}
 ROW_END = re.compile(r"\\\\(?:\s*\[[^\[\]\n]{0,40}\])?|\\(?:hline|toprule|midrule|bottomrule|endhead|endfirsthead|endfoot|endlastfoot)\b|\\c(?:mid)?(?:rule|line)\s*+(?:\([^()\n]{0,20}\))?+\s*+\{[^{}\n]{0,20}\}")
 COMMAND = re.compile(r"\\([A-Za-z]+)")
+CITATION = re.compile(r"\\((?:no|paren|text|auto|foot|super|full|smart)?[Cc]ite[a-zA-Z]*)\*?\s*+(?:\[[^\[\]]{0,500}\]\s*+){0,2}\{([^{}]{0,2000})\}")
 DEFINED = re.compile(r"\\(?:(?:re|provide)?newcommand|providecommand|DeclareRobustCommand|DeclareMathOperator|NewDocumentCommand)\*?\s*+\{?+\s*+\\([A-Za-z]+)|\\(?:def|let)\s*\\([A-Za-z]+)")
 # The brackets of these commands hold no text that a reader sees.
 LAYOUT = re.compile(r"\\(?:includegraphics|hspace|vspace|label|[a-zA-Z]*ref|cite[a-zA-Z]*|input|include|setlength|addtolength|rule|parbox|resizebox|scalebox|url|href|bibitem|usepackage|documentclass|geometry|begin)\*?")
@@ -31,7 +33,7 @@ LONGEST = 1500  # Letters of one place on the screen
 TOKEN = re.compile(
     r"\\(?P<columns>multicolumn)\s*\{[^{}]{0,20}\}\s*\{[^{}]{0,40}\}"
     r"|\\(?P<skip>label|vspace|hspace|footnotemark|index|centering|noindent|small|footnotesize|includegraphics)\b\*?\s*(?:\[[^\[\]]{0,500}\])?(?:\{[^{}]{0,500}\})?"
-    r"|\\(?P<cite>cite[a-zA-Z]*|[a-zA-Z]*ref)\b\*?\s*(?:\[[^\[\]]{0,500}\]){0,2}\{[^{}]{0,1000}\}"
+    r"|\\(?P<cite>[a-zA-Z]{0,12}cite[a-zA-Z]*|[a-zA-Z]*ref)\b\*?\s*(?:\[[^\[\]]{0,500}\]){0,2}\{(?P<keys>[^{}]{0,2000})\}"
     r"|\\(?P<word>[A-Za-z]+)(?:\{\}|[ \t]*\n?[ \t]*)|\\(?P<sign>.)|(?P<dash>-{2,3})|(?P<quote>``|'')|(?P<gap>[~\s\x01]+)|(?P<cell>&)|(?P<drop>[{}$])",
     re.DOTALL,
 )
@@ -52,6 +54,16 @@ class Passage:
     end: int
 
 
+@dataclass(frozen=True)
+class Citation:
+    """One command such as \\cite{Sun2012, Gong2003}"""
+
+    command: str
+    start: int
+    end: int
+    keys: tuple[tuple[str, int], ...]  # Each key with its place
+
+
 class LatexText:
     def __init__(self, text: str) -> None:
         self.text = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -63,6 +75,26 @@ class LatexText:
     def commands(self) -> list[tuple[str, int]]:
         """The name and the place of every command that is not in a comment"""
         return [(found[1], found.start()) for found in COMMAND.finditer(self.seen) if not self._is_escaped(found.start())]
+
+    @cached_property
+    def citations(self) -> list[Citation]:
+        """Every citation that is not in a comment"""
+        found = []
+        for one in CITATION.finditer(self.seen):
+            if not self._is_escaped(one.start()):
+                keys = [(key[0], one.start(2) + key.start()) for key in re.finditer(r"[^,\s\x01][^,\x01]*(?<!\s)", one[2])]
+                found.append(Citation(one[1], one.start(), one.end(), tuple(keys)))
+        return found
+
+    def heading_before(self, place: int) -> str:
+        """The title of the part of the paper around this place. Empty at the start."""
+        before = bisect_right(self._headings, (place, 0)) - 1
+        return "".join(piece.get("text", "") for piece in self.readable(Passage("Heading", *self._headings[before]), ()))[:200] if before >= 0 else ""
+
+    @cached_property
+    def stamp(self) -> str:
+        """The fingerprint of this text"""
+        return hashlib.sha256(self.text.encode("utf-8", "replace")).hexdigest()
 
     def defined(self) -> set[str]:
         return {found[1] or found[2] for found in DEFINED.finditer(self.seen)}
@@ -82,8 +114,11 @@ class LatexText:
         start, end = _between(self._breaks, place, 0, len(self.seen))
         return Passage("Sentence", *_between(self._sentence_ends, place, start, end))
 
-    def readable(self, passage: Passage, names: Collection[str]) -> list[dict[str, str]]:
-        """The passage without its LaTeX, as pieces with `text` or the `name` of a linked number"""
+    def readable(self, passage: Passage, names: Collection[str], cited: int | None = None) -> list[dict[str, str]]:
+        """The passage without its LaTeX, as pieces with `text` or the `name` of a linked number.
+
+        `cited` is the place of one citation. It becomes a piece with `cited`, and all other citations show their keys.
+        """
         pieces: list[dict[str, str]] = []
 
         def add(text: str) -> None:
@@ -100,6 +135,10 @@ class LatexText:
                 break
             if found["word"] in names and found["word"]:
                 pieces.append({"name": found["word"]})
+            elif found.start() == cited:
+                pieces.append({"cited": found["keys"] or ""})
+            elif cited is not None and found["cite"] and not found["cite"].endswith("ref"):
+                add(f"[{', '.join(key.strip() for key in found['keys'].split(','))}]")
             else:
                 add(_plain(found, passage.kind == "Table row"))
             place = found.end()
@@ -232,7 +271,7 @@ def _plain(found: re.Match, in_table: bool) -> str:
     if found["word"]:
         return WORDS.get(found["word"], "") + (" " if found["word"] in WORDS and found[0][-1].isspace() else "")
     if found["cite"]:
-        return "[…]" if found["cite"].startswith("cite") else "…"
+        return "…" if found["cite"].endswith("ref") else "[…]"
     if found["sign"]:
         return SIGNS.get(found["sign"], found["sign"])
     if found["dash"]:

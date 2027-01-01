@@ -14,18 +14,19 @@ from typing import Any
 from .edits import TableEdits, read_edits
 from .folder_lock import FolderLock
 from .ids import ID, new_id
+from .library_records import Library
 from .problems import Problem
 from .records import ProjectState, TableRecord, safe_name, text, whole
 from .safe_files import read_json, sync_folder, write_json
 from .safe_files import replace as rename
 from .table_store import StoredColumn, StoredTable, check_table
 
-FORMAT = 6  # 2 added graphs, 3 added figures, 4 added analyses and excluded values, 5 added curve fits and peaks, 6 added tests, box plots and violin plots
+FORMAT = 7  # 2 added graphs, 3 added figures, 4 added analyses and excluded values, 5 added curve fits and peaks, 6 added tests, box plots and violin plots, 7 added references
 KEPT_VERSIONS = 30  # Automatic versions. Versions with a name are always kept.
 KEPT_NEWEST = 10  # After these, only the last version of each day is kept.
 MANIFEST, LOCK = "project.json", "project.lock"
 FIGURES = "figures"  # Exported files
-FOLDERS = ("data", "data/tables", "data/edits", "data/originals", "data/incoming", "graphs", "analysis", "history", "paper", FIGURES)
+FOLDERS = ("data", "data/tables", "data/edits", "data/library", "data/originals", "data/incoming", "graphs", "analysis", "history", "paper", FIGURES)
 VERSION_FILE = re.compile(r"(\d{6,9})\.json")
 
 
@@ -115,6 +116,12 @@ class Project:
     def table_edits(self, table: TableRecord) -> TableEdits:
         return _table_edits(self.folder, table)
 
+    def library_file(self, library_id: str) -> Path:
+        return _library_file(self.folder, library_id)
+
+    def library(self, state: ProjectState) -> Library:
+        return _library(self.folder, state)
+
     @property
     def originals(self) -> Path:
         return self.folder / "data" / "originals"
@@ -189,6 +196,9 @@ class Project:
             self._read.pop(version.number, None)
             for edits_id in {table.edits for table in version.state.tables} - still_used - {""}:
                 remove(self.edits_file(edits_id))
+        libraries = {version.state.library for version in versions if version not in old}
+        for library_id in {version.state.library for version in old} - libraries - {""}:
+            remove(self.library_file(library_id))
 
     def _remove_leftovers(self) -> None:
         """Removes unfinished imports, and data that no version uses. If a version cannot be read, its data stays."""
@@ -205,9 +215,11 @@ class Project:
                 if ID.fullmatch(path.name) and path.name not in used:
                     remove(path)
         used_edits = {f"{table.edits}.parquet" for version in versions for table in version.state.tables}
-        for path in (self.folder / "data" / "edits").iterdir():
-            if ID.fullmatch(path.stem) and path.name not in used_edits:
-                remove(path)
+        used_libraries = {f"{version.state.library}.json" for version in versions}
+        for part, used_files in (("edits", used_edits), ("library", used_libraries)):
+            for path in (self.folder / "data" / part).iterdir():
+                if ID.fullmatch(path.name.partition(".")[0]) and path.name not in used_files:
+                    remove(path)
 
 
 def stored_table(table: TableRecord) -> StoredTable:
@@ -239,7 +251,7 @@ def _is_link(path: Path) -> bool:
 def _refuse_links(folder: Path) -> None:
     """A folder or file that is a link could make InkScope read or remove something outside the project."""
     places = [folder / part for part in FOLDERS] + [folder / MANIFEST, folder / LOCK]
-    for part in ("data/tables", "data/edits", "data/originals", "history", "paper", "paper/figures", "paper/tables"):
+    for part in ("data/tables", "data/edits", "data/library", "data/originals", "history", "paper", "paper/figures", "paper/tables"):
         if (folder / part).is_dir() and not _is_link(folder / part) and not _is_link((folder / part).parent):
             for path in (folder / part).iterdir():
                 places.append(path)
@@ -291,6 +303,20 @@ def _check_tables(folder: Path, state: ProjectState) -> None:
     for table in state.tables:
         check_table(folder / "data" / "tables" / table.id, stored_table(table))
         _table_edits(folder, table)
+    _library(folder, state)
+
+
+def _library_file(folder: Path, library_id: str) -> Path:
+    return folder / "data" / "library" / f"{library_id}.json"
+
+
+def _library(folder: Path, state: ProjectState) -> Library:
+    if not state.library:
+        return Library()
+    try:
+        return Library.from_json(read_json(_library_file(folder, state.library)))
+    except FileNotFoundError as error:
+        raise Problem("This project is damaged: its library of references is missing.") from error
 
 
 def _edits_file(folder: Path, edits_id: str) -> Path:

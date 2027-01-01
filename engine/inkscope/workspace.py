@@ -2,6 +2,7 @@
 
 Every change makes new immutable tables, so undo only goes back to the ones before.
 """
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 from weakref import WeakKeyDictionary
@@ -13,15 +14,19 @@ from .figure_records import FigureRecord, FigureSettings, Panel, fits
 from .formulas import with_letters
 from .graph_records import GraphRecord, GraphSettings, read_graph_name
 from .ids import new_id
+from .library_records import Library
+from .paper_change import PaperEdit
 from .paper_store import PaperStore
 from .problems import Problem
 from .project import Project
 from .records import ProjectState, SourceRecord
+from .safe_files import write_json
 from .source_rows import Cancelled
 from .view import Filter, Sort, View, make_view
 from .worksheet import Worksheet
 
 MOST_STEPS = 100
+Rewrite = Callable[[tuple[PaperEdit, ...], bool], bool]
 
 
 @dataclass(frozen=True, eq=False)
@@ -31,12 +36,15 @@ class _Moment:
     graphs: tuple[GraphRecord, ...]
     figures: tuple[FigureRecord, ...]
     analyses: tuple[AnalysisRecord, ...]
+    library: Library = Library()
+    written: tuple[PaperEdit, ...] = ()  # What the step to this moment changed in the text of the paper
 
 
 class Workspace:
     def __init__(self, project: Project) -> None:
         self.project, self.paper = project, PaperStore(project)
         self._edit_files: WeakKeyDictionary[TableEdits, str] = WeakKeyDictionary()
+        self._library_files: WeakKeyDictionary[Library, str] = WeakKeyDictionary()
         self._views: dict[str, View] = {}
         self._undo: list[_Moment] = []
         self._redo: list[_Moment] = []
@@ -197,12 +205,32 @@ class Workspace:
             raise Problem("This analysis is not in the project any more.")
         return settings
 
-    def undo(self) -> dict[str, str]:
-        """Goes one step back. Returns the IDs of the table, graph, page and analysis that changed. Empty if one came or went."""
-        return self._go(self._undo, self._redo, "There is nothing to undo.")
+    @property
+    def library(self) -> Library:
+        return self._now.library
 
-    def redo(self) -> dict[str, str]:
-        return self._go(self._redo, self._undo, "There is nothing to redo.")
+    def change_library(self, library: Library, written: tuple[PaperEdit, ...] = ()) -> None:
+        """One step for undo. `written` is what changed in the paper at the same time."""
+        if library is not self._now.library or written:
+            self._step(replace(self._now, library=library), written)
+
+    def take_library(self, library: Library) -> None:
+        """The library got entries that were already in the paper. That is no step of the user, so there is nothing to undo."""
+        if library is not self._now.library:
+            self._now, self.unsaved = replace(self._now, library=library), True
+
+    def undo(self, rewrite: Rewrite = lambda _edits, _back: False) -> dict[str, str]:
+        """Goes one step back. Returns the IDs of the table, graph, page and analysis that changed, or empty if one came or went, and a note.
+
+        `rewrite` changes the text of the paper back. It answers false if that is not possible any more.
+        """
+        written = self._now.written
+        return self._go(self._undo, self._redo, "There is nothing to undo.") | _paper_note(written, lambda: rewrite(written, True))
+
+    def redo(self, rewrite: Rewrite = lambda _edits, _back: False) -> dict[str, str]:
+        changed = self._go(self._redo, self._undo, "There is nothing to redo.")
+        written = self._now.written
+        return changed | _paper_note(written, lambda: rewrite(written, False))
 
     def take_from_project(self) -> None:
         """The project was changed on the disk, by an import or an older version. This is one step for undo."""
@@ -211,7 +239,7 @@ class Workspace:
 
     def save(self, name: str = "") -> int:
         tables = tuple(replace(sheet.record, edits=self._edits_id(sheet)) for sheet in self._now.sheets)
-        number = self.project.save(ProjectState(tables, self._now.sources, self._now.graphs, self._now.figures, self._now.analyses), name)
+        number = self.project.save(ProjectState(tables, self._now.sources, self._now.graphs, self._now.figures, self._now.analyses, self._library_id()), name)
         self.unsaved = False
         return number
 
@@ -225,6 +253,7 @@ class Workspace:
             "figures": [{"id": figure.id, "name": figure.name, **asdict(figure.settings)} for figure in self._now.figures],
             "analyses": [{"id": analysis.id, "name": analysis.name, **asdict(analysis.settings)} for analysis in self._now.analyses],
             "paper": {"linked": bool(self.paper.paper.source), "problem": self.paper.problem, "numbers": len(self.paper.paper.numbers), "figures": [link.figure for link in self.paper.paper.figures]},
+            "library": {"stamp": self.library.stamp, "items": sum(not item.trashed for item in self.library.items)},
             "can_undo": bool(self._undo), "can_redo": bool(self._redo), "saved": not self.unsaved,
         }
 
@@ -255,7 +284,23 @@ class Workspace:
             if record.edits:
                 self._edit_files[edits] = record.edits
             sheets.append(Worksheet(self.project.table_folder(record), record, edits))
-        return _Moment(tuple(sheets), state.sources, state.graphs, state.figures, state.analyses)
+        library = next((library for library, file in self._library_files.items() if file == state.library), None) or self.project.library(state)
+        if state.library:
+            self._library_files[library] = state.library
+        return _Moment(tuple(sheets), state.sources, state.graphs, state.figures, state.analyses, library)
+
+    def _library_id(self) -> str:
+        """The file with the references. It is written only if they changed."""
+        library = self.library
+        if not (library.items or library.collections or library.imports or library.deleted):
+            return ""
+        known = self._library_files.get(library)
+        if known and self.project.library_file(known).is_file():
+            return known
+        made = new_id()
+        write_json(self.project.library_file(made), library.to_json())
+        self._library_files[library] = made
+        return made
 
     def _edits_id(self, sheet: Worksheet) -> str:
         """The file with the changed cells of this table. It is written only if the cells changed."""
@@ -270,10 +315,10 @@ class Workspace:
         self._edit_files[edits] = made
         return made
 
-    def _step(self, new: _Moment) -> None:
+    def _step(self, new: _Moment, written: tuple[PaperEdit, ...] = ()) -> None:
         self._undo = [*self._undo, self._now][-MOST_STEPS:]
         self._redo = []
-        self._switch(new)
+        self._switch(replace(new, written=written))
 
     def _go(self, back: list[_Moment], forward: list[_Moment], nothing: str) -> dict[str, str]:
         if not back:
@@ -296,6 +341,10 @@ class Workspace:
             and all(used is None or used.column in after[table_id].columns for used in (view.sort, view.filter))
         }
         self._now, self.unsaved = new, True
+
+
+def _paper_note(written: tuple[PaperEdit, ...], rewrite: Callable[[], bool]) -> dict[str, str]:
+    return {"note": "The text of your paper changed since then, so InkScope left it as it is." if written and not rewrite() else ""}
 
 
 def _free_name(name: str, others: tuple[GraphRecord, ...] | tuple[FigureRecord, ...] | tuple[AnalysisRecord, ...], what: str, own_id: str = "") -> str:

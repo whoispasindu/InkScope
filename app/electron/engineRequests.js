@@ -3,49 +3,11 @@
  * A request with an unknown operation, an unknown value or a wrong type never reaches the engine.
  * Screens never send a path. They send the ID of a file that the user chose, and `chosenFiles.js` knows its path.
  */
+import { fail, fileName, list, matches, namedBy, number, object, oneOf, optional, orNull, partly, text, whole, yesOrNo } from './valueChecks.js'
+
 const MAX_ROW = 2 ** 40
 const MAX_COLUMNS = 16_384
 const MOST_PAPER_TEXT = 2 * 1024 * 1024
-
-const fail = (what) => {
-  throw new Error(`This request is not allowed: ${what}.`)
-}
-const matches = (pattern) => (value, name) => (typeof value === 'string' && pattern.test(value) ? value : fail(name))
-const text = (most) => (value, name) => (typeof value === 'string' && value.length <= most ? value : fail(name))
-/** One name, never a way to another folder. The engine checks every other rule for names of files. */
-const fileName = (most) => (value, name) => (/[/\\\p{Cc}]/u.test(text(most)(value, name)) ? fail(name) : value)
-const whole = (least, most) => (value, name) => (Number.isInteger(value) && value >= least && value <= most ? value : fail(name))
-const oneOf = (...allowed) => (value, name) => (allowed.includes(value) ? value : fail(name))
-const yesOrNo = oneOf(true, false)
-const orNull = (check) => (value, name) => (value === null ? null : check(value, name))
-const number = (least, most) => (value, name) => (typeof value === 'number' && value >= least && value <= most ? value : fail(name))
-const optional = (check) => Object.assign((value, name) => check(value, name), { optional: true })
-const list = (check, most, least = 0) => (value, name) =>
-  Array.isArray(value) && value.length >= least && value.length <= most ? value.map((item) => check(item, name)) : fail(name)
-
-/** An object with exactly these parts. The result is a new object, so nothing else can travel with it. */
-const object = (parts) => {
-  const check = (value, name) => {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(name)
-    for (const key of Object.keys(value)) if (!Object.hasOwn(parts, key)) fail(`${name} has the unknown part “${key.slice(0, 40)}”`)
-    const checked = {}
-    for (const [key, checkPart] of Object.entries(parts)) {
-      if (value[key] !== undefined) checked[key] = checkPart(value[key], key)
-      else if (!checkPart.optional) fail(`${name} needs “${key}”`)
-    }
-    return checked
-  }
-  return Object.assign(check, { parts })
-}
-
-/** An object with any number of names, all checked in the same way. */
-const namedBy = (checkKey, checkValue, most) => (value, name) => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).length > most) fail(name)
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [checkKey(key, name), checkValue(item, name)]))
-}
-
-/** The same object, but every part may be left out, also inside its parts. */
-const partly = (check) => (check.parts ? object(Object.fromEntries(Object.entries(check.parts).map(([key, part]) => [key, optional(partly(part))]))) : check)
 
 const table = matches(/^[0-9a-f]{12}$/)
 const column = matches(/^c[1-9]\d{0,5}$/)

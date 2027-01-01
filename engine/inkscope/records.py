@@ -98,6 +98,7 @@ class ProjectState:
     graphs: tuple[GraphRecord, ...] = ()
     figures: tuple[FigureRecord, ...] = ()
     analyses: tuple[AnalysisRecord, ...] = ()
+    library: str = ""  # The ID of a file in data/library with the references
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -121,7 +122,9 @@ class ProjectState:
         _check(len({item.id for item in analyses}) == len(analyses), "two analyses have the same ID")
         _check({analysis.settings.table for analysis in analyses} <= {item.id for item in tables}, "an analysis has no table")
         _check({fit for graph in graphs for fit in graph.settings.fits} <= {item.id for item in analyses}, "a graph has a line without an analysis")
-        return ProjectState(tables, sources, graphs, figures, analyses)
+        library = text(data, "library") if "library" in data else ""  # Format 6 had no references.
+        _check(not library or ID.fullmatch(library) is not None, "“library” cannot be read")
+        return ProjectState(tables, sources, graphs, figures, analyses, library)
 
 
 def _check(good: bool, what: str) -> None:

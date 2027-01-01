@@ -23,13 +23,14 @@ export class Papers {
     this.#settings = settings
   }
 
-  get #folder() {
+  /** The folder that the user chose for the paper of this project, or an empty text */
+  get folder() {
     if (!this.#projects.current) throw new Error('Open a project first.')
     return this.#settings.paperFolder(this.#projects.current.id)
   }
 
   async ask(operation, values, job) {
-    return this.#ask(operation, { ...checkPaperRequest(operation, values), folder: this.#folder }, job)
+    return this.#ask(operation, { ...checkPaperRequest(operation, values), folder: this.folder }, job)
   }
 
   /** What is in a folder that the user chose. The screen gets a number for the folder. */
@@ -91,7 +92,7 @@ export class Papers {
   /** The path of a text file of the paper, or of the folder that InkScope writes. Nothing else can be opened. */
   async fileToOpen(name) {
     const { source, main } = await this.#ask('paper_place', {}) // Never remembered, because the user can change the paper at any time.
-    const root = source === 'copy' ? path.join(this.#projects.current.folder, 'paper', 'source') : source && this.#folder
+    const root = source === 'copy' ? path.join(this.#projects.current.folder, 'paper', 'source') : source && this.folder
     if (typeof name !== 'string' || !root) throw new Error('This file is not part of the paper.')
     const isFolder = name === GENERATED
     const wanted = path.join(root, isFolder ? path.join(path.dirname(main), GENERATED) : name)

@@ -6,11 +6,14 @@ import { checkPageStyle } from './engineRequests.js'
 const MOST_RECENT = 30
 const MOST_STYLES = 50
 const MOST_PAPERS = 200
+const MOST_REFERENCE_FILES = 200
 export const APPEARANCES = ['light', 'dark', 'system']
 
 const isRecent = (item) => ['id', 'name', 'folder', 'opened'].every((key) => typeof item?.[key] === 'string') && Number.isInteger(item.tables)
 
 const isPaper = (item) => ['project', 'folder'].every((key) => typeof item?.[key] === 'string')
+
+const isReferenceFile = (item) => ['project', 'file'].every((key) => typeof item?.[key] === 'string')
 
 const isPageStyle = (item) => {
   try {
@@ -20,10 +23,10 @@ const isPageStyle = (item) => {
   }
 }
 
-/** What the app remembers between two starts: light or dark, the recent projects, the folders of their papers, and the user's own page styles. Never any research data. */
+/** What the app remembers between two starts: light or dark, the recent projects, the folders of their papers, the .bib files that were imported, and the user's own page styles. Never any research data. */
 export class AppSettings {
   #file
-  #data = { appearance: 'system', recent: [], papers: [], styles: [] }
+  #data = { appearance: 'system', recent: [], papers: [], references: [], styles: [] }
 
   constructor(folder) {
     this.#file = path.join(folder, 'settings.json')
@@ -32,6 +35,7 @@ export class AppSettings {
       if (APPEARANCES.includes(saved.appearance)) this.#data.appearance = saved.appearance
       if (Array.isArray(saved.recent)) this.#data.recent = saved.recent.filter(isRecent).slice(0, MOST_RECENT)
       if (Array.isArray(saved.papers)) this.#data.papers = saved.papers.filter(isPaper).slice(0, MOST_PAPERS)
+      if (Array.isArray(saved.references)) this.#data.references = saved.references.filter(isReferenceFile).slice(0, MOST_REFERENCE_FILES)
       if (Array.isArray(saved.styles)) this.#data.styles = saved.styles.filter(isPageStyle).slice(0, MOST_STYLES)
     } catch {
       // The first start, or a damaged file. The app then starts with the normal settings.
@@ -74,6 +78,17 @@ export class AppSettings {
 
   rememberPaper(project, folder) {
     this.#data.papers = [{ project, folder }, ...this.#data.papers.filter((item) => item.project !== project)].slice(0, MOST_PAPERS)
+    this.#save()
+  }
+
+  /** Where the last imported .bib file with this name was on this computer, or an empty text. A project never says which file to read. */
+  referenceFile(project, name) {
+    return this.#data.references.find((item) => item.project === project && path.basename(item.file) === name)?.file ?? ''
+  }
+
+  rememberReferences(project, file) {
+    const others = this.#data.references.filter((item) => item.project !== project || path.basename(item.file) !== path.basename(file))
+    this.#data.references = [{ project, file }, ...others].slice(0, MOST_REFERENCE_FILES)
     this.#save()
   }
 
