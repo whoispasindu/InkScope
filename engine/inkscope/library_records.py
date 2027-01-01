@@ -178,7 +178,7 @@ def _texts(value: Any, longest: int) -> dict[str, str]:
 
 def _import(value: Any) -> ImportedFile:
     data = parts(value, ImportedFile)
-    collection = data["collection"] and word(data["collection"], ID)
+    collection = text(data["collection"], 40) and word(data["collection"], ID)
     return ImportedFile(_name(data["name"]), text(data["at"], 40), collection, yes_no(data["with_tags"]), tuple(_imported(one) for one in list_of(data["entries"], MOST_ENTRIES)))
 
 
