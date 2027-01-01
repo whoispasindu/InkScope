@@ -13,6 +13,8 @@ The clickable designs are Claude artifacts. This file records what we decided an
 | Export | Same artifact, the frame called Export | Approved, 31 December 2026 |
 | Analysis | Same artifact, the frame called Analysis. The Graph frame has a new tool that selects a part of a curve. | Approved, 31 December 2026 |
 | Fitting and peaks | Same artifact, the frame called Fitting and peaks. The Graph frame has two more choices for a part of a curve: Curve fit and Peaks. | Approved, 1 January 2027 |
+| Tests | Same artifact, the frame called Tests | Waits for the owner |
+| Box and violin plots | Same artifact, the frame called Box and violin | Waits for the owner |
 | Whole path | Same artifact, the frame called Whole path | Newcomer test done, 31 December 2026 |
 | Dark mode and motion | In every frame, half-circle button at the top right | Approved, 31 December 2026 |
 
@@ -189,6 +191,34 @@ They live on the approved Analysis screen, under "New analysis". Reports, range,
 
 The numbers in the frame are calculated there from real data. The Raman spectra are from Rodriguez, Aguado, Valiente and Gómez ([10.5281/zenodo.17044130](https://doi.org/10.5281/zenodo.17044130), CC BY 4.0). The adsorption example is NIST's Misra1a, and the frame gives NIST's certified values.
 
+## Tests, box and violin plots
+
+Tests live on the approved Analysis screen as one new kind of report, "Compare groups". Box and violin plots are new plot types on the approved Graph screen. The original design had no screens for this.
+
+| Question | Tests |
+| --- | --- |
+| **One group and a number** | One-sample t-test, Wilcoxon signed-rank test |
+| **Two groups** | Welch's t-test, Student's t-test, Mann–Whitney test |
+| **Two groups, in pairs** | Paired t-test, Wilcoxon signed-rank test |
+| **Three or more groups** | Welch's ANOVA, one-way ANOVA, Kruskal–Wallis test |
+| **Three or more, same subjects** | Friedman test. The frame names it but has no example. |
+| **Two factors** | Two-way ANOVA with Type I, II or III sums of squares. It starts with Type II, and the report always names the type. |
+
+| Part | Decision |
+| --- | --- |
+| **Choosing a test** | The user says the question, then sees a card for each test with what it needs and what the checks found. InkScope never chooses, and shows no p before the user has chosen. |
+| **Checks** | Normal distribution (Shapiro–Wilk and a Q–Q plot), equal spread (Brown–Forsythe), group size and missing values. Independent values cannot be checked, so the report says "You decide". |
+| **Which groups differ** | Tukey, Games–Howell, Dunn, Holm, Bonferroni, Benjamini–Hochberg, or no correction with a warning |
+| **Effect size** | Always beside p: Hedges g, ω², partial ω², ε² or rank-biserial r |
+| **Interaction** | A message says so when one factor changes the effect of the other |
+| **Small groups** | The picture shows every value and the median, not a box |
+| **Box plot** | The thin lines reach 1.5 times the box, all values, or 5 to 95 %. The mean and the points are optional. |
+| **Violin plot** | Ends at the smallest and the largest value. Inside: a small box, three lines or nothing. |
+| **Marks** | Stars or p values always come from a report with the same values. They cannot be drawn by hand, and they change or disappear with the test. |
+| **Caption** | Made by the app: what the box shows, n of each group, the test, the correction and the meaning of the stars |
+
+The numbers in the frames are calculated before with NumPy and SciPy, from the Palmer penguins (Gorman, Williams and Fraser, [10.1371/journal.pone.0090081](https://doi.org/10.1371/journal.pone.0090081), CC0), the sleep data of Cushny and Peebles (1905) that Student used in 1908, and the rubber sample. They are not yet compared with R.
+
 ## Other original screens: what to keep, change or remove
 
 These screens are designed at the start of their own phase. This list is the starting point, made by using every screen of the original on 31 December 2026. The numbers in it come from the original's own sample data.
@@ -347,7 +377,7 @@ The newcomer test showed that a dark mode is needed. Every screen now has one.
 
 ## Not in this design yet
 
-In the design, nothing is really saved by the Export page, and its preview is not drawn by Matplotlib. The real app does both. Exporting a table from the Worksheet is not drawn. Box and violin plots come in Phase 8. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.
+In the design, nothing is really saved by the Export page, and its preview is not drawn by Matplotlib. The real app does both. Exporting a table from the Worksheet is not drawn. The normal file and folder windows of the computer are not drawn, and files cannot be dropped into the design. On the Import page, changing the encoding has no effect yet, because every sample is plain text, and Excel previews hold only the first 25 rows. In Whole path, each graph keeps a copy of its data, so a later edit in the Worksheet does not change it. The real app will update it. The rubber sample uses the first three samples of each material from `fixtures/real/materials/`.
 
 ## Small decisions made while building Phase 7
 
