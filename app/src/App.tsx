@@ -49,6 +49,7 @@ export default function App() {
     setMessage(null)
     setPaperView('links')
     setReview(EMPTY_REVIEW)
+    setLinking(null)
   }
 
   const say = useCallback((text: string, action?: Message['action']) => {
