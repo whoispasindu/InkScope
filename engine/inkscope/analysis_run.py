@@ -6,6 +6,7 @@ import numpy as np
 
 from .analysis_data import Dataset, check, datasets, units
 from .analysis_records import AnalysisSettings
+from .compare_report import compare_report, compared_groups, group_shapes
 from .curve_area import curve_area
 from .curve_fit import curve_report
 from .error_bars import error_of_mean
@@ -23,6 +24,9 @@ MOST_SORTED = 50_000_000  # Quartiles need all values in memory at once.
 
 def run_analysis(sheet: Worksheet, settings: AnalysisSettings, cancelled: Cancelled) -> dict[str, Any]:
     """`sheet` still has its excluded values, so the result can name them."""
+    if settings.kind == "compare":
+        everything, used = compared_groups(sheet, settings, cancelled)
+        return {"kind": "compare", "datasets": [_one(dataset) for dataset in used], "compare": compare_report(sheet, settings, everything, used, cancelled)}
     return {"kind": settings.kind, "datasets": [_one(dataset) for dataset in datasets(sheet, settings, cancelled)]}
 
 
@@ -65,6 +69,10 @@ def _statistics(dataset: Dataset) -> tuple[dict[str, Any], None]:
     }, None
 
 
+def _group(dataset: Dataset) -> tuple[dict[str, Any], dict[str, Any]]:
+    return _statistics(dataset)[0], group_shapes(dataset)
+
+
 def _line(dataset: Dataset) -> tuple[dict[str, Any], dict[str, Any]]:
     line, residuals = fit_line(dataset.good_points)
     return asdict(line), {"residuals": _listed(join([dataset.fewer(residuals(part)) for part in dataset.good_points()]))}
@@ -81,7 +89,7 @@ def _highest(dataset: Dataset) -> tuple[dict[str, Any], None]:
     return asdict(highest(dataset.good_points())), None
 
 
-CALCULATIONS = {"statistics": _statistics, "line": _line, "area": _area, "highest": _highest, "curve": curve_report, "peaks": peaks_report, "smooth": smooth_report}
+CALCULATIONS = {"statistics": _statistics, "line": _line, "area": _area, "highest": _highest, "curve": curve_report, "peaks": peaks_report, "smooth": smooth_report, "compare": _group}
 
 
 def _listed(points: Points) -> dict[str, list[Any]]:

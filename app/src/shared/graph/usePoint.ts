@@ -8,7 +8,7 @@ import type { PointHit } from '../figure/hitTest.ts'
 import type { GraphEditor } from './editor.ts'
 
 /** A cell stays chosen when the drawing changes. A point without a row, such as a mean, is known by its place. */
-type Chosen = { column: string; row: number } | { key: string; point: number }
+type Chosen = { column: string; row: number } | { key: string; point: number; group?: boolean }
 
 /** The point of a row. The curve of that very column comes first, then the selected curve, then any other one. */
 function pointOfRow(drawing: Drawing, column: string, row: number, selected: string): PointHit | null {
@@ -43,14 +43,15 @@ export function usePoint(editor: GraphEditor, sheet: SheetState, store: CellStor
     if (!drawing || !chosen) return null
     if ('row' in chosen) return pointOfRow(drawing, chosen.column, chosen.row, curve?.key ?? '')
     const index = drawing.curves.findIndex((item) => item.key === chosen.key)
-    const length = drawing.bars?.counts.length ?? drawing.curves[index]?.x.length ?? 0
-    return index >= 0 && chosen.point < length ? { curve: index, point: chosen.point } : null
+    const length = drawing.bars?.counts.length ?? (chosen.group ? drawing.curves[index]?.groups : drawing.curves[index]?.x)?.length ?? 0
+    return index >= 0 && chosen.point < length ? { curve: index, point: chosen.point, ...(chosen.group && { group: true }) } : null
   }, [drawing, chosen, curve?.key])
 
   const pick = async (next: PointHit) => {
     const target = drawing?.curves[next.curve]
     if (!target) return
     pickCurve(target.key)
+    if (next.group) return setChosen({ key: target.key, point: next.point, group: true })
     const row = next.excluded ? target.excluded[next.point].row : target.row_id[next.point]
     if (row === undefined) return setChosen({ key: target.key, point: next.point })
     setChosen({ column: target.column, row })

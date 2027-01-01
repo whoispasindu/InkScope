@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { useApp } from '../shared/app.ts'
 import { Fold, Select, Switch, TextField } from '../shared/controls.tsx'
+import { needsNoX } from '../shared/analysisKinds.ts'
 import { askEngine, type AnalysisSettings, type Column } from '../shared/engine.ts'
 import { NumberField } from '../shared/graph/panel/NumberField.tsx'
 import { dateFieldText, readDate } from '../shared/graph/panel/units.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { columnLabel } from '../shared/sheet/columns.ts'
 import { whole } from '../shared/text.ts'
-import { useAnswer } from '../shared/useAnswer.ts'
+import { CompareDataPanel } from './CompareDataPanel.tsx'
+import { CompareTestPanel } from './CompareTestPanel.tsx'
 import { CurvePanel } from './CurvePanel.tsx'
 import { datasetColor, datasetName, useReport } from './report.ts'
 import { SignalPanel } from './SignalPanel.tsx'
+import { useGroupColumns } from './useGroupColumns.ts'
 
 const RANGES = [['all', 'All rows'], ['x', 'A part of X'], ['rows', 'Rows']] as const
 const GAPS = [['stop', 'Stop and tell me'], ['join', 'Join the points']] as const
@@ -25,8 +28,9 @@ export function AnalysisPanel({ onSave }: { onSave: () => void }) {
     <aside className="panel" aria-label="Analysis settings">
       <h2>Analysis Settings</h2>
       <div className="analysis-settings">
-        <InputData />
+        {settings.kind === 'compare' ? <CompareDataPanel /> : <InputData />}
         <Range />
+        {settings.kind === 'compare' && <CompareTestPanel />}
         {settings.kind === 'curve' && <CurvePanel />}
         {(settings.kind === 'peaks' || settings.kind === 'smooth') && <SignalPanel />}
         {(settings.kind === 'statistics' || settings.kind === 'line' || settings.kind === 'area') && <Method />}
@@ -98,8 +102,8 @@ function InputData() {
 /** One dataset for each value of a column, such as each material */
 function GroupBy({ onlyIfPossible }: { onlyIfPossible?: boolean }) {
   const { settings, table, change } = useReport()
-  const { value } = useAnswer(`${table.id} ${table.version}`, (signal) => askEngine('suggest_graph', { table: table.id }, { signal }).then((found) => found.groups, () => [] as string[]))
-  const groups = table.columns.filter((column) => column.id === settings.group || value?.includes(column.id))
+  const suggested = useGroupColumns(table)
+  const groups = table.columns.filter((column) => column.id === settings.group || suggested.includes(column.id))
   if (onlyIfPossible && !groups.length) return null
   return (
     <label className="row">
@@ -153,7 +157,7 @@ function Range() {
         <div className="row"><span>Points used</span><span className="value">{whole(used)}</span></div>
         {missing > 0 && <div className="row"><span>No value</span><span className="value">{whole(missing)}</span></div>}
       </div>
-      {settings.kind !== 'statistics' && <p className="hint">You can also drag across the curve.</p>}
+      {!needsNoX(settings.kind) && <p className="hint">You can also drag across the curve.</p>}
     </Fold>
   )
 }

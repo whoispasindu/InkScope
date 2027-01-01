@@ -11,6 +11,7 @@ import numpy as np
 
 from .figure_drawing import DrawnFigure, DrawnPanel
 from .graph_curves import all_points, prepare_xy
+from .graph_records import GROUP_KINDS
 from .ids import new_id
 from .problems import Cancelled as StoppedByUser
 from .problems import Problem
@@ -24,6 +25,7 @@ ROWS_AT_ONCE = 50_000
 BOM = "\ufeff"  # Without it, Excel reads µ and ° wrongly.
 SEPARATORS = {".csv": ",", ".tsv": "\t"}
 ERROR_NAMES = {"sd": "SD", "se": "SE", "ci95": "95% CI"}
+BOX_NAMES = {"low": "lower end of the line", "q1": "first quartile", "median": "median", "q3": "third quartile", "high": "upper end of the line", "mean": "mean"}
 START = datetime(1970, 1, 1, tzinfo=UTC)
 
 Column = tuple[str, Iterable[Any]]
@@ -90,7 +92,24 @@ def _panel_columns(panel: DrawnPanel, cancelled: Cancelled) -> list[Column]:
         if error:
             columns.append((error, _numbers(curve["error"][0] for _, curve in full)))
         return [*columns, ("n", [curve["n"][0] for _, curve in full])]
+    if settings.kind in GROUP_KINDS:
+        return _group_columns(panel, shown)
     return _curve_columns(panel, {curve["key"]: name for name, curve in zip(names, shown, strict=True)}, error, cancelled)
+
+
+def _group_columns(panel: DrawnPanel, shown: list[dict[str, Any]]) -> list[Column]:
+    """The numbers of each box, the drawn points of each group, and the test behind the marks"""
+    drawing = panel.drawing
+    full = sorted(((group, curve) for curve in shown for group in curve["groups"]), key=lambda one: one[0]["at"])
+    groups = [group for group, _ in full]
+    columns: list[Column] = [(drawing["x_axis"]["title"] or "Group", [group["name"] for group in groups]), ("n", [group["count"] for group in groups])]
+    columns += [(f"{drawing['y_axis']['title']}, {text}", _numbers(group["box"][name] for group in groups)) for name, text in BOX_NAMES.items()]
+    for group, curve in full:
+        points = [y for x, y in zip(curve["x"], curve["y"], strict=True) if abs(x - group["at"]) <= group["half"]]
+        if points:
+            columns.append((f"{group['name']}: {drawing['y_axis']['title']}", _numbers(points)))
+    pairs = [pair for pair in (drawing["marks"] or {"pairs": []})["pairs"] if pair["level"] is not None]
+    return [*columns, ("Pair", [pair["name"] for pair in pairs]), ("p", _numbers(pair["p"] for pair in pairs))] if pairs else columns
 
 
 def _curve_columns(panel: DrawnPanel, names: dict[str, str], error: str, cancelled: Cancelled) -> list[Column]:

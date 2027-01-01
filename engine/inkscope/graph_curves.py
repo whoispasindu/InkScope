@@ -13,7 +13,7 @@ from .error_bars import error_column, error_of_mean
 from .exclusions import read_excluded
 from .graph_axes import AxisRange, clean_float
 from .graph_groups import group_keys, group_values
-from .graph_records import GraphSettings, Style, symbol_size, with_styles
+from .graph_records import GraphSettings, Style, with_styles
 from .graph_titles import short_names, spaced
 from .problems import Problem
 from .quick_look import x_of as nearest_x
@@ -112,7 +112,7 @@ def _xy_specs(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -
     if settings.kind == "stacked" and len(entries) < 2:
         raise Problem("Choose two or more Y columns, or a group column.")
 
-    styled = with_styles(settings, [item[0] for item in entries], symbol_size(sheet.rows))
+    styled = with_styles(settings, [item[0] for item in entries], sheet.rows)
     key_set = {item[0] for item in entries}
     band_keys = {k for a, b in settings.bands if a in key_set and b in key_set for k in (a, b)}
     can_right = settings.kind in ("line", "scatter", "both") and not grouped

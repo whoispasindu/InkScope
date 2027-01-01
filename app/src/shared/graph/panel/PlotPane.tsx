@@ -2,8 +2,9 @@ import { useApp } from '../../app.ts'
 import { Fold, Select, Switch, TextField } from '../../controls.tsx'
 import type { CurveStyle, GraphSettings } from '../../engine.ts'
 import { useGraph } from '../editor.ts'
-import { SWATCHES, withCurrentOption } from './units.ts'
-import { curveName, curveStyle, hasLine, hasSymbol, isXY } from '../../figure/curves.ts'
+import { BoxFolds } from './BoxFolds.tsx'
+import { LINE_WIDTHS, SWATCHES, withCurrentOption } from './units.ts'
+import { canHaveLegend, curveName, curveStyle, hasLine, hasSymbol, isSpread, isXY } from '../../figure/curves.ts'
 
 const CONNECT_OPTIONS: readonly (readonly [GraphSettings['connect'], string])[] = [
   ['straight', 'Straight'],
@@ -15,14 +16,6 @@ const DASH_OPTIONS: readonly (readonly [CurveStyle['dash'], string])[] = [
   ['solid', 'Solid'],
   ['dashed', 'Dashed'],
   ['dotted', 'Dotted'],
-]
-
-const WIDTH_OPTIONS: readonly (readonly [string, string])[] = [
-  ['0.5', '0.5 pt'],
-  ['1', '1.0 pt'],
-  ['1.5', '1.5 pt'],
-  ['2', '2.0 pt'],
-  ['3', '3.0 pt'],
 ]
 
 const SHAPE_OPTIONS: readonly (readonly [CurveStyle['shape'], string])[] = [
@@ -54,7 +47,7 @@ export function PlotPane() {
   const showLine = hasLine(settings.kind)
   const showSymbol = hasSymbol(settings.kind)
 
-  const widthOptions = withCurrentOption(WIDTH_OPTIONS, style.width, (value) => `${value} pt`)
+  const widthOptions = withCurrentOption(LINE_WIDTHS, style.width, (value) => `${value} pt`)
   const sizeOptions = withCurrentOption(SIZE_OPTIONS, style.size, (value) => `${value} pt`)
 
   const isOnRight = curve.column !== '' && settings.right.includes(curve.column)
@@ -67,7 +60,7 @@ export function PlotPane() {
     curve.column !== '' &&
     (isOnRight || leftCount > 1)
 
-  const fits = xy && onPage === null ? (project?.analyses.filter((item) => settings.fits.includes(item.id)) ?? []) : []
+  const fits = xy && onPage === null ? (project?.analyses.filter((item) => item.kind !== 'compare' && settings.fits.includes(item.id)) ?? []) : []
 
   const otherCurves = drawing.curves.filter((item) => item.key !== curve.key)
   const showShadedArea = onPage === null && xy && drawing.curves.length >= 2
@@ -137,6 +130,8 @@ export function PlotPane() {
           </div>
         </Fold>
       )}
+
+      <BoxFolds />
 
       {onPage === null || onPage === 'own' ? (
         <Fold title="Color">
@@ -239,13 +234,13 @@ export function PlotPane() {
 
       <Fold title="Display">
         <div className="rows">
-          {xy && onPage === null && (
+          {(xy || isSpread(settings.kind)) && onPage === null && (
             <div className="row">
               <span>Excluded</span>
               <Switch on={settings.excluded} label="Show excluded points" onChange={(excluded) => change({ excluded })} />
             </div>
           )}
-          {xy && (
+          {canHaveLegend(settings) && (
             <div className="row">
               <span>Show legend</span>
               <Switch on={settings.legend} label="Show legend" onChange={(legend) => change({ legend })} />

@@ -1,4 +1,5 @@
 import { dateText, formatNumber } from './cells.ts'
+import { pNumber } from './compareWords.ts'
 import type { AnalysisResult, Kind } from './engine.ts'
 import { whole } from './text.ts'
 
@@ -47,6 +48,11 @@ export function mainNumbers(result: AnalysisResult, place: number, decimals = -1
       case 'statistics': {
         const { numbers, units } = result.datasets[place]
         return [[withUnit('Mean', units.y), numbers && show(numbers.mean)], [withUnit('SD', units.y), numbers && resultNumber(numbers.sd, decimals)]]
+      }
+      case 'compare': {
+        const { numbers, units } = result.datasets[place]
+        const { test } = result.compare
+        return [[withUnit('Mean', units.y), numbers && show(numbers.mean)], [withUnit('SD', units.y), numbers && resultNumber(numbers.sd, decimals)], ...(test ? [['p of the test', pNumber(test.p)] as [string, string]] : [])]
       }
       case 'line': {
         const { numbers, units } = result.datasets[place]

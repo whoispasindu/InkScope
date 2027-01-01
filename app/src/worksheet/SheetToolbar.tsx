@@ -43,7 +43,7 @@ export function SheetToolbar({ sheet, labels, onLabels, form, onForm }: SheetToo
           <Icon name={icon} color={color} />
         </button>
       ))}
-      <MenuButton className="tool" title="Calculate results" label="Calculate results" items={analysisItems((kind) => startAnalysis(kind, table, graphColumns(sheet)))}>
+      <MenuButton className="tool" title="Calculate results" label="Calculate results" items={analysisItems((kind) => void startAnalysis(kind, table, graphColumns(sheet)))}>
         <Icon name="analysis" color="var(--icon-purple)" />
       </MenuButton>
       <span className="project-line" />

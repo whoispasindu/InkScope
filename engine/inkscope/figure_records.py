@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from .checked_values import list_of, number, one_of, parts, refuse, text, word, yes_no
-from .graph_records import FONTS, XY_KINDS, GraphRecord, GraphSettings, merged, read_graph_name, with_changes
+from .graph_records import FONTS, GROUP_KINDS, XY_KINDS, GraphRecord, GraphSettings, merged, read_graph_name, with_changes
 from .ids import ID
 from .problems import Problem
 
@@ -24,7 +24,7 @@ LETTERS = ("a", "A", "(a)", "none")
 COLORS = ("own", "safe", "bw")
 # What a panel can change. The data always comes from the graph, and size and text from the page.
 OWN_IN_PANEL = {
-    "kind", "bins", "errors", "x_axis", "y_axis", "right_axis", "connect", "grid", "legend", "legend_at", "frame", "small_ticks", "ticks", "styles",
+    "kind", "bins", "errors", "boxes", "marks", "x_axis", "y_axis", "right_axis", "connect", "grid", "legend", "legend_at", "frame", "small_ticks", "ticks", "styles",
 }
 
 
@@ -109,8 +109,8 @@ def fits(panel: Panel, graph: GraphRecord) -> bool:
 
 def panel_settings(panel: Panel, graph: GraphRecord) -> GraphSettings:
     """The graph as it looks in this panel. Refuses every value that a graph would refuse too."""
-    if "kind" in panel.changes and (panel.changes["kind"] not in XY_KINDS or graph.settings.kind not in XY_KINDS):
-        refuse()  # Columns and bars need other data.
+    if "kind" in panel.changes and not any(panel.changes["kind"] in kinds and graph.settings.kind in kinds for kinds in (XY_KINDS, GROUP_KINDS)):
+        refuse()  # Another kind needs other data.
     return with_changes(graph.settings, panel.changes)
 
 

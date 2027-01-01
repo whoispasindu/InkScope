@@ -2,7 +2,7 @@
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from .graph_records import read_settings, symbol_size, with_changes, with_styles
+from .graph_records import read_settings, with_changes, with_styles
 from .sheet_requests import Request
 from .source_rows import Cancelled
 
@@ -60,7 +60,7 @@ class GraphRequests:
         """New curves get a color now and keep it."""
         from .graph_groups import curve_keys
         sheet = self._sheet(settings.table)
-        return with_styles(settings, curve_keys(sheet, settings, self._cancelled), symbol_size(sheet.rows))
+        return with_styles(settings, curve_keys(sheet, settings, self._cancelled), sheet.rows)
 
     def _add_graph(self, request: Request) -> dict[str, Any]:
         settings = self._styled(read_settings(request["graph"]))

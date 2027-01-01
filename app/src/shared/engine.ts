@@ -109,7 +109,7 @@ export interface Table {
   view: { rows: number; sort: Sort | null; filter: Filter | null } | null
 }
 
-export type GraphKind = 'line' | 'scatter' | 'both' | 'stacked' | 'column' | 'histogram'
+export type GraphKind = 'line' | 'scatter' | 'both' | 'stacked' | 'column' | 'histogram' | 'box' | 'violin' | 'values'
 export type ErrorKind = 'none' | 'sd' | 'se' | 'ci95'
 
 /** How one curve looks. Sizes and widths are in points. */
@@ -144,6 +144,8 @@ export interface GraphSettings {
   /** The Y columns that use the axis on the right */
   right: string[]
   group: string
+  /** A second column with groups. Its groups stand side by side and have the colors. */
+  second: string
   /** `mean` joins the rows with the same X. */
   same_x: 'each' | 'mean'
   /** Of stacked curves, in percent of the largest curve */
@@ -153,6 +155,10 @@ export interface GraphSettings {
   /** Pairs of curve keys. The area between the two curves is shaded. */
   bands: [string, string][]
   errors: { show: ErrorKind; band: boolean; cap: number; width: number }
+  /** Of box and violin plots: how far the thin lines go, the width in percent, and what else is drawn */
+  boxes: { reach: 'near' | 'all' | 'most'; width: number; mean: boolean; points: 'all' | 'outside' | 'none'; inside: 'box' | 'lines' | 'none' }
+  /** Which pairs of a test have a mark. `chosen` holds the keys of both groups of each pair. */
+  marks: { show: 'auto' | 'all' | 'clear' | 'chosen'; chosen: [string, string][]; text: 'stars' | 'p' }
   x_axis: AxisSettings
   y_axis: AxisSettings
   right_axis: AxisSettings
@@ -161,7 +167,7 @@ export interface GraphSettings {
   legend: boolean
   /** Shows excluded points as open gray symbols with a cross. */
   excluded: boolean
-  /** The IDs of analyses that add a line, a curve or the names of peaks */
+  /** The IDs of analyses that add a line, a curve, the names of peaks or the marks of a test */
   fits: string[]
   /** From 0 to 1 inside the axes. Null chooses the emptiest corner. */
   legend_at: [number, number] | null
@@ -183,8 +189,8 @@ export interface Graph extends GraphSettings {
 
 /** Any part can be left out, also a part of a part. */
 export type GraphChanges = {
-  [K in keyof Omit<Graph, 'id' | 'styles' | 'errors' | 'x_axis' | 'y_axis' | 'right_axis' | 'page'>]?: Graph[K]
-} & { [K in 'errors' | 'x_axis' | 'y_axis' | 'right_axis' | 'page']?: Partial<Graph[K]> } & { styles?: Record<string, Partial<CurveStyle>> }
+  [K in keyof Omit<Graph, 'id' | 'styles' | 'errors' | 'boxes' | 'marks' | 'x_axis' | 'y_axis' | 'right_axis' | 'page'>]?: Graph[K]
+} & { [K in 'errors' | 'boxes' | 'marks' | 'x_axis' | 'y_axis' | 'right_axis' | 'page']?: Partial<Graph[K]> } & { styles?: Record<string, Partial<CurveStyle>> }
 
 export interface PageStyle {
   font: GraphSettings['page']['font']
@@ -197,7 +203,7 @@ export interface PageStyle {
 export type NamedStyle = PageStyle & { name: string }
 
 /** What a panel can change on its page. The graph itself stays as it is. */
-export type PanelChanges = Omit<GraphChanges, 'name' | 'table' | 'x' | 'ys' | 'right' | 'group' | 'same_x' | 'offset' | 'bands' | 'page' | 'notes' | 'excluded' | 'fits'>
+export type PanelChanges = Omit<GraphChanges, 'name' | 'table' | 'x' | 'ys' | 'right' | 'group' | 'second' | 'same_x' | 'offset' | 'bands' | 'page' | 'notes' | 'excluded' | 'fits'>
 
 /** A page with several graphs, as it stands in a paper. Sizes in millimetres. */
 export interface FigureSettings extends PageStyle {
@@ -301,7 +307,23 @@ export interface ExportProgress {
   name: string
 }
 
-/** One curve, one group of a column graph, or the bars of a histogram, ready to draw */
+/** One group of a box or violin plot, or of a graph of every value */
+export interface DrawnGroup {
+  key: string
+  name: string
+  /** Its middle on the X axis, and half of its width there */
+  at: number
+  half: number
+  count: number
+  /** True if only the values and the median are drawn, without a box */
+  single: boolean
+  /** `low` and `high` are the ends of the thin lines. */
+  box: { low: number; q1: number; median: number; q3: number; high: number; mean: number }
+  /** How wide the violin is at each Y, from 0 to 1 */
+  violin: { x: number[]; y: number[] } | null
+}
+
+/** One curve, one color of a graph of groups, or the bars of a histogram, ready to draw */
 export interface DrawnCurve {
   key: string
   name: string
@@ -327,6 +349,8 @@ export interface DrawnCurve {
   n: number[] | null
   /** Points that no calculation uses */
   excluded: ExcludedPoint[]
+  /** Only in box and violin plots and in graphs of every value */
+  groups: DrawnGroup[]
 }
 
 export interface ExcludedPoint {
@@ -393,9 +417,23 @@ export interface Drawing {
   /** Where error bars come from: from repeated rows, from error columns, or there is nothing to show */
   errors_from: 'rows' | 'columns' | 'nothing'
   fits: FittedLine[]
+  marks: DrawnMarks | null
 }
 
-export type AnalysisKind = 'statistics' | 'line' | 'area' | 'highest' | 'curve' | 'peaks' | 'smooth'
+/** The pairs of the test in a report. `engine/inkscope/graph_marks.py` makes them. */
+export interface DrawnMarks {
+  analysis: string
+  settings: AnalysisSettings
+  correction: Correction
+  /** Why there are no marks. Empty if all is well. */
+  problem: string
+  /** Places on the X axis are null for a group that is not shown. `level` is the row of the mark from 0, or null without one. */
+  pairs: { first: string; second: string; name: string; p: number; mark: string; from: number | null; to: number | null; level: number | null }[]
+  /** The largest value below the marks */
+  top: number | null
+}
+
+export type AnalysisKind = 'statistics' | 'line' | 'area' | 'highest' | 'curve' | 'peaks' | 'smooth' | 'compare'
 
 /** What the user chose for one parameter of a curve. Null is chosen by InkScope. */
 export interface ParameterSettings {
@@ -443,6 +481,30 @@ export interface SignalSettings {
   removed: CurvePlace[]
 }
 
+export type GroupQuestion = 'one' | 'two' | 'pairs' | 'many' | 'again' | 'factors'
+export type GroupTest = 'one_t' | 'signed_rank' | 'welch_t' | 'student_t' | 'mann_whitney' | 'paired_t' | 'welch_anova' | 'anova' | 'kruskal' | 'friedman' | 'two_way'
+export type Correction = 'tukey' | 'games_howell' | 'holm' | 'bonferroni' | 'bh' | 'none'
+/** Which means of two factors are compared */
+export type CellPairs = 'second_in_first' | 'first_in_second' | 'first' | 'second'
+
+/** Of a comparison of groups. `engine/inkscope/compare_settings.py` explains each part. */
+export interface CompareSettings {
+  question: GroupQuestion
+  /** Empty until the user has chosen */
+  test: GroupTest | ''
+  /** The keys of the groups to compare. Empty uses all. */
+  groups: string[]
+  number: number
+  /** The column of the second factor */
+  second: string
+  side: 'two' | 'less' | 'greater'
+  squares: number
+  pairs: 'all' | 'control' | 'none'
+  control: string
+  cells: CellPairs
+  correction: Correction
+}
+
 /** All settings of an analysis. `engine/inkscope/analysis_records.py` explains each part. */
 export interface AnalysisSettings {
   kind: AnalysisKind
@@ -463,6 +525,7 @@ export interface AnalysisSettings {
   decimals: number
   curve: CurveSettings
   signal: SignalSettings
+  compare: CompareSettings
 }
 
 export interface Analysis extends AnalysisSettings {
@@ -470,7 +533,7 @@ export interface Analysis extends AnalysisSettings {
   name: string
 }
 
-export type AnalysisChanges = Partial<Omit<Analysis, 'id' | 'table' | 'curve' | 'signal'>> & { curve?: Partial<CurveSettings>; signal?: Partial<SignalSettings> }
+export type AnalysisChanges = Partial<Omit<Analysis, 'id' | 'table' | 'curve' | 'signal' | 'compare'>> & { curve?: Partial<CurveSettings>; signal?: Partial<SignalSettings>; compare?: Partial<CompareSettings> }
 
 /** A long curve comes with fewer points, but with every peak. */
 export interface Points {
@@ -669,7 +732,97 @@ export type HighestDataset = DatasetParts & { numbers: HighestNumbers | null; mo
 export type CurveDataset = DatasetParts & { numbers: CurveNumbers | null; more: CurveDetails | null }
 export type PeaksDataset = DatasetParts & { numbers: PeaksNumbers | null; more: PeaksDetails | null }
 export type SmoothDataset = DatasetParts & { numbers: SmoothNumbers | null; more: SignalDetails | null }
-export type Dataset = StatisticsDataset | LineDataset | AreaDataset | HighestDataset | CurveDataset | PeaksDataset | SmoothDataset
+/** One group of a comparison */
+export type GroupDataset = DatasetParts & { numbers: StatisticsNumbers | null; more: { box: Box; violin: DrawnPoints } | null }
+export type Dataset = StatisticsDataset | LineDataset | AreaDataset | HighestDataset | CurveDataset | PeaksDataset | SmoothDataset | GroupDataset
+
+/** The middle half of the values with the median, and where the thin lines end */
+export interface Box {
+  low: number
+  q1: number
+  median: number
+  q3: number
+  high: number
+  mean: number
+}
+
+/** What a test found. A part that the test does not have is null. */
+export interface TestNumbers {
+  /** t, U, V, F, H or Q */
+  value: number
+  p: number
+  effect: number
+  df: number | null
+  df2: number | null
+  difference: number | null
+  low: number | null
+  high: number | null
+  /** False if p of a rank test comes from the normal approximation */
+  exact: boolean | null
+  /** Differences of exactly zero */
+  zeros: number
+}
+
+/** One row of a table of variance */
+export interface VarianceTerm {
+  name: 'groups' | 'first' | 'second' | 'both' | 'rest'
+  squares: number
+  df: number
+  mean_square: number
+  f: number | null
+  p: number | null
+  effect: number | null
+}
+
+export interface GroupPair {
+  /** The places of the two groups. Null for a mean over several of them */
+  first: number | null
+  second: number | null
+  name: string
+  difference: number
+  p: number
+  effect: number
+  low: number | null
+  high: number | null
+  z: number | null
+  /** Stars, or “n.s.” */
+  mark: string
+  /** The row of its mark above the picture, from 0. Null without a mark */
+  level: number | null
+}
+
+/** `engine/inkscope/compare_report.py` makes it. */
+export interface CompareReport {
+  /** Why there is no test. Empty if there is nothing wrong. */
+  problem: string
+  /** Every group that could be compared */
+  all: { key: string; name: string }[]
+  /** The names of the groups of two factors */
+  levels: [string[], string[]]
+  /** Where each dataset stands in the picture */
+  at: number[]
+  /** Rows with only a part of what the comparison needs */
+  left_out: number
+  /** The test of Shapiro and Wilk. Null where it cannot be used. */
+  normal: { name: string; count: number; w: number | null; p: number | null }[]
+  /** The test of Brown and Forsythe, with the smallest and largest SD */
+  spread: { f: number | null; p: number | null; low: number; high: number; ratio: number | null } | null
+  /** For the Q–Q plot, in standard deviations */
+  places: (Points & { name: string })[]
+  test: TestNumbers | null
+  terms: VarianceTerm[]
+  pairs: GroupPair[]
+  correction: Correction
+  corrections: Correction[]
+  /** Of at least one false find without a correction */
+  chance: number
+}
+
+export interface CompareResult {
+  kind: 'compare'
+  datasets: GroupDataset[]
+  compare: CompareReport
+}
 
 export type AnalysisResult =
   | { kind: 'statistics'; datasets: StatisticsDataset[] }
@@ -679,6 +832,7 @@ export type AnalysisResult =
   | { kind: 'curve'; datasets: CurveDataset[] }
   | { kind: 'peaks'; datasets: PeaksDataset[] }
   | { kind: 'smooth'; datasets: SmoothDataset[] }
+  | CompareResult
 
 /** `row` is a row ID. */
 export interface CellPlace {

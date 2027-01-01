@@ -22,9 +22,12 @@ export const chooseMenu = async (page, menu, item) => {
   await page.click('[role=menuitem]', item)
 }
 
+/** Waits for the final figure on the Export screen. The first one on a new computer needs the list of its fonts, which takes long on a Mac. */
+export const finalFigure = (page) => page.untilWithin(60, 'the final figure', () => Boolean(document.querySelector('.export-picture')?.naturalWidth && !document.querySelector('.export-busy')))
+
 /** Chooses in a field of the settings on the right, by the label of the field */
 export const choose = async (page, label, value) => {
-  await page.until(label, (name) => Boolean(document.querySelector(`.panel select[aria-label="${name}"]`)), label)
+  await page.until(`${value} in ${label}`, (name, wanted) => [...(document.querySelector(`.panel select[aria-label="${name}"]`)?.options ?? [])].some((item) => item.text === wanted), label, value)
   await page.run((name, wanted) => {
     const field = document.querySelector(`.panel select[aria-label="${name}"]`)
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(field, [...field.options].find((item) => item.text === wanted).value)

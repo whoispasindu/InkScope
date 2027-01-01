@@ -10,7 +10,7 @@ import { chooseKind } from '../chooseKind.ts'
 import { useGraph } from '../../shared/graph/editor.ts'
 import { NumberField } from '../../shared/graph/panel/NumberField.tsx'
 import { withCurrentOption } from '../../shared/graph/panel/units.ts'
-import { curveStyle, hasLine, isXY } from '../../shared/figure/curves.ts'
+import { curveStyle, hasLine, isSpread, isXY } from '../../shared/figure/curves.ts'
 
 const MAX_Y_LISTED = 100
 
@@ -37,6 +37,7 @@ export function DataPane() {
   }
 
   const xy = isXY(settings.kind)
+  const spread = isSpread(settings.kind)
   const availableKinds = kinds.filter((choice) => choice.graph !== null)
   const kindOptions: readonly (readonly [GraphKind, string])[] =
     availableKinds.length > 0
@@ -53,7 +54,7 @@ export function DataPane() {
   for (const col of xCandidates) xOptions.push([col.id, columnLabel(col)])
 
   const yCandidates = table.columns.filter(
-    (col) => col.kind === 'number' && col.id !== settings.x && col.role !== 'Y error' && (settings.x !== '' || col.role !== 'X' || settings.ys.includes(col.id)),
+    (col) => col.kind === 'number' && (spread || col.id !== settings.x) && col.role !== 'Y error' && ((settings.x !== '' && !spread) || col.role !== 'X' || settings.ys.includes(col.id)),
   )
   const listedY = yCandidates.slice(0, MAX_Y_LISTED)
   const extraY = yCandidates.length - listedY.length
@@ -105,6 +106,9 @@ export function DataPane() {
     })
   }
 
+  /** The groups are in a column, or every column is a group. */
+  const chooseGroups = (group: string) => change(group ? { group, ys: settings.ys.slice(0, 1), second: settings.second === group ? '' : settings.second } : { group, second: '' })
+
   const firstUnit = table.columns.find((col) => col.id === settings.ys[0])?.unit ?? ''
 
   const offsetOptions = withCurrentOption(OFFSET_PRESETS, settings.offset, (value) => `${formatNumber(value)}%`)
@@ -114,7 +118,7 @@ export function DataPane() {
 
   const unordered = Boolean(drawing && hasLine(settings.kind) && shownCurves.some((item) => !item.ordered))
   const mixedUnits = drawing && drawing.mixed_units.length > 1 ? drawing.mixed_units : null
-  const canUseRightAxis = Boolean(mixedUnits && mixedUnits.length === 2 && settings.kind !== 'stacked' && !settings.group && settings.ys.length > 1)
+  const canUseRightAxis = Boolean(mixedUnits && mixedUnits.length === 2 && xy && settings.kind !== 'stacked' && !settings.group && settings.ys.length > 1)
 
   const useScatter = () => {
     const scatter = kinds.find((choice) => choice.kind === 'scatter')
@@ -137,6 +141,12 @@ export function DataPane() {
       summaryRows.push(['Bars', whole(drawing.bars.counts.length)])
       summaryRows.push(['Width of a bar', `${formatNumber(drawing.bars.width)}${firstUnit ? ` ${firstUnit}` : ''}`])
       summaryRows.push(['Rows left out', whole(drawing.left_out)])
+    } else if (spread) {
+      const shownGroups = shownCurves.flatMap((item) => item.groups)
+      summaryRows.push(['Groups', whole(shownGroups.length)])
+      summaryRows.push(['Values', whole(shownGroups.reduce((sum, group) => sum + group.count, 0))])
+      summaryRows.push(['Rows left out', whole(drawing.left_out)])
+      if (notShown > 0) summaryRows.push(['Not shown on a logarithmic axis', whole(notShown)])
     } else if (settings.kind === 'column') {
       const totalRows = shownCurves.reduce((sum, item) => sum + item.points, 0)
       summaryRows.push(['Groups', whole(shownCurves.length)])
@@ -158,7 +168,29 @@ export function DataPane() {
         ? 'Every sample has its own X column, so each curve uses the X on its left.'
         : settings.kind === 'column'
           ? 'Each column is the mean of its group.'
-          : ''
+          : settings.second
+            ? 'The groups of the last column stand side by side and have the colors.'
+            : ''
+
+  const yColumns = (
+    <div className="row plot-checks-row">
+      <span>{spread ? 'Columns' : 'Y columns'}</span>
+      <div className="plot-checks" role="group" aria-label={spread ? 'Columns' : 'Y columns'}>
+        {listedY.map((col) => {
+          const label = columnLabel(col)
+          return (
+            <div className="plot-check-item" key={col.id}>
+              <button type="button" className="tick" role="checkbox" aria-checked={settings.ys.includes(col.id)} aria-label={label} onClick={() => toggleY(col.id)}>
+                <Icon name="tick" size={13} />
+              </button>
+              <span className="plot-check-text" onClick={() => toggleY(col.id)}>{label}</span>
+            </div>
+          )
+        })}
+        {extraY > 0 && <p className="plot-more">And {whole(extraY)} more.</p>}
+      </div>
+    </div>
+  )
 
   return (
     <>
@@ -174,33 +206,7 @@ export function DataPane() {
                 X column
                 <Select value={settings.x} options={xOptions} label="X column" onChange={handleXChange} />
               </label>
-              <div className="row plot-checks-row">
-                <span>Y columns</span>
-                <div className="plot-checks" role="group" aria-label="Y columns">
-                  {listedY.map((col) => {
-                    const checked = settings.ys.includes(col.id)
-                    const label = columnLabel(col)
-                    return (
-                      <div className="plot-check-item" key={col.id}>
-                        <button
-                          type="button"
-                          className="tick"
-                          role="checkbox"
-                          aria-checked={checked}
-                          aria-label={label}
-                          onClick={() => toggleY(col.id)}
-                        >
-                          <Icon name="tick" size={13} />
-                        </button>
-                        <span className="plot-check-text" onClick={() => toggleY(col.id)}>
-                          {label}
-                        </span>
-                      </div>
-                    )
-                  })}
-                  {extraY > 0 && <p className="plot-more">And {whole(extraY)} more.</p>}
-                </div>
-              </div>
+              {yColumns}
               {settings.ys.length === 1 && (groupCols.length > 0 || settings.group !== '') && (
                 <label className="row">
                   Color by
@@ -236,6 +242,31 @@ export function DataPane() {
                   onChange={(value) => change({ ys: value ? [value] : [] })}
                 />
               </label>
+            </>
+          )}
+
+          {spread && (
+            <>
+              <label className="row">
+                Groups
+                <Select value={settings.group} options={[['', 'One for each column'], ...groupOptions]} label="Groups" onChange={chooseGroups} />
+              </label>
+              {settings.group ? (
+                <>
+                  <label className="row">
+                    Values
+                    <Select value={settings.ys[0] ?? ''} options={valueOptions} label="Values" onChange={(value) => change({ ys: value ? [value] : [] })} />
+                  </label>
+                  {(groupOptions.length > 1 || settings.second) && (
+                    <label className="row">
+                      Side by side
+                      <Select value={settings.second} options={colorByOptions.filter(([id]) => id !== settings.group)} label="Side by side" onChange={(second) => change({ second })} />
+                    </label>
+                  )}
+                </>
+              ) : (
+                yColumns
+              )}
             </>
           )}
 

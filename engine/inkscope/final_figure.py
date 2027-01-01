@@ -23,11 +23,12 @@ from matplotlib.transforms import Bbox, TransformedBbox
 from PIL import Image  # Comes with Matplotlib
 
 from .figure_drawing import DrawnFigure
-from .final_curves import CurvePainter, Plot, curve_path, line_patch, lines_patch, symbols
-from .graph_records import GraphSettings
+from .final_curves import LIGHT, CurvePainter, Plot, curve_path, line_patch, lines_patch, symbols
+from .graph_records import GROUP_KINDS, GraphSettings
 from .problems import Problem
 
 INCH = 25.4
+KEY_BOX = (4.5, 2.4)  # mm, in the legend of a box plot
 MOST_PIXELS = 200_000_000
 FAMILIES = {
     "Arial": ("Arial", "Liberation Sans", "Helvetica", "DejaVu Sans"),
@@ -153,6 +154,7 @@ def _build(drawn: DrawnFigure, marks: dict[str, Any], look: Look, inches: tuple[
         lines(mark["grid"])
         CurvePainter(panel.settings, panel.drawing, plot, mark["bar_width"], put, lambda artist, inside=plot: put(artist, inside), for_pixels).paint()
         lines(mark["frame"])
+        lines(mark["marks"])
         if mark["legend"]:
             box = Plot(**mark["legend"]["box"])
             put(Rectangle((box.left, box.top), box.width, box.height, facecolor="#ffffff", alpha=0.85, edgecolor="none", linewidth=0))
@@ -167,6 +169,11 @@ def _build(drawn: DrawnFigure, marks: dict[str, Any], look: Look, inches: tuple[
 def _legend_key(settings: GraphSettings, key: dict[str, Any], box: Plot, put: Callable[[Artist, Plot], None]) -> None:
     style = settings.styles.get(key["curve"])
     if style is None:
+        return
+    if settings.kind in GROUP_KINDS:
+        middle, y = (key["left"] + key["right"]) / 2, key["y"]
+        for look in ({"facecolor": style.color, "edgecolor": "none", "alpha": LIGHT}, {"facecolor": "none", "edgecolor": style.color, "linewidth": style.width}):
+            put(Rectangle((middle - KEY_BOX[0] / 2, y - KEY_BOX[1] / 2), *KEY_BOX, **look), box)
         return
     if settings.kind != "scatter":
         put(line_patch(curve_path(np.array([key["left"], key["right"]]), np.array([key["y"], key["y"]]), "straight"), style), box)

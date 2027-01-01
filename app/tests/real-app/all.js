@@ -14,5 +14,5 @@ const run = (part) =>
     })
   })
 
-const codes = await Promise.all(['worksheet', 'graphs', 'pages', 'analysis', 'fitting'].map(run))
+const codes = await Promise.all(['worksheet', 'graphs', 'pages', 'analysis', 'fitting', 'comparing', 'boxes'].map(run))
 process.exitCode = codes.every((code) => code === 0) ? 0 : 1

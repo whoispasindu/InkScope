@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../shared/app.ts'
 import { analysisItems } from '../shared/analysisItems.tsx'
-import { ANALYSIS_KINDS, analysisInfo, firstAnalysis, newAnalysis } from '../shared/analysisKinds.ts'
+import { ANALYSIS_KINDS, analysisInfo, needsNoX, newAnalysis } from '../shared/analysisKinds.ts'
 import type { MenuItem } from '../shared/controls.tsx'
-import { askApp, askEngine, type Analysis, type AnalysisKind, type AnalysisSettings, type CellPlace, type Dataset, type Project } from '../shared/engine.ts'
+import { askApp, askEngine, type Analysis, type AnalysisKind, type CellPlace, type Dataset, type Project } from '../shared/engine.ts'
 import { ExcludeDialog } from '../shared/ExcludeDialog.tsx'
 import { formatNumber } from '../shared/cells.ts'
 import { resultNumber, resultX } from '../shared/analysisText.ts'
@@ -18,6 +18,7 @@ import { useOpenSheet } from '../shared/sheet/useOpenSheet.ts'
 import { useSheetState } from '../shared/sheet/useSheetState.ts'
 import { many, whole } from '../shared/text.ts'
 import { useAnswer } from '../shared/useAnswer.ts'
+import { useStartAnalysis } from '../shared/useStartAnalysis.ts'
 import { AnalysisPanel } from './AnalysisPanel.tsx'
 import { datasetName, ReportContext, type ChosenPoint, type ClickMode, type Report } from './report.ts'
 import { ReportPage } from './ReportPage.tsx'
@@ -26,12 +27,13 @@ import { RunDialog } from './RunDialog.tsx'
 import { sectionsOf } from './sections.ts'
 import { ShowInGraphDialog } from './ShowInGraphDialog.tsx'
 import { withKnot, withoutPeak, withPeak } from './signalChanges.ts'
-import { GRAPH_USES, sheetUse } from './uses.ts'
+import { graphUse, sheetUse } from './uses.ts'
 
 /** One report with everything around it: menus, tools, data, settings and the windows that it opens. */
 export function ReportFrame({ project, analysis }: { project: Project; analysis: Analysis }) {
   const { attempt, change, makeAnalysis, say, setProject, showAnalysis } = useApp()
   const openSheet = useOpenSheet()
+  const startAnalysis = useStartAnalysis()
   const { id, name, ...settings } = analysis
   const table = project.tables.find((item) => item.id === analysis.table)!
 
@@ -52,7 +54,7 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
   // A mode ends when its settings are gone.
   const mode = (chosenMode === 'peak' && settings.kind !== 'peaks') || (chosenMode === 'baseline' && settings.signal.baseline !== 'points') ? 'look' : chosenMode
   const sections = sectionsOf(settings, result, place, mode)
-  const graphUse = GRAPH_USES[settings.kind]
+  const use = graphUse(settings)
   const flipIn = (list: ReadonlySet<string>, item: string): ReadonlySet<string> => new Set(list.has(item) ? [...list].filter((other) => other !== item) : [...list, item])
 
   const sendChanges: Report['change'] = (changes) => void change('change_analysis', { analysis: id, changes })
@@ -103,9 +105,10 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
 
   const add = (kind: AnalysisKind) => {
     const { table: sheetId, ys, x, group, decimals, start, end, range } = settings
-    // The new report uses the same data. Only a range of X means the same for statistics and for a curve.
-    const next: AnalysisSettings | null = kind === 'statistics' || settings.kind !== 'statistics' ? newAnalysis(kind, { table: sheetId, ys, x, group, decimals, range, start, end }) : firstAnalysis(kind, table, settings.group ? [] : settings.ys)
-    if (next) void makeAnalysis(next)
+    // The new report uses the same data. Columns that were chosen without an X may not be curves, so then it begins anew.
+    if (kind === 'compare') return void startAnalysis(kind, table, ys, group)
+    if (needsNoX(settings.kind) && !needsNoX(kind)) return void startAnalysis(kind, table, group ? [] : ys)
+    void makeAnalysis(newAnalysis(kind, { table: sheetId, ys, x, group, decimals, range, start, end }))
   }
   const save = async () => {
     const saved = await attempt(() => askApp('saveResults', { analysis: id, name: `${name} results` }))
@@ -128,7 +131,7 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
     { text: 'Copy the results', run: () => void copy() },
     { text: 'Save as CSV', run: () => void save() },
     { text: sheetUse(settings.kind), run: () => void makeSheet() },
-    { text: graphUse?.title ?? 'Show in a graph', off: !graphUse, run: () => setDialog('graph') },
+    { text: use?.title ?? 'Show in a graph', off: !use, run: () => setDialog('graph') },
   ]
   const fold = (section: string) => setFolded((now) => flipIn(now, section))
   const allFolded = sections.every((section) => folded.has(section.id))
@@ -147,6 +150,7 @@ export function ReportFrame({ project, analysis }: { project: Project; analysis:
       askExclude: (dataset, row) => setExcluding({ dataset, row }),
       putBack: (cells) => void putBack(cells),
       showRow: (column, row) => void showRow(column, row),
+      goTo,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the functions only use what is listed here
     [project, analysis, result, problem, busy, place, point, mode, hidden, sheet.select, change],
@@ -227,6 +231,6 @@ function pointText(dataset: Dataset, row: number, kind: AnalysisKind): string {
   const points = dataset.points.row.includes(row) ? dataset.points : dataset.outside
   const at = points.row.indexOf(row)
   const unit = (text: string) => (text ? ` ${text}` : '')
-  const x = kind === 'statistics' ? '' : `X = ${dataset.x_kind === 'date' ? resultX(points.x[at], 'date') : formatNumber(points.x[at])}${unit(dataset.units.x)}, `
+  const x = needsNoX(kind) ? '' : `X = ${dataset.x_kind === 'date' ? resultX(points.x[at], 'date') : formatNumber(points.x[at])}${unit(dataset.units.x)}, `
   return `${datasetName(dataset)}, row ${whole(row)}: ${x}Y = ${formatNumber(points.y[at])}${unit(dataset.units.y)}`
 }

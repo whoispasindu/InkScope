@@ -249,7 +249,7 @@ def test_the_final_figure_has_the_line_and_the_crossed_points(work):
     def pixels():
         plot = {"left": 15, "top": 5, "width": 100, "height": 70}
         nothing = {"ends": [], "color": "#111111", "width": 0.2}
-        marks = {"panels": [{"place": 0, "plot": plot, "bar_width": 1, "grid": nothing, "frame": nothing, "legend": None, "texts": []}], "texts": []}
+        marks = {"panels": [{"place": 0, "plot": plot, "bar_width": 1, "grid": nothing, "frame": nothing, "marks": nothing, "legend": None, "texts": []}], "texts": []}
         answer = FigureRequests(lambda: workspace, go_on, lambda *_: None).operations["final_figure"]({"figure": made, "width": 0, "marks": marks, "dpi": 300, "transparent": False})
         return np.asarray(Image.open(io.BytesIO(base64.b64decode(answer["picture"]))))
 

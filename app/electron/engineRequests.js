@@ -96,17 +96,20 @@ const curveStyle = object({
 })
 /** The same parts as `GraphSettings` in `engine/inkscope/graph_records.py`. The engine explains wrong numbers to the user. */
 const settings = {
-  kind: oneOf('line', 'scatter', 'both', 'stacked', 'column', 'histogram'),
+  kind: oneOf('line', 'scatter', 'both', 'stacked', 'column', 'histogram', 'box', 'violin', 'values'),
   table,
   x: columnOrNone,
   ys: list(column, 1000),
   right: list(column, 1000),
   group: columnOrNone,
+  second: columnOrNone,
   same_x: oneOf('each', 'mean'),
   offset: number(0, 1000),
   bins: whole(0, 1_000_000),
   bands: list(pair(curve), 10),
   errors: object({ show: oneOf('none', 'sd', 'se', 'ci95'), band: yesOrNo, cap: number(0, 10), width: number(0.1, 10) }),
+  boxes: object({ reach: oneOf('near', 'all', 'most'), width: number(10, 100), mean: yesOrNo, points: oneOf('all', 'outside', 'none'), inside: oneOf('box', 'lines', 'none') }),
+  marks: object({ show: oneOf('auto', 'all', 'clear', 'chosen'), chosen: list(pair(curve), 200), text: oneOf('stars', 'p') }),
   x_axis: axis,
   y_axis: axis,
   right_axis: axis,
@@ -127,7 +130,7 @@ const graphChanges = partly(object({ ...settings, name: text(1000), styles: name
 
 /** The same parts as `FigureSettings` and `OWN_IN_PANEL` in `engine/inkscope/figure_records.py`. */
 const figure = matches(/^[0-9a-f]{12}$/)
-const { page: _page, notes: _notes, table: _table, x: _x, ys: _ys, right: _right, group: _group, same_x: _sameX, offset: _offset, bands: _bands, excluded: _excluded, fits: _fits, ...inPanel } = settings
+const { page: _page, notes: _notes, table: _table, x: _x, ys: _ys, right: _right, group: _group, second: _second, same_x: _sameX, offset: _offset, bands: _bands, excluded: _excluded, fits: _fits, ...inPanel } = settings
 const panelChanges = partly(object({ ...inPanel, styles: namedBy(curve, partly(curveStyle), 1000) }))
 const pageStyle = {
   font: oneOf('Arial', 'Times New Roman'),
@@ -174,10 +177,25 @@ const signalSettings = object({
   removed: places,
 })
 
+/** The same parts as `CompareSettings` in `engine/inkscope/compare_settings.py`. */
+const compareSettings = object({
+  question: oneOf('one', 'two', 'pairs', 'many', 'again', 'factors'),
+  test: oneOf('', 'one_t', 'signed_rank', 'welch_t', 'student_t', 'mann_whitney', 'paired_t', 'welch_anova', 'anova', 'kruskal', 'friedman', 'two_way'),
+  groups: list(curve, 100),
+  number: anyNumber,
+  second: columnOrNone,
+  side: oneOf('two', 'less', 'greater'),
+  squares: whole(1, 3),
+  pairs: oneOf('all', 'control', 'none'),
+  control: matches(/^(c[1-9]\d{0,5}|=[^]{0,300})?$/),
+  cells: oneOf('second_in_first', 'first_in_second', 'first', 'second'),
+  correction: oneOf('tukey', 'games_howell', 'holm', 'bonferroni', 'bh', 'none'),
+})
+
 /** The same parts as `AnalysisSettings` in `engine/inkscope/analysis_records.py`. */
 const analysis = matches(/^[0-9a-f]{12}$/)
 const analysisParts = {
-  kind: oneOf('statistics', 'line', 'area', 'highest', 'curve', 'peaks', 'smooth'),
+  kind: oneOf('statistics', 'line', 'area', 'highest', 'curve', 'peaks', 'smooth', 'compare'),
   table,
   ys: list(column, 1000),
   x: columnOrNone,
@@ -190,6 +208,7 @@ const analysisParts = {
   decimals: whole(-1, 10),
   curve: curveSettings,
   signal: signalSettings,
+  compare: compareSettings,
 }
 const analysisSettings = object(analysisParts)
 const cells = list(object({ row, column }), 10_000, 1)
@@ -210,7 +229,7 @@ const markTexts = list(
 )
 const legend = object({ box, keys: list(object({ curve, left: mm, right: mm, y: mm }), 1000), texts: markTexts })
 const marks = object({
-  panels: list(object({ place: whole(0, 5), plot: box, bar_width: length, grid: lines, frame: lines, legend: orNull(legend), texts: markTexts }), 6),
+  panels: list(object({ place: whole(0, 5), plot: box, bar_width: length, grid: lines, frame: lines, marks: lines, legend: orNull(legend), texts: markTexts }), 6),
   texts: markTexts,
 })
 

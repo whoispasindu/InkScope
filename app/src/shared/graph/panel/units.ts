@@ -63,3 +63,12 @@ export function withCurrentOption(
   if (options.some(([value]) => Number(value) === current)) return options
   return [...options, [String(current), format(current)]]
 }
+
+/** The line widths to choose from, in points */
+export const LINE_WIDTHS: readonly (readonly [string, string])[] = [
+  ['0.5', '0.5 pt'],
+  ['1', '1.0 pt'],
+  ['1.5', '1.5 pt'],
+  ['2', '2.0 pt'],
+  ['3', '3.0 pt'],
+]

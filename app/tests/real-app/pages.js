@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { answerDialog } from './driver.js'
-import { chooseMenu, choose, everySize, runSteps, step } from './steps.js'
+import { chooseMenu, choose, everySize, runSteps, step, finalFigure } from './steps.js'
 
 const folder = mkdtempSync(path.join(tmpdir(), 'inkscope-files-'))
 const pageSettled = (page) => page.until('a finished page', () => Boolean(document.querySelector('.page-paper:not(.busy)')))
@@ -13,8 +13,6 @@ const letters = (page) => page.run(() => [...document.querySelectorAll('.page-le
 const panelNames = (page) => page.run(() => [...document.querySelectorAll('.page-panel')].map((item) => item.getAttribute('aria-label')))
 const pane = (page, name) => page.click('.panel .segments button', name)
 const undo = (page) => page.press('Ctrl+z')
-/** The first figure on a new computer waits for the list of its fonts, which takes long on a Mac. */
-const finalFigure = (page) => page.untilWithin(60, 'the final figure', () => Boolean(document.querySelector('.export-picture')?.naturalWidth && !document.querySelector('.export-busy')))
 const filesExported = (page, count) => page.untilWithin(60, `${count} exported files`, (wanted) => document.querySelector('.dialog')?.innerText.includes(`${wanted} files exported`), count)
 /** Width and height in the head of a PNG file */
 const pngSize = (name) => {

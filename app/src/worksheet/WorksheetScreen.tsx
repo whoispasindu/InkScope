@@ -71,7 +71,7 @@ function OpenSheets({ project }: { project: Project }) {
               ...newColumnItems(sheet),
             ],
           },
-          { name: 'Analysis', items: ANALYSIS_KINDS.map(({ kind, name }) => ({ text: name, run: () => startAnalysis(kind, sheet.table, graphColumns(sheet)) })) },
+          { name: 'Analysis', items: ANALYSIS_KINDS.map(({ kind, name }) => ({ text: name, run: () => void startAnalysis(kind, sheet.table, graphColumns(sheet)) })) },
         ]}
         side={(done) => <ColumnList onPick={done} />}
         panelName="column properties"

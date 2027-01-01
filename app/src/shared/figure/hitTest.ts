@@ -3,6 +3,8 @@ import type { FigureLayout } from './figureLayout.ts'
 import { textWidth } from './measure.ts'
 import { plainText } from './richText.ts'
 import { clamp } from './units.ts'
+import { isSpread } from './curves.ts'
+import { pairMarks } from './figureMarks.ts'
 
 export interface PointMm {
   x: number
@@ -14,9 +16,11 @@ export interface PointHit {
   point: number
   /** True for an excluded point. `point` is then its place in `excluded` of the curve. */
   excluded?: boolean
+  /** True for a whole box or violin. `point` is then its place in `groups` of the curve. */
+  group?: boolean
 }
 
-export type FigurePart = 'legend' | { note: number } | 'x_axis' | 'y_axis' | 'right_axis' | 'plot' | 'page'
+export type FigurePart = 'legend' | 'marks' | { note: number } | 'x_axis' | 'y_axis' | 'right_axis' | 'plot' | 'page'
 
 /** Finds the closest plotted point, column or histogram bar to `at` (in mm) within `reach` (in mm). */
 export function nearestPoint(
@@ -90,12 +94,25 @@ export function nearestPoint(
     curve.excluded.forEach((point, i) => look(point.x, point.y, i, true))
   })
 
-  if (bestCurve < 0) return null
+  if (bestCurve < 0) return isSpread(settings.kind) ? groupAt(drawing, layout, at) : null
   return bestExcluded ? { curve: bestCurve, point: bestPoint, excluded: true } : { curve: bestCurve, point: bestPoint }
 }
 
+/** The box, the violin or the values under the mouse */
+function groupAt(drawing: Drawing, layout: FigureLayout, at: PointMm): PointHit | null {
+  for (const [place, curve] of drawing.curves.entries()) {
+    if (!layout.styleOf(curve).show) continue
+    const point = curve.groups.findIndex(({ at: middle, half, box, violin }) => {
+      const ends = violin ? [violin.y[0], violin.y[violin.y.length - 1]] : [box.low, box.high]
+      return Math.abs(layout.valueAtX(at.x) - middle) <= half && at.y <= layout.y(ends[0]) + 1 && at.y >= layout.y(ends[1]) - 1
+    })
+    if (point >= 0) return { curve: place, point, group: true }
+  }
+  return null
+}
+
 /** Which part of the figure page lies under `at` (in mm). */
-export function partAt(settings: GraphSettings, layout: FigureLayout, at: PointMm): FigurePart {
+export function partAt(settings: GraphSettings, drawing: Drawing, layout: FigureLayout, at: PointMm): FigurePart {
   for (let i = settings.notes.length - 1; i >= 0; i--) {
     const note = settings.notes[i]
     const width = Math.max(layout.fontSize * 0.6, textWidth(plainText(note.text), layout.fontSize, settings.page.font))
@@ -114,6 +131,8 @@ export function partAt(settings: GraphSettings, layout: FigureLayout, at: PointM
   const { left, top, width, height } = layout.plot
   const right = left + width
   const bottom = top + height
+  const marked = pairMarks(settings, drawing, layout).some(({ ends: [, [x1, y, x2]] }) => at.x >= x1 - 1 && at.x <= x2 + 1 && at.y >= y - layout.fontSize && at.y <= y + 1.3)
+  if (marked) return 'marks'
   if (at.x >= left && at.x <= right && at.y >= top && at.y <= bottom) {
     return 'plot'
   }
@@ -140,6 +159,10 @@ export function partAt(settings: GraphSettings, layout: FigureLayout, at: PointM
 /** The values of a point, or null if the curve has no such point any more. */
 export function pointValues(curve: DrawnCurve, hit: PointHit): PointMm | null {
   if (hit.excluded) return curve.excluded[hit.point] ?? null
+  if (hit.group) {
+    const group = curve.groups[hit.point]
+    return group ? { x: group.at, y: group.box.median } : null
+  }
   return hit.point >= 0 && hit.point < curve.x.length ? { x: curve.x[hit.point], y: curve.y[hit.point] } : null
 }
 

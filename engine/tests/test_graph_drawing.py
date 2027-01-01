@@ -15,8 +15,8 @@ from inkscope.graph_records import AxisSettings, ErrorSettings, GraphSettings, S
 from inkscope.problems import Problem
 from inkscope.student_t import t_quantile_95
 
-DRAWING_KEYS = {"curves", "bars", "x_axis", "y_axis", "right_axis", "left_out", "mixed_units", "errors_from", "fits"}
-CURVE_KEYS = {"key", "name", "column", "x_column", "right", "style", "points", "ordered", "lifted", "x", "y", "row_id", "error", "n", "excluded"}
+DRAWING_KEYS = {"curves", "bars", "x_axis", "y_axis", "right_axis", "left_out", "mixed_units", "errors_from", "fits", "marks"}
+CURVE_KEYS = {"key", "name", "column", "x_column", "right", "style", "points", "ordered", "lifted", "x", "y", "row_id", "error", "n", "excluded", "groups"}
 
 
 def _check_contract(drawing):

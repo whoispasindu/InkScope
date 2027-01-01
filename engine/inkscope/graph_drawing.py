@@ -10,8 +10,9 @@ from .drawn_graph import drawing
 from .fitted_lines import fitted_lines
 from .graph_axes import AxisRange, build_axis
 from .graph_curves import finish_xy, prepare_xy, x_of
-from .graph_records import GraphSettings
+from .graph_records import GROUP_KINDS, MARK_KINDS, GraphSettings
 from .graph_titles import x_title, y_title
+from .group_graph import draw_groups
 from .histogram import draw_histogram
 from .problems import Problem
 from .source_rows import Cancelled
@@ -21,12 +22,14 @@ ROOM_FOR_NAMES = 0.08
 
 
 def draw(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled, fits: Mapping[str, AnalysisSettings] | None = None) -> dict[str, Any]:
-    """`fits` holds the linear fits of the project by their IDs."""
+    """`fits` holds the analyses of the project by their IDs."""
     _check(sheet, settings)
     if settings.kind == "histogram":
         return draw_histogram(sheet, settings, cancelled)
     if settings.kind == "column":
-        return draw_columns(sheet, settings, cancelled)
+        return draw_columns(sheet, settings, cancelled, fits or {})
+    if settings.kind in GROUP_KINDS:
+        return draw_groups(sheet, settings, cancelled, fits or {})
     return _draw_xy(sheet, settings, cancelled, fits or {})
 
 
@@ -34,11 +37,11 @@ def _check(sheet: Worksheet, settings: GraphSettings) -> None:
     """Refuses what would give no graph, or a wrong one."""
     if not settings.columns() <= set(sheet.columns):
         raise Problem("This graph uses a column that is not in the table any more.")
-    if settings.kind == "column" and not settings.group:
+    if (settings.kind == "column" or settings.second) and not settings.group:
         raise Problem("Choose a column that holds group names.")
     if not settings.ys:
-        raise Problem({"column": "Choose the values to compare.", "histogram": "Choose the values to count."}.get(settings.kind, "Choose at least one Y column."))
-    for y in settings.ys[:1] if settings.kind in ("column", "histogram") else settings.ys:
+        raise Problem("Choose the values to compare." if settings.kind in MARK_KINDS else "Choose the values to count." if settings.kind == "histogram" else "Choose at least one Y column.")
+    for y in settings.ys[:1] if settings.kind in ("column", "histogram") or (settings.kind in GROUP_KINDS and settings.group) else settings.ys:
         if sheet.columns[y].kind != "number":
             raise Problem(f"“{sheet.columns[y].name}” has no numbers. Choose a column with numbers.")
     if settings.kind in ("column", "histogram"):

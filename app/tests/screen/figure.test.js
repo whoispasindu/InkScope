@@ -497,27 +497,27 @@ test('partAt distinguishes notes, legend, plot, axes and page', () => {
   const layout = layoutFigure(settings, drawing)
   assert.ok(layout.legend !== null)
 
-  assert.deepEqual(partAt(settings, layout, { x: 42, y: 29 }), { note: 0 })
-  assert.equal(partAt(settings, layout, { x: layout.legend.x + 2, y: layout.legend.y + 2 }), 'legend')
+  assert.deepEqual(partAt(settings, drawing, layout, { x: 42, y: 29 }), { note: 0 })
+  assert.equal(partAt(settings, drawing, layout, { x: layout.legend.x + 2, y: layout.legend.y + 2 }), 'legend')
   assert.equal(
-    partAt(settings, layout, { x: layout.plot.left + layout.plot.width / 2, y: layout.plot.top + layout.plot.height / 2 }),
+    partAt(settings, drawing, layout, { x: layout.plot.left + layout.plot.width / 2, y: layout.plot.top + layout.plot.height / 2 }),
     'plot',
   )
-  assert.equal(partAt(settings, layout, { x: layout.plot.left / 2, y: layout.plot.top + layout.plot.height / 2 }), 'y_axis')
+  assert.equal(partAt(settings, drawing, layout, { x: layout.plot.left / 2, y: layout.plot.top + layout.plot.height / 2 }), 'y_axis')
   assert.equal(
-    partAt(settings, layout, { x: layout.plot.left + layout.plot.width + 2, y: layout.plot.top + layout.plot.height / 2 }),
+    partAt(settings, drawing, layout, { x: layout.plot.left + layout.plot.width + 2, y: layout.plot.top + layout.plot.height / 2 }),
     'right_axis',
   )
   assert.equal(
-    partAt(settings, layout, { x: layout.plot.left + layout.plot.width / 2, y: layout.plot.top + layout.plot.height + 4 }),
+    partAt(settings, drawing, layout, { x: layout.plot.left + layout.plot.width / 2, y: layout.plot.top + layout.plot.height + 4 }),
     'x_axis',
   )
-  assert.equal(partAt(settings, layout, { x: layout.plot.left + layout.plot.width / 2, y: 0.5 }), 'page')
+  assert.equal(partAt(settings, drawing, layout, { x: layout.plot.left + layout.plot.width / 2, y: 0.5 }), 'page')
 
   // Without a right axis, the right margin belongs to the page.
   const noRightLayout = layoutFigure(settings, makeDrawing({ right_axis: null }))
   assert.equal(
-    partAt(settings, noRightLayout, {
+    partAt(settings, makeDrawing({ right_axis: null }), noRightLayout, {
       x: noRightLayout.plot.left + noRightLayout.plot.width + 2,
       y: noRightLayout.plot.top + noRightLayout.plot.height / 2,
     }),

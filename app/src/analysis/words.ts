@@ -1,5 +1,6 @@
 import { limitText, resultNumber, resultX } from '../shared/analysisText.ts'
 import { curveWords, parameterList } from '../shared/curveWords.ts'
+import { pairsSentence, testFinding } from './compareSentences.ts'
 import type { AnalysisResult, AnalysisSettings, Dataset, Table } from '../shared/engine.ts'
 import { SHAPE_NAMES, signalText } from '../shared/signalWords.ts'
 import { many, whole } from '../shared/text.ts'
@@ -19,8 +20,13 @@ function excludedText({ excluded }: Dataset): string {
   return ` ${excluded.length === 1 ? 'One point was' : `${whole(excluded.length)} points were`} excluded: ${reasons}.`
 }
 
-/** The result of one dataset as a sentence for a paper. Empty without a result. */
-export function sentence(result: AnalysisResult, place: number, settings: AnalysisSettings, table: Table): string {
+/** The result of one dataset, or of a whole comparison, as a sentence for a paper. Empty without a result. `section` is the part of a comparison. */
+export function sentence(result: AnalysisResult, place: number, settings: AnalysisSettings, table: Table, section = 'result'): string {
+  if (result.kind === 'compare') {
+    if (section === 'pairs') return pairsSentence(result, settings)
+    const words = testFinding(result, settings, table)?.words
+    return words ? `${words}${result.datasets.map(excludedText).join('')}` : ''
+  }
   const dataset = result.datasets[place]
   if (!dataset?.numbers) return ''
   const show = (value: number) => resultNumber(value, settings.decimals)

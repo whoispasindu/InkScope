@@ -4,7 +4,7 @@ import { SideList } from '../project/SideList.tsx'
 import { CurveKey } from './CurveKey.tsx'
 import { useGraph } from './editor.ts'
 import './panel/panel.css'
-import { curveName, curveStyle, isXY } from '../figure/curves.ts'
+import { curveName, curveStyle, canHaveLegend } from '../figure/curves.ts'
 
 /** The curves, axes and legend of the open graph, below the project tree. */
 export function ObjectManager({ onPick }: { onPick?: () => void }) {
@@ -67,7 +67,7 @@ export function ObjectManager({ onPick }: { onPick?: () => void }) {
         <Icon name="axes" size={17} color="var(--text-sidebar)" />
         Axes
       </button>
-      {isXY(settings.kind) && (
+      {canHaveLegend(settings) && (
         <button
           type="button"
           className="leaf plot-obj-part"

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { useApp } from '../app.ts'
 import { MenuButton, type MenuItem } from '../controls.tsx'
 import { askApp, type Project } from '../engine.ts'
@@ -76,7 +76,8 @@ export function ProjectFrame({ project, sheet, graph, figure, analysis, onSheet,
     },
   ]
 
-  useEffect(() => {
+  // With the screen, not after it: a fast Ctrl+Y after an undo must already be allowed.
+  useLayoutEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (dialog || !isCommand(event) || event.altKey) return
       const typing = (event.target as HTMLElement).matches('input:not([data-saved]), textarea')

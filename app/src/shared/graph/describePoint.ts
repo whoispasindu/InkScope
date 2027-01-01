@@ -1,7 +1,7 @@
 import { dateText, formatNumber } from '../cells.ts'
 import type { DrawnAxis, Drawing, GraphSettings, Table } from '../engine.ts'
 import { many, whole } from '../text.ts'
-import { curveName } from '../figure/curves.ts'
+import { curveName, isSpread } from '../figure/curves.ts'
 import { pointValues, type PointHit } from '../figure/hitTest.ts'
 
 export interface PointText {
@@ -34,7 +34,16 @@ export function describePoint(settings: GraphSettings, drawing: Drawing, table: 
   }
   const rows: [string, string][] = []
   const yAxis = curve.right && drawing.right_axis ? drawing.right_axis : drawing.y_axis
-  if (settings.kind === 'column') rows.push(['Mean', valueText(curve.y[point], yAxis, unit)])
+  if (hit.group) {
+    const group = curve.groups[point]
+    if (!group) return null
+    const { low, q1, median, q3, high, mean } = group.box
+    const range = (from: number, to: number) => `${valueText(from, yAxis, '')} to ${valueText(to, yAxis, unit)}`
+    return { name: settings.second ? group.name : name, rows: [['Median', valueText(median, yAxis, unit)], ['Q1 to Q3', range(q1, q3)], ['n', whole(group.count)], ['Mean', valueText(mean, yAxis, unit)], ['Thin lines', range(low, high)]] }
+  }
+  const inGroup = isSpread(settings.kind) ? pointValues(curve, hit) : null
+  if (inGroup) rows.push(['Value', valueText(inGroup.y, yAxis, unit)])
+  else if (settings.kind === 'column') rows.push(['Mean', valueText(curve.y[point], yAxis, unit)])
   else {
     const place = pointValues(curve, hit)
     if (!place) return null
@@ -50,5 +59,6 @@ export function describePoint(settings: GraphSettings, drawing: Drawing, table: 
     const row = gone?.row ?? curve.row_id[point]
     rows.push(['From', `${table.name}, cell ${letter}${row > 999 ? ` in row ${whole(row)}` : row}`])
   }
-  return { name, rows }
+  const group = inGroup && settings.second ? curve.groups.find(({ at, half }) => Math.abs(at - inGroup.x) <= half) : null
+  return { name: group?.name ?? name, rows }
 }

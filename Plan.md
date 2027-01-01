@@ -41,8 +41,8 @@ InkScope will not copy every OriginPro feature. It will do the common tasks well
 | 5. Paper-ready figures | Combine panels and export at the exact journal size | M | Done |
 | **Release 0.1** | **Public preview: worksheet and graphs** | | Published, 31 December 2026 |
 | 6. Basic analysis | Statistics, linear fit, area, maximum, excluded points | M | Done |
-| 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Started |
-| 8. Statistical tests | t-tests, ANOVA and matching plots | M | Not started |
+| 7. Fitting and peaks | Curve fitting, smoothing, baseline and peaks | L | Done |
+| 8. Statistical tests | t-tests, ANOVA and matching plots | M | Built. A statistics review is still needed. |
 | **Release 0.2** | **Analysis** | | |
 | 9. Linked numbers | Correct data, review the effect, approve, and the LaTeX paper updates | M | Not started |
 | 10. Paper editor | Write and compile LaTeX inside the app, offline | L | Not started |
@@ -338,12 +338,17 @@ The automatic tests check this. 11 nonlinear NIST sets, from both official start
 
 ### Phase 8. Statistical tests
 
-- [ ] Design and approve the screens for this phase.
-- [ ] t-tests, one-way and two-way ANOVA, common non-parametric tests, and corrections for multiple comparisons.
-- [ ] Show each test's assumptions and effect size. Never choose a test silently.
-- [ ] Box and violin plots, with significance marks linked to the test.
+- [x] Design and approve the screens for this phase.
+- [x] t-tests, one-way and two-way ANOVA, common non-parametric tests, and corrections for multiple comparisons.
+- [x] Show each test's assumptions and effect size. Never choose a test silently.
+- [x] Box and violin plots, with significance marks linked to the test.
 
 **Done when:** results match R for balanced, unbalanced and missing-data examples, and a person qualified in statistics has reviewed them.
+
+- [x] The results match R 4.6.2. `fixtures/r/group_tests.R` makes R's numbers and the automatic tests compare every one, for balanced, unbalanced and missing-data examples.
+- [ ] The review. [design/statistics-review.md](design/statistics-review.md) is a short page for that person, with the two places where InkScope and R differ on purpose. Do it before Release 0.2.
+
+A project saved with this version cannot be opened by an older version.
 
 ### Release 0.2: analysis
 
@@ -499,4 +504,4 @@ The PRD also mentions `Research_Workspace_2026.xlsx` for its user evidence. That
 
 ## 9. Next step
 
-Phases 0 to 6 are merged and Release 0.1 is public. Phase 7 is finished on the branch `phase-7-fitting-and-peaks` and waits for the owner's review. Phase 8, statistical tests, comes after the merge. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.
+Phases 0 to 7 are merged and Release 0.1 is public. Phase 8, statistical tests, is on the branch `phase-8-statistical-tests`. Its screens are approved. Before the end of the phase, a person qualified in statistics must review the results. The owner still has two steps for Release 0.1: apply to SignPath, and test with five researchers.

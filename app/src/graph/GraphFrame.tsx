@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { ANALYSIS_KINDS } from '../shared/analysisKinds.ts'
 import { useApp } from '../shared/app.ts'
 import type { MenuItem } from '../shared/controls.tsx'
-import type { Project } from '../shared/engine.ts'
+import type { AnalysisKind, Project } from '../shared/engine.ts'
+import { useStartAnalysis } from '../shared/useStartAnalysis.ts'
 import { kindInfo } from '../shared/graphKinds.ts'
 import { Icon } from '../shared/Icon.tsx'
 import { ItemTabs } from '../shared/project/ItemTabs.tsx'
@@ -21,7 +22,7 @@ import { useStage } from './stage/useStage.ts'
 import { chooseKind } from './chooseKind.ts'
 import { curveAnalysis } from './curveAnalysis.ts'
 import { usePoint } from '../shared/graph/usePoint.ts'
-import { curveStyle, isXY } from '../shared/figure/curves.ts'
+import { curveStyle, isSpread, isXY } from '../shared/figure/curves.ts'
 
 interface GraphFrameProps {
   project: Project
@@ -44,12 +45,17 @@ interface GraphFrameProps {
 /** Everything that a saved graph and a new graph have in common: the page, its tools, the data and the settings. */
 export function GraphFrame({ project, editor, open, onRename, onNew, onSheet, items = [], action, history, top, bottom }: GraphFrameProps) {
   const { say, makeAnalysis } = useApp()
+  const startAnalysis = useStartAnalysis()
   const sheet = useSheetState(project, editor.table.id)
   const [store] = useState(() => new CellStore(say))
   const stage = useStage(editor)
   const point = usePoint(editor, sheet, store, open ?? '')
   const { settings, kinds, drawing, change } = editor
   const shownCurves = drawing?.curves.filter((curve) => curveStyle(settings, curve).show).length ?? 0
+  const analyse = (kind: AnalysisKind) => {
+    const analysis = curveAnalysis(kind, settings)
+    void (kind === 'compare' ? startAnalysis(kind, editor.table, analysis.ys, settings.group, settings.second) : makeAnalysis(analysis))
+  }
   const pane = (name: Pane) => () => editor.showPane(name)
 
   return (
@@ -75,7 +81,7 @@ export function GraphFrame({ project, editor, open, onRename, onNew, onSheet, it
               ...items,
               { text: 'Data and type', run: pane('data') },
               { text: 'Axes', run: pane('axes') },
-              { text: 'Error bars', run: pane('errors') },
+              { text: isSpread(settings.kind) ? 'Marks of a test' : 'Error bars', run: pane('errors') },
               { text: 'Page size and text', run: pane('page') },
               { text: 'Add text', run: () => stage.choose('text') },
               { text: 'Fit all data', run: stage.fitData },
@@ -84,7 +90,7 @@ export function GraphFrame({ project, editor, open, onRename, onNew, onSheet, it
           {
             name: 'Analysis',
             items: [
-              ...ANALYSIS_KINDS.map(({ kind, name }) => ({ text: name, run: () => void makeAnalysis(curveAnalysis(kind, settings)) })),
+              ...ANALYSIS_KINDS.map(({ kind, name }) => ({ text: name, run: () => analyse(kind) })),
               { text: 'Select a part of the curve', off: !isXY(settings.kind), run: () => stage.choose('part') },
             ],
           },

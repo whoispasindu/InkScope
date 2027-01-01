@@ -7,7 +7,7 @@ from .analysis_records import AnalysisRecord, read_analysis
 from .checked_values import MOST_DECIMALS
 from .figure_records import FigureRecord, read_figure
 from .formulas import read_formula
-from .graph_records import GraphRecord, read_graph
+from .graph_records import BoxSettings, GraphRecord, MarkSettings, read_graph
 from .ids import COLUMN_ID, ID
 from .problems import Problem
 
@@ -170,10 +170,13 @@ def _source(value: Any) -> SourceRecord:
     return SourceRecord(text(data, "id", ID), name, data["keep"], whole(data, "size"), text(data, "sha256", SHA256), whole(data, "modified"), text(data, "path"))
 
 
+NO_GROUPS = {"second": "", "boxes": asdict(BoxSettings()), "marks": asdict(MarkSettings())}
+
+
 def _graph(value: Any) -> GraphRecord:
     data = _object(value, "a graph")
     if isinstance(data.get("settings"), dict):
-        data = data | {"settings": {"excluded": True, "fits": []} | data["settings"]}  # Format 3 had neither.
+        data = data | {"settings": {"excluded": True, "fits": []} | NO_GROUPS | data["settings"]}  # Format 3 had neither, and format 5 had no box plots.
     try:
         return read_graph(data)
     except Problem as problem:

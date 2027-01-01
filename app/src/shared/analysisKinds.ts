@@ -1,4 +1,4 @@
-import type { AnalysisKind, AnalysisSettings, CurveSettings, SignalSettings, Table } from './engine.ts'
+import type { AnalysisKind, AnalysisSettings, CompareSettings, CurveSettings, SignalSettings, Table } from './engine.ts'
 import type { IconName } from './Icon.tsx'
 
 export interface AnalysisInfo {
@@ -17,9 +17,13 @@ export const ANALYSIS_KINDS: readonly AnalysisInfo[] = [
   { kind: 'curve', name: 'Curve fit', icon: 'curveFit', use: 'Peaks, exponential, power law, polynomial or your own equation' },
   { kind: 'peaks', name: 'Peaks', icon: 'peaks', use: 'Find and measure peaks, also with a baseline' },
   { kind: 'smooth', name: 'Smooth and baseline', icon: 'smoothCurve', use: 'A new curve with less noise or a flat bottom' },
+  { kind: 'compare', name: 'Compare groups', icon: 'compare', use: 't-tests, ANOVA, rank tests, and which groups differ' },
 ]
 
 export const analysisInfo = (kind: AnalysisKind) => ANALYSIS_KINDS.find((item) => item.kind === kind)!
+
+/** These kinds are about the values alone, so they need no X. */
+export const needsNoX = (kind: AnalysisKind) => kind === 'statistics' || kind === 'compare'
 
 /** The kinds that one click in a graph starts */
 export const GRAPH_ANALYSIS_KINDS = (['statistics', 'line', 'curve', 'peaks', 'area', 'highest'] as const).map(analysisInfo)
@@ -29,9 +33,11 @@ const NO_SIGNAL: SignalSettings = { smoothing: 'none', width: 11, order: 2, base
 /** Most measured curves have some noise and do not begin at zero. */
 const CLEAN_SIGNAL: SignalSettings = { ...NO_SIGNAL, smoothing: 'polynomial', baseline: 'auto' }
 
+export const NEW_COMPARE: CompareSettings = { question: 'two', test: '', groups: [], number: 0, second: '', side: 'two', squares: 2, pairs: 'all', control: '', cells: 'second_in_first', correction: 'holm' }
+
 /** Settings for a new analysis: all rows, unless `chosen` says something else. */
 export const newAnalysis = (kind: AnalysisKind, chosen: Pick<AnalysisSettings, 'table' | 'ys'> & Partial<AnalysisSettings>): AnalysisSettings => ({
-  x: '', group: '', range: 'all', start: 0, end: 1, percent: false, gap: 'stop', decimals: -1, curve: NEW_CURVE, signal: kind === 'peaks' || kind === 'smooth' ? CLEAN_SIGNAL : NO_SIGNAL, ...chosen, kind,
+  x: '', group: '', range: 'all', start: 0, end: 1, percent: false, gap: 'stop', decimals: -1, curve: NEW_CURVE, signal: kind === 'peaks' || kind === 'smooth' ? CLEAN_SIGNAL : NO_SIGNAL, compare: NEW_COMPARE, ...chosen, kind,
 })
 
 /** More curves than this make a first report hard to read. The user can add the others. */

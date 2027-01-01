@@ -1,3 +1,4 @@
+import { needsNoX } from '../shared/analysisKinds.ts'
 import { resultNumber, resultX } from '../shared/analysisText.ts'
 import { formatNumber } from '../shared/cells.ts'
 import { whole } from '../shared/text.ts'
@@ -20,7 +21,7 @@ export function PointWindow({ mark, left, top }: { mark: Mark; left: number; top
     <ChartWindow name="This point" title={datasetName(dataset)} left={left} top={top}>
       <p>
         Row {whole(row)}
-        {settings.kind !== 'statistics' && <>, X = {dataset.x_kind === 'date' ? resultX(x, 'date') : formatNumber(x)}{unit(dataset.units.x)}</>}
+        {!needsNoX(settings.kind) && <>, X = {dataset.x_kind === 'date' ? resultX(x, 'date') : formatNumber(x)}{unit(dataset.units.x)}</>}
         <br />
         Y = {formatNumber(y)}{unit(dataset.units.y)}
         {mark.y !== y && (settings.kind === 'line' || settings.kind === 'curve') && <>, residual {resultNumber(mark.y)}</>}

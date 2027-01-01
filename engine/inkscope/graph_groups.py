@@ -5,7 +5,7 @@ from typing import Any
 
 import polars as pl
 
-from .graph_records import GraphSettings
+from .graph_records import GROUP_KINDS, GraphSettings
 from .problems import Problem
 from .source_rows import Cancelled
 from .worksheet import Worksheet
@@ -19,7 +19,10 @@ def group_names(sheet: Worksheet, column: str, cancelled: Cancelled) -> list[str
 
 
 def curve_keys(sheet: Worksheet, settings: GraphSettings, cancelled: Cancelled) -> list[str]:
-    """Curve keys: Y column IDs, or `=` + group name for column graphs and single-Y grouped XY graphs."""
+    """Curve keys: Y column IDs, or `=` + group name for graphs of groups and single-Y grouped XY graphs. Second groups have the colors."""
+    if settings.kind in GROUP_KINDS and settings.group:
+        names = settings.second or settings.group
+        return group_keys(group_values(sheet, names, cancelled)) if names in sheet.columns else []
     if settings.kind == "column":
         if not settings.group or settings.group not in sheet.columns:
             return []
@@ -68,11 +71,10 @@ def group_keys(groups: list[tuple[Any, str]]) -> list[str]:
     keys: list[str] = []
     used: set[str] = set()
     for _, name in groups:
-        if len(name) <= 300 and ("=" + name) not in used:
-            key = "=" + name
-        else:
-            digest = hashlib.sha256(name.encode("utf-8")).hexdigest()[:8]
-            key = "=" + name[:291] + "_" + digest
+        key, turn = "=" + name, 0
+        while len(key) > 301 or key in used:
+            digest = hashlib.sha256((name + str(turn or "")).encode("utf-8")).hexdigest()[:8]
+            key, turn = f"={name[:291]}_{digest}", turn + 1
         used.add(key)
         keys.append(key)
     return keys

@@ -4,10 +4,11 @@ import { limitText } from '../shared/analysisText.ts'
 import { EXCLUDED_COLOR, symbolPath } from '../shared/figure/symbols.ts'
 import { clamp, round2 } from '../shared/figure/units.ts'
 import { makeAxis, roundToAxis, type Axis } from './axis.ts'
-import type { Chart, Line, Mark, Place } from './charts.ts'
+import type { Bracket, Chart, Line, Mark, Place } from './charts.ts'
 import { PeakWindow } from './PeakWindow.tsx'
+import { PairWindow } from './PairWindow.tsx'
 import { PointWindow } from './PointWindow.tsx'
-import { datasetColor, datasetName, useReport } from './report.ts'
+import { datasetColor, datasetName, placeColor, useReport } from './report.ts'
 
 const WIDTH = 860
 const LEFT = 84
@@ -23,10 +24,18 @@ const FLAG_ROOM = 13
 /** The size of a point. With many points each one is smaller, so a dense curve does not become a thick band. */
 const pointSize = (count: number) => (count > 1500 ? 1.4 : count > 200 ? 2.2 : 3.6)
 
+/** The height of one row of marks above the groups, and the space between them and the highest value */
+const BRACKET_ROW = 20
+const BRACKET_GAP = 14
+
 interface Scales {
   xAxis: Axis
   yAxis: Axis
+  /** Where the Y axis ends. The marks of a test need room above it. */
+  top: number
   bottom: number
+  /** Of the whole picture */
+  height: number
   x: (value: number) => number
   y: (value: number) => number
 }
@@ -53,11 +62,15 @@ function scalesOf(chart: Chart): Scales {
   const count = chart.names?.length ?? 0
   const xAxis: Axis = chart.names ? { low: -0.5, high: count - 0.5, step: 1, ticks: chart.names.map((text, at) => ({ at, text })) } : makeAxis(chart.xKind, x0, x1, 8)
   const yAxis = makeAxis('number', y0, y1, chart.height > 300 ? 5 : 4)
-  const bottom = chart.height - 48
+  const rows = chart.brackets.reduce((most, { level }) => Math.max(most, level + 1), 0)
+  const free = ((chart.height - 48 - TOP) * (yAxis.high - y1)) / (yAxis.high - yAxis.low) // Above the highest value
+  const room = rows && Math.max(0, rows * BRACKET_ROW + BRACKET_GAP - free)
+  const height = chart.height + room
+  const [top, bottom] = [TOP + room, height - 48]
   return {
-    xAxis, yAxis, bottom,
+    xAxis, yAxis, top, bottom, height,
     x: (value) => round2(LEFT + ((RIGHT - LEFT) * (value - xAxis.low)) / (xAxis.high - xAxis.low)),
-    y: (value) => round2(bottom - ((bottom - TOP) * (value - yAxis.low)) / (yAxis.high - yAxis.low)),
+    y: (value) => round2(bottom - ((bottom - top) * (value - yAxis.low)) / (yAxis.high - yAxis.low)),
   }
 }
 
@@ -98,7 +111,11 @@ export function ChartView({ chart, onPlace }: { chart: Chart; onPlace?: (x: numb
   const canDrag = chart.drag && !onPlace
   const start = useRef<{ x: number; y: number; far: boolean } | null>(null)
   const [band, setBand] = useState<[number, number] | null>(null)
-  const { x, y, xAxis, yAxis, bottom } = scales
+  const { x, y, xAxis, yAxis, top, bottom, height } = scales
+  /** The height of a row of marks, above the highest value of all groups */
+  const highest = useMemo(() => Math.min(...[...chart.include, ...chart.marks.map((mark): Place => [mark.x, mark.y])].map(([, value]) => scales.y(value))), [chart, scales])
+  const bracketY = ({ level }: Bracket) => highest - BRACKET_GAP - level * BRACKET_ROW
+  const pickPair = (pair: number) => pickPoint({ chart: chart.id, dataset: '', row: pair, pair: true })
 
   const pathOf = (line: Line) => linePath(line.points, scales)
   const areaOf = (line: { points: Place[] }) => {
@@ -107,7 +124,7 @@ export function ChartView({ chart, onPlace }: { chart: Chart; onPlace?: (x: numb
   }
   const at = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    return { x: ((event.clientX - box.left) * WIDTH) / box.width, y: ((event.clientY - box.top) * chart.height) / box.height }
+    return { x: ((event.clientX - box.left) * WIDTH) / box.width, y: ((event.clientY - box.top) * height) / box.height }
   }
   const valueOf = (across: number) => xAxis.low + ((across - LEFT) / (RIGHT - LEFT)) * (xAxis.high - xAxis.low)
   const choose = (mark: Mark) => {
@@ -154,11 +171,13 @@ export function ChartView({ chart, onPlace }: { chart: Chart; onPlace?: (x: numb
     }
     if (onPlace) {
       if (from.x < LEFT || from.x > RIGHT) return
-      const height = yAxis.low + ((bottom - clamp(from.y, TOP, bottom)) / (bottom - TOP)) * (yAxis.high - yAxis.low)
-      return onPlace(valueOf(from.x), roundToAxis(height, yAxis, 'number', 200), valueOf(LEFT + KNOT_REACH) - xAxis.low)
+      const value = yAxis.low + ((bottom - clamp(from.y, top, bottom)) / (bottom - top)) * (yAxis.high - yAxis.low)
+      return onPlace(valueOf(from.x), roundToAxis(value, yAxis, 'number', 200), valueOf(LEFT + KNOT_REACH) - xAxis.low)
     }
     const flag = chart.flags.filter((item) => item.peak).map((item) => ({ peak: item.peak!, away: Math.hypot(x(item.x) - from.x, y(item.y) + (item.below ? 16 : -16) - from.y) })).toSorted((a, b) => a.away - b.away)[0]
     if (flag && flag.away < REACH) return pickPoint({ chart: chart.id, dataset: result!.datasets[chosen].key, row: flag.peak.row, peak: true })
+    const bracket = chart.brackets.find((one) => Math.abs(bracketY(one) - 4 - from.y) < BRACKET_ROW / 2 && from.x >= x(Math.min(one.from, one.to)) && from.x <= x(Math.max(one.from, one.to)))
+    if (bracket) return pickPair(bracket.pair)
     if (hidden.has('points')) return pickPoint(null)
     let best: Mark | null = null
     let reach = REACH
@@ -171,9 +190,10 @@ export function ChartView({ chart, onPlace }: { chart: Chart; onPlace?: (x: numb
   }
 
   const pickedPeak = point?.peak && point.chart === chart.id ? chart.flags.find(({ peak }) => peak?.row === point.row) : undefined
-  const picked = point?.chart === chart.id && !point.peak ? chart.marks.find((mark) => mark.row === point.row && mark.dataset.key === point.dataset) : undefined
+  const pickedPair = point?.pair && point.chart === chart.id ? chart.brackets.find(({ pair }) => pair === point.row) : undefined
+  const picked = point?.chart === chart.id && !point.peak && !point.pair ? chart.marks.find((mark) => mark.row === point.row && mark.dataset.key === point.dataset) : undefined
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && (picked || pickedPeak)) {
+    if (event.key === 'Escape' && (picked || pickedPeak || pickedPair)) {
       event.stopPropagation()
       return pickPoint(null)
     }
@@ -185,22 +205,24 @@ export function ChartView({ chart, onPlace }: { chart: Chart; onPlace?: (x: numb
   }
 
   /** Over the points only in “Every value”, where they are the mean and the SD */
-  const lines = [...chart.lines, ...chart.fits].map((line, i) => <path key={i} d={pathOf(line)} fill="none" stroke={datasetColor(line.place)} strokeWidth={line.width} opacity={line.opacity} strokeLinejoin="round" strokeLinecap="round" />)
+  const lines = [...chart.lines, ...chart.fits].map((line, i) => <path key={i} d={pathOf(line)} fill="none" stroke={placeColor(result, line.place)} strokeWidth={line.width} opacity={line.opacity} strokeLinejoin="round" strokeLinecap="round" />)
   /** How many letters of a name fit under its place */
   const letters = chart.names ? Math.max(3, Math.floor((RIGHT - LEFT) / chart.names.length / 7.4)) : Infinity
   const lastTick = xAxis.ticks.at(-1)
+  const strokePaths = (under: boolean) => strokes.map(({ id, d, color, width, opacity, dash, always, under: below }, i) => Boolean(below) === under && (always || !hidden.has(id)) && <path key={i} d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dash} opacity={opacity} strokeLinejoin="round" clipPath={`url(#${clip})`} />)
   return (
     <div className="chart">
       {!chart.names && chart.shown.length > 1 && (
         <div className="chart-keys" role="group" aria-label="Datasets">
           {chart.shown.map((place) => (
             <button key={place} aria-pressed={place === chosen} onClick={() => pickDataset(place)}>
-              <span className="chart-key" style={{ background: datasetColor(place) }} />
+              <span className="chart-key" style={{ background: placeColor(result, place) }} />
               <span className="cut">{datasetName(result!.datasets[place])}</span>
             </button>
           ))}
         </div>
       )}
+      {chart.legend.length > 0 && <div className="chart-keys chart-legend">{chart.legend.map((name, i) => <span key={name}><span className="chart-key" style={{ background: datasetColor(i) }} /><span className="cut">{name}</span></span>)}</div>}
       {chart.keys.length > 0 && (
         <div className="chart-keys" role="group" aria-label="Lines in this graph">
           {chart.keys.map(({ id, name, color, look }) => (
@@ -213,7 +235,7 @@ export function ChartView({ chart, onPlace }: { chart: Chart; onPlace?: (x: numb
       )}
       <div className="chart-paper">
         <svg
-          viewBox={`0 0 ${WIDTH} ${chart.height}`}
+          viewBox={`0 0 ${WIDTH} ${height}`}
           role="img"
           tabIndex={chart.marks.length ? 0 : undefined}
           aria-label={`${chart.label}.${chart.marks.length ? ' Left and right arrow keys read the points.' : ''}`}
@@ -221,26 +243,38 @@ export function ChartView({ chart, onPlace }: { chart: Chart; onPlace?: (x: numb
           {...{ onPointerDown, onPointerMove, onPointerUp, onPointerCancel: stopDrag, onKeyDown }}
         >
           <path className="chart-grid" d={yAxis.ticks.map((tick) => `M${LEFT} ${y(tick.at)}H${RIGHT}`).join('')} />
-          {chart.areas.map((area) => <path key={area.place} d={areaOf(area)} fill={datasetColor(area.place)} opacity={area.opacity} />)}
+          {chart.areas.map((area) => <path key={area.place} d={areaOf(area)} fill={placeColor(result, area.place)} opacity={area.opacity} />)}
           <clipPath id={clip}><rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={bottom - TOP} /></clipPath>
           {chart.fills.map((fill, i) => !hidden.has(fill.id) && <path key={i} d={areaOf(fill)} fill={fill.color} opacity={fill.opacity} clipPath={`url(#${clip})`} />)}
           {band && <rect className="chart-band" x={band[0]} y={TOP} width={band[1] - band[0]} height={bottom - TOP} />}
           {!chart.names && lines}
+          {chart.shapes.map(({ place, points, opacity, width }, i) => <path key={i} d={`${linePath(points, scales)}z`} fill={placeColor(result, place)} fillOpacity={opacity} stroke={width ? placeColor(result, place) : 'none'} strokeWidth={width} strokeLinejoin="round" />)}
+          {strokePaths(true)}
           {marks.map(({ place, state, d }) => {
             if (state !== 'excluded' && hidden.has('points')) return null
-            const color = state === 'excluded' ? EXCLUDED_COLOR : datasetColor(place)
+            const color = state === 'excluded' ? EXCLUDED_COLOR : placeColor(result, place)
             const open = state !== 'used' || chart.names !== null
             return <path key={`${place} ${state}`} d={d.join('')} fill={open ? '#fff' : color} stroke={color} strokeWidth={1.4} opacity={state === 'outside' ? 0.45 : chart.names && state === 'used' ? 0.6 : 1} />
           })}
           {chart.names && lines}
-          {strokes.map(({ id, d, color, width, opacity, dash, always }, i) => (always || !hidden.has(id)) && <path key={i} d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dash} opacity={opacity} strokeLinejoin="round" clipPath={`url(#${clip})`} />)}
+          {strokePaths(false)}
+          {strokes.map(({ label, points }) => label && <text key={label} x={x(points.at(-1)![0]) - 6} y={y(points.at(-1)![1]) - 6} textAnchor="end">{label}</text>)}
           {chart.knots.map(([kx, ky], i) => <path key={i} className="chart-knot" d={symbolPath('square', x(kx), y(ky), 5)} clipPath={`url(#${clip})`} />)}
           <path className="chart-flag" d={chart.flags.map((flag) => `M${x(flag.x)} ${round2(y(flag.y) + (flag.below ? 5 : -5))}v${flag.below ? 7 : -7}`).join('')} />
           {flags.map((flag) => <text key={flag.number} className="chart-number" x={flag.x} y={flag.y} textAnchor="middle">{flag.number}</text>)}
-          {chart.diamonds.map((top) => <path key={top.place} d={symbolPath('diamond', x(top.x), y(top.y), 6.5)} fill={datasetColor(top.place)} stroke="#fff" strokeWidth={1} />)}
+          {chart.diamonds.map((top) => <path key={top.place} d={symbolPath('diamond', x(top.x), y(top.y), 6.5)} fill={placeColor(result, top.place)} stroke="#fff" strokeWidth={1} />)}
+          {chart.brackets.map((one) => {
+            const [left, right, line] = [x(Math.min(one.from, one.to)) + 3, x(Math.max(one.from, one.to)) - 3, round2(bracketY(one))]
+            return (
+              <g key={one.pair} className={one === pickedPair ? 'chart-mark chosen' : 'chart-mark'}>
+                <path d={`M${left} ${line + 6}V${line}H${right}V${line + 6}`} />
+                <text x={round2((left + right) / 2)} y={line - (one.text.startsWith('*') ? 1 : 5)} textAnchor="middle">{one.text}</text>
+              </g>
+            )
+          })}
           {picked && <circle className="chart-picked" cx={x(picked.x)} cy={y(picked.y)} r={7.5} />}
           {pickedPeak && <circle className="chart-picked" cx={x(pickedPeak.x)} cy={y(pickedPeak.y)} r={7.5} />}
-          <path className="chart-frame" d={`M${LEFT} ${TOP}V${bottom}H${RIGHT}${yAxis.low < 0 ? `M${LEFT} ${y(0)}H${RIGHT}` : ''}`} />
+          <path className="chart-frame" d={`M${LEFT} ${top}V${bottom}H${RIGHT}${yAxis.low < 0 ? `M${LEFT} ${y(0)}H${RIGHT}` : ''}`} />
           {yAxis.ticks.map((tick) => <text key={tick.at} x={LEFT - 8} y={y(tick.at) + 4.5} textAnchor="end">{tick.text}</text>)}
           {xAxis.ticks.map((tick) => (
             <text key={tick.at} x={x(tick.at)} y={bottom + 19} textAnchor={!chart.names && tick === lastTick && x(tick.at) > RIGHT - 20 ? 'end' : 'middle'}>
@@ -248,11 +282,12 @@ export function ChartView({ chart, onPlace }: { chart: Chart; onPlace?: (x: numb
               {tick.text.length > letters && <title>{tick.text}</title>}
             </text>
           ))}
-          <text transform={`translate(17 ${(TOP + bottom) / 2}) rotate(-90)`} textAnchor="middle">{chart.yTitle}</text>
-          <text x={(LEFT + RIGHT) / 2} y={chart.height - 10} textAnchor="middle">{chart.xTitle}</text>
+          <text transform={`translate(17 ${(top + bottom) / 2}) rotate(-90)`} textAnchor="middle">{chart.yTitle}</text>
+          <text x={(LEFT + RIGHT) / 2} y={height - 10} textAnchor="middle">{chart.xTitle}</text>
         </svg>
-        {picked && <PointWindow mark={picked} left={x(picked.x) / WIDTH} top={y(picked.y) / chart.height} />}
-        {pickedPeak && <PeakWindow peak={pickedPeak.peak!} number={pickedPeak.number} left={x(pickedPeak.x) / WIDTH} top={y(pickedPeak.y) / chart.height} />}
+        {picked && <PointWindow mark={picked} left={x(picked.x) / WIDTH} top={y(picked.y) / height} />}
+        {pickedPair && <PairWindow pair={pickedPair.pair} left={x((pickedPair.from + pickedPair.to) / 2) / WIDTH} top={bracketY(pickedPair) / height} />}
+        {pickedPeak && <PeakWindow peak={pickedPeak.peak!} number={pickedPeak.number} left={x(pickedPeak.x) / WIDTH} top={y(pickedPeak.y) / height} />}
       </div>
     </div>
   )

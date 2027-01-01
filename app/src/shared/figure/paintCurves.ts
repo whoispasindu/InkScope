@@ -3,7 +3,8 @@ import type { FigureLayout } from './figureLayout.ts'
 import { EXCLUDED_COLOR, EXCLUDED_CROSS, SYMBOL_VERTICES } from './symbols.ts'
 import { traceArea, traceCurve } from './traceCurve.ts'
 import { clamp, DASH_MM, INK, PT } from './units.ts'
-import { hasLine, hasSymbol, isXY } from './curves.ts'
+import { hasLine, hasSymbol, isSpread, isXY } from './curves.ts'
+import { drawGroupLines, LIGHT, traceOutline } from './paintGroups.ts'
 
 const SYMBOL_CHUNK = 2000
 const HISTOGRAM_GAP_MM = 0.12
@@ -324,6 +325,10 @@ export function paintCurves(
         traceCurve(ctx, pts.xs, pts.ys, settings.connect)
         ctx.stroke()
       }
+    } else if (isSpread(settings.kind)) {
+      ctx.beginPath()
+      for (const group of selected.groups) traceOutline(ctx, group, layout)
+      ctx.stroke()
     } else if (settings.kind === 'column') {
       ctx.beginPath()
       traceColumns(ctx, selected, layout)
@@ -339,7 +344,16 @@ export function paintCurves(
   drawBetweenBands(ctx, settings, layout)
   drawErrorBands(ctx, settings, drawing, layout)
 
-  if (settings.kind === 'column') {
+  if (isSpread(settings.kind)) {
+    ctx.globalAlpha = LIGHT
+    for (const curve of layout.shown) {
+      ctx.fillStyle = layout.styleOf(curve).color
+      ctx.beginPath()
+      for (const group of curve.groups) traceOutline(ctx, group, layout)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  } else if (settings.kind === 'column') {
     for (const curve of layout.shown) {
       ctx.fillStyle = layout.styleOf(curve).color
       ctx.beginPath()
@@ -372,9 +386,8 @@ export function paintCurves(
   drawErrorBars(ctx, settings, drawing, layout)
   ctx.restore()
 
-  if (hasSymbol(settings.kind)) {
-    drawSymbols(ctx, layout)
-  }
+  if (hasSymbol(settings.kind) || isSpread(settings.kind)) drawSymbols(ctx, layout)
+  if (isSpread(settings.kind)) drawGroupLines(ctx, settings, layout)
   if (drawing.fits.length) {
     ctx.save()
     ctx.beginPath()

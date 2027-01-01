@@ -61,7 +61,7 @@ step('the engine suggests a graph with error bars for the gels', async (page) =>
   await newGraph(page, 'Line and symbol')
   await drawn(page)
   for (const name of ['gel a kPa', 'gel b kPa', 'gel c kPa']) await onGraph(page, name)
-  await page.until('five small pictures', () => document.querySelectorAll('.graph-kinds canvas').length === 5)
+  await page.until('eight small pictures', () => document.querySelectorAll('.graph-kinds canvas').length === 8)
   await page.see('Suggested', '.graph-kinds [aria-pressed=true]')
   await page.see('Needs a column with group names', '.graph-kinds')
   await page.picture('new-graph')

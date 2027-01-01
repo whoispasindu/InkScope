@@ -52,6 +52,7 @@ export function makeCurve(overrides = {}) {
     error: null,
     n: null,
     excluded: [],
+    groups: [],
     ...overrides,
   }
 }
@@ -64,11 +65,14 @@ export function makeSettings(overrides = {}) {
     ys: ['c2'],
     right: [],
     group: '',
+    second: '',
     same_x: 'each',
     offset: 60,
     bins: 0,
     bands: [],
     errors: { show: 'none', band: false, cap: 1.5, width: 0.75 },
+    boxes: { reach: 'near', width: 60, mean: false, points: 'all', inside: 'box' },
+    marks: { show: 'auto', chosen: [], text: 'stars' },
     x_axis: { title: null, low: null, high: null, step: null, log: false },
     y_axis: { title: null, low: null, high: null, step: null, log: false },
     right_axis: { title: null, low: null, high: null, step: null, log: false },
@@ -99,6 +103,7 @@ export function makeDrawing(overrides = {}) {
     left_out: 0,
     mixed_units: [],
     errors_from: 'nothing',
+    marks: null,
     ...overrides,
   }
 }

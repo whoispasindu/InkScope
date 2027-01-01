@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { curveName, curveStyle } from '../shared/figure/curves.ts'
+import { curveName, curveStyle, isSpread } from '../shared/figure/curves.ts'
 import { CurveKey } from '../shared/graph/CurveKey.tsx'
 import { Icon } from '../shared/Icon.tsx'
 import { SideList } from '../shared/project/SideList.tsx'
@@ -81,7 +81,7 @@ export function FigureList({ onPickFigure, onHide }: FigureListProps) {
             const settings = panel.settings!
             const drawing = panel.drawing!
             const shownCount = drawing.curves.filter((curve) => curveStyle(settings, curve).show).length
-            const countText = many(shownCount, settings.kind === 'column' ? 'column' : 'curve')
+            const countText = many(shownCount, settings.kind === 'column' ? 'column' : isSpread(settings.kind) ? 'group' : 'curve')
 
             return (
               <div key={key}>
