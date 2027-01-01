@@ -344,6 +344,8 @@ What the frames add to this:
 | **Import again** | InkScope compares with the last import. If the user and the file both changed a field, InkScope asks and keeps the user's text until they choose. No key changes. An item that is no longer in the file stays. |
 | **Edit** | The key of a cited item is locked. If a change also changes `refs.bib`, the form shows the lines first. |
 | **Repair** | A citation without an item, a key that is nearly right, and a key that is twice in `refs.bib` are listed with their places. InkScope never guesses. |
+| **Added while building** | The repair list has one more kind: the item is in the library, but `refs.bib` does not have its entry. One button adds it. |
+| **Added while building** | Entries that are already in the `refs.bib` of a linked paper come into the library by themselves. A search with Ctrl+K also finds items of the library. |
 
 ### Small windows, menus and the window itself
 
