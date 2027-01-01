@@ -26,6 +26,7 @@ InkScope is a free, open-source, private research app for Windows, Mac and Linux
 | `app/src/shared/` | Parts and helpers used by two or more screens |
 | `app/tests/` | Tests of the app. `real-app/` uses the real window with mouse and keyboard. |
 | `engine/` | Python: reading files, calculations, final figures |
+| `latex/` | Our own build of the LaTeX program, and the LaTeX files that come with the app |
 | `fixtures/` | Test data |
 | `design/` | Design decisions |
 | `spikes/`, `app/spikes/` | Old experiments. The app never uses code from here. |

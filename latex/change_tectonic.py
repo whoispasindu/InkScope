@@ -1,6 +1,8 @@
-"""Phase 10 test, not app code: change Tectonic's source so a paper can only use files inside its own folder.
+"""Changes the source of Tectonic 0.17.0, because a paper can come from a stranger. Used by `build.sh`.
 
-Run: python tectonic_lock.py <folder with the source of Tectonic 0.17.0>
+A paper can only use files inside its own folder, it starts no other program, and nothing goes to the internet with `--only-cached`.
+
+Run: python change_tectonic.py <folder with the source>
 """
 import sys
 from pathlib import Path
@@ -47,4 +49,19 @@ change("src/driver.rs", "        status.note_highlighted(\"Running external tool
             return Err(Error::msg("this paper needs the outside program biber"));
         }
         status.note_highlighted(\"Running external tool \"""")
-print("Changed")
+# The LaTeX files of the app belong together. Tectonic asks for news every 7 days, also with `--only-cached`, and takes newer files. Then the files of the app would be lost.
+CACHE = "crates/bundles/src/cache.rs"
+change(CACHE, "let live_hash = if saved_hash.is_none_or(|(_, time)| now - time > Duration::days(7)) {", "let live_hash = if !only_cached {")
+change(CACHE, """                    file_create_write(&hash_file, |f| writeln!(f, "{}", l)).with_context(|| {
+                        format!("while updating bundle hash in {hash_file:?} in cache")
+                    })?;
+                    l
+                } else {
+                    l
+                }
+""", """                    bail!("the LaTeX files on the internet are not the ones of this version");
+                }
+                l
+""")
+# With `--only-cached` it changes nothing in the folder of the LaTeX files. A change there would break the signature of the Mac app.
+change("crates/bundles/src/cache/prefetch.rs", "if !self.prefetch_supported\n            || !manifest_name_is_valid(name)", "if !self.prefetch_supported\n            || self.only_cached\n            || !manifest_name_is_valid(name)")

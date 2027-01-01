@@ -1,0 +1,69 @@
+name: LaTeX program
+# Builds our own Tectonic and collects the LaTeX files that come with the app. It takes about 30 minutes,
+# so GitHub keeps the result until a file in latex/ changes.
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    paths: [latex/**, .github/workflows/latex.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Look for a finished build
+        id: kept
+        uses: actions/cache@v6
+        with:
+          path: latex/dist
+          key: latex-${{ runner.os }}-${{ hashFiles('latex/*.py', 'latex/build.sh') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: tectonic-typesetting/tectonic
+          ref: 7141d67aba85eb1cf38a769eac0b1bb2180c51d7 # 0.17.0
+          submodules: true
+          path: source
+          persist-credentials: false
+      - name: Build Tectonic
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then brew install autoconf-archive automake libtool pkg-config; fi
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update && sudo apt-get install --yes autoconf-archive; fi
+          bash latex/build.sh source ${{ matrix.target }}
+      - name: Collect the LaTeX files
+        if: steps.kept.outputs.cache-hit != 'true'
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          program=source/target/${{ matrix.target }}/release/tectonic
+          if [ "$RUNNER_OS" = Windows ]; then program=$program.exe; fi
+          python latex/collect_files.py "$program" work/files work/papers
+          python latex/finish.py "$program" work/files source/licences
+      - name: Test it
+        working-directory: engine
+        run: uv run --locked pytest ../latex/tests --rootdir ../latex
+      - uses: actions/upload-artifact@v7
+        with:
+          name: latex-${{ runner.os }}
+          path: latex/dist
+          if-no-files-found: error
+          retention-days: 30

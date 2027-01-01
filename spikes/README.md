@@ -57,7 +57,7 @@ From `app/`:
 
 ## Offline LaTeX (Phase 10)
 
-Tectonic 0.17.0, tested on GitHub machines with Windows, Mac and Linux. The tests are `tectonic_offline.py`, `tectonic_packages.py` and `tectonic_lock.py`.
+Tectonic 0.17.0, tested on GitHub machines with Windows, Mac and Linux. The scripts of this test became the folder [`latex/`](../latex/README.md).
 
 | Question | Answer |
 | --- | --- |
@@ -68,7 +68,7 @@ Tectonic 0.17.0, tested on GitHub machines with Windows, Mac and Linux. The test
 | A mistake | Gives LaTeX's message and the line, for example `l.7 \badcommand` |
 | A missing package | Gives the name of the file at once |
 
-Two things to solve when building:
+Two things had to be solved. The folder `latex/` does both:
 
-- **Fonts:** a paper that mixes many packages asked for a font size that was not in the collected files. The set must hold whole font families, not only the sizes that the test papers used.
-- **A stranger's paper:** Tectonic's `--untrusted` stops shell commands, but it does not keep a paper in its folder. A paper could read and write files next to it. So InkScope needs its own build of Tectonic with a small change that refuses every file outside the paper's folder and never starts another program.
+- **Fonts:** a paper that mixes many packages asked for a font size that was not in the collected files. The set now holds whole font families, without the Chinese ones.
+- **A stranger's paper:** Tectonic's `--untrusted` stops shell commands, but it does not keep a paper in its folder. A paper could read and write files next to it. So InkScope uses its own build of Tectonic. It refuses every file outside the paper's folder, also through a link, and never starts another program.
