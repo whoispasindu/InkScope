@@ -197,7 +197,7 @@ export const insertShort = (code: string): Command => ({ state, dispatch }) => {
 /** A sign by the name of its command. Outside of a formula it gets its own small formula. */
 export const insertSign = (name: string): Command => (view) => insertShort(isInFormula(view.state) ? `\\${name} ` : `$\\${name}$`)(view)
 
-/** LaTeX on lines of its own. “|” is the place of the cursor. */
+/** LaTeX on lines of its own. “|” is the place of the cursor, and two of them are around words to type over. */
 export interface Template {
   code: string
   /** True for a figure or a table: it is not a part of the paragraph before it. */
@@ -205,7 +205,8 @@ export interface Template {
 }
 
 const LIST = (name: string): Template => ({ code: `\\begin{${name}}\n  \\item |\n\\end{${name}}`, floats: false })
-export const EQUATION: Template = { code: '\\begin{equation}\n  |\n\\end{equation}', floats: false }
+/** Never empty, because LaTeX does not allow an empty formula. */
+export const EQUATION: Template = { code: '\\begin{equation}\n  |x = y|\n\\end{equation}', floats: false }
 export const POINTS = LIST('itemize')
 export const NUMBERED = LIST('enumerate')
 
@@ -245,8 +246,9 @@ export const insertLines = (template: Template): Command => ({ state, dispatch }
   const isEmptyLine = !state.doc.lineAt(from).text.trim()
   const [before, below] = template.floats ? emptyLinesAround(state, { from, to }) : ['', '']
   const above = isEmptyLine ? before : template.floats ? '\n\n' : '\n'
-  const hole = template.code.indexOf('|')
-  const code = template.code.slice(0, hole) + template.code.slice(hole + 1)
-  dispatch(state.update(done({ from, to, insert: above + code + below }, from + above.length + hole)))
+  const [first, chosen, last] = template.code.split('|')
+  const start = from + above.length + first.length
+  const insert = above + first + chosen + (last ?? '') + below
+  dispatch(state.update(done({ from, to, insert }, start, last === undefined ? start : start + chosen.length)))
   return true
 }

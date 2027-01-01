@@ -81,7 +81,8 @@ export function piecesOf(latex: Latex, span: Span, isNumber: (name: string) => b
     if (argument && (name === 'begin' || name === 'end')) {
       const environment = text.slice(argument.from, argument.to)
       const shown = name === 'begin' ? own(NAMES, environment) : undefined
-      if (shown) return add({ kind: 'name', words: shown, from, to: argument.end })
+      // The line after the name starts without a space.
+      if (shown) return add({ kind: 'name', words: shown, from, to: Math.min(span.to, argument.end + /^[ \t]*\n?[ \t]*/.exec(text.slice(argument.end, argument.end + 80))![0].length) })
       if (SEE_THROUGH.has(environment)) return add({ kind: 'hidden', from, to: argument.end })
     }
     const letters = own(SIGNS, name)

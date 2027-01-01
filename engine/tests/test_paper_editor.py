@@ -152,6 +152,20 @@ def test_pictures_come_only_from_the_folder_of_the_paper(tmp_path, folder, sourc
             source.picture(name)
 
 
+def test_pictures_are_found_as_latex_finds_them(tmp_path):
+    picture = b"\xff\xd8\xff1"
+    for name in ("paper/figures/machine.jpg", "paper/plain.png", "outside.jpg"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(picture)
+    (tmp_path / "paper/main.tex").write_text("\\graphicspath{{figures/}{../}}", "utf-8")
+    source = PaperSource(tmp_path, "paper/main.tex")
+    for name in ("machine", "machine.jpg", "figures/machine", "plain"):
+        assert source.picture(name) == ("image/jpeg", picture)
+    for name in ("outside", "paper/plain"):
+        with pytest.raises(Problem, match="not in the folder"):
+            source.picture(name)
+
+
 def test_a_mode_of_a_file_stays(folder, source):
     if os.name == "nt":
         pytest.skip("Windows has no such modes")
@@ -164,7 +178,9 @@ def test_the_requests_of_the_editor(author: Author):
     author.write({"main.tex": MAIN, "sections/results.tex": RESULTS, "old.tex": "Not used", "refs.bib": ""})
     with pytest.raises(Problem, match="Link your paper first"):
         author.ask("paper_source", known={})
+    assert author.ask("paper_place") == {"source": "", "main": ""}
     author.link()
+    assert author.ask("paper_place") == {"source": "folder", "main": "main.tex"}
     found = author.ask("paper_source", known={})
     assert found["main"] == "main.tex"
     assert {file["name"]: file["used"] for file in found["files"]} == {"main.tex": True, "old.tex": False, "refs.bib": True, "sections/results.tex": True, "generated/results.tex": True}

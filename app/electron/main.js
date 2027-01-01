@@ -2,6 +2,7 @@ import { app, BrowserWindow, Menu, nativeTheme, session } from 'electron'
 import path from 'node:path'
 import { AppSettings } from './appSettings.js'
 import { ChosenFiles } from './chosenFiles.js'
+import { Closing } from './closing.js'
 import { startEngine } from './engine.js'
 import { Exports } from './exports.js'
 import { PaperCompiler } from './paperCompiler.js'
@@ -26,6 +27,7 @@ const TITLE_BAR = {
 
 let engine
 let compiler
+const closing = new Closing()
 const theme = () => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
 
 function createWindow() {
@@ -50,6 +52,7 @@ function createWindow() {
   // The window only ever shows our own page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+  closing.watch(window)
   window.once('ready-to-show', () => window.show())
   window.loadFile(page)
   return window
@@ -105,6 +108,7 @@ function start() {
     settings,
     showTheme,
     licencesFolder,
+    closing,
     files: new ChosenFiles(),
     projects,
     exports: new Exports({ ask, projects }),

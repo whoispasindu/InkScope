@@ -212,6 +212,13 @@ export default function App() {
     [say],
   )
 
+  const texts = writing?.texts
+  useEffect(() => window.inkscope.onLeaving(async () => void window.inkscope.hasLeft(texts ? await texts.leave() : 'saved')), [texts])
+  // On the start screen, the user can open another project.
+  useEffect(() => {
+    if (screen === 'start') void texts?.leave()
+  }, [screen, texts])
+
   const state = useMemo<AppState>(
     () => ({
       project, setProject, screen, show, openSheet, setOpenSheet, selections, setSelections, openGraph, showGraph, openFigure, showFigure, makeFigure, openAnalysis, showAnalysis, makeAnalysis, exporting, exportFigure, newGraph, makeGraph,

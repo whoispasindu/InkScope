@@ -17,6 +17,7 @@ export interface PaperProblem {
 
 type Texts = { name: string; text: string }[]
 type Explanation = Omit<PaperProblem, 'raw' | 'place'>
+const EMPTY_LINE = { title: 'A formula is empty, or it has an empty line', help: 'LaTeX does not allow an empty line in a formula. Write the formula, or take the line out.' }
 const seeLog = 'Look at the LaTeX log to see why.'
 
 const usual = [
@@ -346,7 +347,8 @@ export function paperProblems(made: Pick<CompiledPaper, 'log' | 'said' | 'late'>
   function add({ message, raw, file, line, words = '', command = '' }: Notice, said: boolean) {
     message = message.replace(/^! /, '').replace(/^LaTeX Error:\s*/, '').trim()
     if (!message) return
-    const earlier = said && logged.get(message)
+    const key = message.replace(/\.$/, '') // Tectonic leaves out the full stop.
+    const earlier = said && logged.get(key)
     if (earlier) {
       if (file && line && !earlier.place) {
         earlier.place = { file, line }
@@ -363,9 +365,10 @@ export function paperProblems(made: Pick<CompiledPaper, 'log' | 'said' | 'late'>
       const input = /on input line (\d+)/.exec(message)
       const place = said && file && line ? { file, line } : locate(files, file, line ?? Number(input?.[1]), words)
       const title = message.replace(/\.{2,}$/, '.')
-      problems.push({ raw, place, ...(explanation ?? { title, help: place ? 'LaTeX stopped at this line.' : seeLog }) })
+      const isEmptyLine = place && message.startsWith('Missing $ inserted') && !files.get(place.file)?.split('\n')[place.line - 1]?.trim()
+      problems.push({ raw, place, ...((isEmptyLine ? EMPTY_LINE : explanation) ?? { title, help: place ? 'LaTeX stopped at this line.' : seeLog }) })
     }
-    if (!said) logged.set(message, problems.at(-1)!)
+    if (!said) logged.set(key, problems.at(-1)!)
   }
 
   for (const notice of notices(made.log, resolve)) {

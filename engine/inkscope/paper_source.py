@@ -11,7 +11,7 @@ from typing import Any
 
 from .ids import new_id
 from .paper_files import RESULTS, file_mark
-from .paper_text import DEEPEST, GENERATED, MOST_BYTES, MOST_FILE_BYTES, decoded, text_files
+from .paper_text import DEEPEST, GENERATED, MOST_BYTES, MOST_FILE_BYTES, decoded, picture_folders, text_files
 from .problems import Problem
 from .records import safe_name
 from .safe_files import place_new, read_at_most, replace, sync_file
@@ -19,12 +19,14 @@ from .safe_files import place_new, read_at_most, replace, sync_file
 ENDS = (".tex", ".bib")
 LINE_ENDS = re.compile(r"\r\n|\n|\r")
 PICTURES = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg"}
+PICTURE_ENDS = ("", ".pdf", ".png", ".jpg", ".jpeg")  # LaTeX looks in this order.
 MOST_PICTURE_BYTES = 20 * 1024 * 1024
 
 
 class PaperSource:
     def __init__(self, root: Path, main: str) -> None:
         self._root = root
+        self._main = PurePosixPath(main)
         self.results = PurePosixPath(main).with_name(GENERATED).joinpath(RESULTS).as_posix()
 
     def names(self) -> list[str]:
@@ -114,19 +116,28 @@ class PaperSource:
             draft.unlink(missing_ok=True)
 
     def picture(self, name: str) -> tuple[str, bytes]:
-        """A PNG or JPEG picture of the author, and its kind. Only if it is in the folder of the paper."""
-        parts = PurePosixPath(name).parts
-        path = self._root.joinpath(*parts)
-        if not parts or ".." in parts or "\\" in name or ":" in name or name.startswith("/") or not path.resolve().is_relative_to(self._root.resolve()):
-            raise Problem("This picture is not in the folder of your paper.")
+        """A PNG or JPEG picture of the author, and its kind. LaTeX looks for it beside the main file, or in the folders of \\graphicspath."""
+        main = self._data(self._main.as_posix())
+        ways = [f"{folder}/{name}{end}" if folder else f"{name}{end}" for folder in ("", *picture_folders(_plain(main) if main else "")) for end in PICTURE_ENDS]
+        path = next((path for way in ways if (path := self._inside(way)) and path.is_file()), None) if name else None
         try:
-            data = read_at_most(path, MOST_PICTURE_BYTES)
+            data = path and read_at_most(path, MOST_PICTURE_BYTES)
         except OSError:
-            raise Problem("This picture is not in the folder of your paper.") from None
+            path = None
+        if path is None:
+            raise Problem("This picture is not in the folder of your paper.")
         kind = next((kind for start, kind in PICTURES.items() if data and data.startswith(start)), None)
         if kind is None:
             raise Problem("InkScope cannot show this kind of picture here. It is still in the PDF.")
         return kind, data
+
+    def _inside(self, name: str) -> Path | None:
+        """The path of a file that the paper names from the folder of its main file. None if it is outside of the paper."""
+        parts = PurePosixPath(name).parts
+        if not parts or ".." in parts or "\\" in name or ":" in name or name.startswith("/"):
+            return None
+        path = self._root.joinpath(self._main.parent, *parts)
+        return path if path.resolve().is_relative_to(self._root.resolve()) else None
 
 
 def _plain(data: bytes) -> str:

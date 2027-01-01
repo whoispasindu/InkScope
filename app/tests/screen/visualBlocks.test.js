@@ -73,9 +73,9 @@ test('the parts cover whole lines, and only empty lines are between them', () =>
   }
 })
 
-test('a title before the start of the document can be changed', () => {
-  const text = '\\documentclass{article}\n\\title{A}\n\\date{}\n\\begin{document}\n\\maketitle\nHello\n\\end{document}'
-  assert.deepEqual(kinds(text), ['settings', 'heading', 'settings', 'hidden', 'text', 'hidden'])
+test('a title and the authors before the start of the document can be changed', () => {
+  const text = '\\documentclass{article}\n\\title{A}\n\\author{B and C}\n\\date{}\n\\begin{document}\n\\maketitle\nHello\n\\end{document}'
+  assert.deepEqual(kinds(text), ['settings', 'heading', 'heading', 'settings', 'hidden', 'text', 'hidden'])
 })
 
 const FIGURE = '\\begin{figure}[ht]\n  \\centering % middle\n  \\includegraphics[width=\\linewidth]{a.pdf}\n  \\caption{Mean \\meanA{}.}\n  \\label{fig:a}\n\\end{figure}'

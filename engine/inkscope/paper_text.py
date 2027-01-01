@@ -33,6 +33,11 @@ class Place:
     key: str
 
 
+def picture_folders(text: str) -> list[str]:
+    """Where \\graphicspath says that the pictures are"""
+    return [one.strip() for found in PICTURE_FOLDERS.finditer(text) for one in re.findall(r"\{([^{}]*)\}", found[1])]
+
+
 def text_files(folder: Path, ends: tuple[str, ...] = (".tex",)) -> list[str]:
     """All text files of a folder, without hidden folders and the one that InkScope writes. Links are not followed."""
     found, seen, waiting = [], 0, [("", 0)]
@@ -185,10 +190,7 @@ class PaperText:
 
     def pictures(self, names: Collection[str]) -> dict[str, list[tuple[str, int]]]:
         """For each linked graph the files and lines that show it"""
-        folders = {""}
-        for text in self.files.values():
-            for found in PICTURE_FOLDERS.finditer(text.seen):
-                folders |= {one.strip() for one in re.findall(r"\{([^{}]*)\}", found[1])}
+        folders = {""}.union(*(picture_folders(text.seen) for text in self.files.values()))
         ways = {f"{GENERATED}/figures/{name}{end}": name for name in names for end in ("", ".pdf")}
         places: dict[str, list[tuple[str, int]]] = {name: [] for name in names}
         for file, text in self.files.items():

@@ -1062,11 +1062,15 @@ interface Bridge {
   removeStyle(name: string): Asks<NamedStyle[]>
   /** The same as Ctrl+V: the part with the focus gets a paste event. */
   pasteHere(): Asks<void>
+  /** The answer to `onLeaving`: what happened to the text of the paper. */
+  hasLeft(outcome: 'saved' | 'kept' | 'lost'): Asks<void>
   appearance(): Asks<Appearance>
   setAppearance(value: Appearance): Asks<void>
   showLicences(): Asks<void>
   onProgress(hear: (job: number, state: never) => void): () => void
   onEngineEvent(hear: (news: EngineEvent) => void): () => void
+  /** The window is going to close, and waits for `hasLeft`. */
+  onLeaving(hear: () => void): () => void
 }
 
 declare global {

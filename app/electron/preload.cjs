@@ -41,6 +41,7 @@ const channels = {
   saveStyle: 'styles:save',
   removeStyle: 'styles:remove',
   pasteHere: 'edit:paste',
+  hasLeft: 'app:left',
   appearance: 'app:appearance',
   setAppearance: 'app:set-appearance',
   showLicences: 'app:show-licences',
@@ -58,4 +59,5 @@ contextBridge.exposeInMainWorld('inkscope', {
   dropFiles: (files) => ipcRenderer.invoke('files:dropped', files.map((file) => webUtils.getPathForFile(file)).filter(Boolean)),
   onProgress: listen('engine:progress'),
   onEngineEvent: listen('engine:event'),
+  onLeaving: listen('app:leaving'),
 })

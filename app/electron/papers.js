@@ -15,7 +15,6 @@ export class Papers {
   #settings
   #folders = new ChosenFolders()
   #zip = ''
-  #paper = { source: '', main: '' }
 
   constructor({ ask, compiler, projects, settings }) {
     this.#ask = ask
@@ -30,9 +29,7 @@ export class Papers {
   }
 
   async ask(operation, values, job) {
-    const answer = await this.#ask(operation, { ...checkPaperRequest(operation, values), folder: this.#folder }, job)
-    if (operation === 'paper') this.#paper = { source: answer.source, main: answer.main }
-    return answer
+    return this.#ask(operation, { ...checkPaperRequest(operation, values), folder: this.#folder }, job)
   }
 
   /** What is in a folder that the user chose. The screen gets a number for the folder. */
@@ -64,7 +61,8 @@ export class Papers {
   /** Makes the PDF of the paper. A good one is kept in the project, so it is there again after the next start. */
   async compile(values, { signal } = {}) {
     const { download } = checkCompile(values)
-    const [file, kept] = [await this.fileToOpen(this.#paper.main), this.#lastPdf]
+    const { main } = await this.#ask('paper_place', {})
+    const [file, kept] = [await this.fileToOpen(main), this.#lastPdf]
     const answer = await this.#compiler.compile({ file, download, signal })
     if (!answer.pdf) return { ...answer, at: '' }
     await writeFile(`${kept}.new`, answer.pdf)
@@ -92,10 +90,11 @@ export class Papers {
 
   /** The path of a text file of the paper, or of the folder that InkScope writes. Nothing else can be opened. */
   async fileToOpen(name) {
-    if (typeof name !== 'string' || !this.#paper.source) throw new Error('This file is not part of the paper.')
-    const root = this.#paper.source === 'copy' ? path.join(this.#projects.current.folder, 'paper', 'source') : this.#folder
+    const { source, main } = await this.#ask('paper_place', {}) // Never remembered, because the user can change the paper at any time.
+    const root = source === 'copy' ? path.join(this.#projects.current.folder, 'paper', 'source') : source && this.#folder
+    if (typeof name !== 'string' || !root) throw new Error('This file is not part of the paper.')
     const isFolder = name === GENERATED
-    const wanted = path.join(root, isFolder ? path.join(path.dirname(this.#paper.main), GENERATED) : name)
+    const wanted = path.join(root, isFolder ? path.join(path.dirname(main), GENERATED) : name)
     const [realRoot, real] = await Promise.all([realpath(root), realpath(wanted)]).catch(() => {
       throw new Error('This file is not there any more.')
     })

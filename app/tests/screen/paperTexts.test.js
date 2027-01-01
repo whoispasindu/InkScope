@@ -143,3 +143,27 @@ test('it compiles after a rest, but only if the user wants it', async () => {
   await new Promise((resolve) => setTimeout(resolve, 40))
   assert.equal(count, 1)
 })
+
+test('before the app closes everything is saved, and a text with two versions is kept once as a copy', async () => {
+  const { texts, files, kept } = await open({ 'main.tex': 'a', 'other.tex': 'b' })
+  texts.type('main.tex', 'ab')
+  assert.equal(await texts.leave(), 'saved')
+  assert.equal(files['main.tex'], 'ab')
+  files['main.tex'] = 'from another program'
+  texts.type('main.tex', 'abc')
+  texts.type('other.tex', 'bc')
+  assert.equal(await texts.leave(), 'kept')
+  assert.equal(await texts.leave(), 'kept')
+  assert.deepEqual([files['main.tex'], files['other.tex'], kept], ['from another program', 'bc', ['abc']])
+})
+
+test('a text that cannot be kept is reported as lost', async () => {
+  const paper = await open({ 'main.tex': 'a' })
+  const texts = new PaperTexts(async (operation, values) => {
+    if (operation !== 'paper_source') throw new Error('The disk is full.')
+    return paper.ask(operation, values)
+  }, 5)
+  await texts.read()
+  texts.type('main.tex', 'ab')
+  assert.equal(await texts.leave(), 'lost')
+})

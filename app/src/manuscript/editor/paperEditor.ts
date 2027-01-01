@@ -82,7 +82,8 @@ export class PaperEditor extends Store<EditorNow> {
         openFile: (...file) => ask().openFile(...file), openGraph: (picture) => ask().openGraph(picture), readPicture: (picture) => ask().readPicture(picture),
         showCode: () => this.show('code'), say: (words) => ask().say(words),
       }),
-      Prec.highest(keymap.of([{ key: 'Tab', run: acceptCompletion }])),
+      Prec.highest(keymap.of([// A list that opened a moment ago does not take the key yet. Then nothing happens, and the line does not move.
+        { key: 'Tab', run: (view) => acceptCompletion(view) || completionStatus(view.state) === 'active' }])),
       Prec.high(keymap.of([
         { key: 'Mod-b', run: toggleStyle('bold') }, { key: 'Mod-i', run: toggleStyle('italic') },
         { key: 'Mod-Enter', run: () => (ask().compile(), true) },
@@ -174,6 +175,8 @@ export class PaperEditor extends Store<EditorNow> {
   setMistake(mistake: { file: string; line: number; words: string } | null) {
     this.#mistake = mistake
     this.#view.dispatch({ effects: setMistake.of(mistake?.file === this.now().file ? mistake : null) })
+    // The list of mistakes takes some of the room, so the line where the user types could be hidden behind it.
+    if (mistake && this.#view.hasFocus) requestAnimationFrame(() => this.#view.dispatch({ effects: EditorView.scrollIntoView(this.#view.state.selection.main.head, { yMargin: 21 }) }))
   }
 
   /** Changes some words in a line, and not the whole text. Answers false if they are not there any more. */

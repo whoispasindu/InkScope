@@ -54,7 +54,7 @@ test('signs and short commands', () => {
 })
 
 test('whole lines go to a place where LaTeX allows them', () => {
-  const equation = '\\begin{equation}\n  |\n\\end{equation}'
+  const equation = '\\begin{equation}\n  |x = y|\n\\end{equation}'
   inVisual('One\nt|wo\n\nThree', insertLines(EQUATION), `One\ntwo\n${equation}\n\nThree`)
   inCode('One|\ntwo', insertLines(EQUATION), `One\n${equation}\ntwo`)
   assert.equal(open('One|\n\nTwo').press('Enter').run(insertLines(POINTS)).shown, 'One\n\n\\begin{itemize}\n  \\item |\n\\end{itemize}\n\nTwo')

@@ -31,7 +31,7 @@ test('a line end in a paragraph is a space, but not after a comment', () => {
 })
 
 test('the abstract shows its name', () => {
-  assert.deepEqual(show('\\begin{abstract}\nA\\end{abstract}'), [['name', '\\begin{abstract}', 'Abstract'], ['letters', '\n', ' '], ['hidden', '\\end{abstract}']])
+  assert.deepEqual(show('\\begin{abstract}\nA\\end{abstract}'), [['name', '\\begin{abstract}\n', 'Abstract'], ['hidden', '\\end{abstract}']])
 })
 
 test('a part that leaves the span is not shown as a whole', () => {

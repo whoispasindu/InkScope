@@ -16,7 +16,7 @@ const SHEET_FILES = [
 const PAPER_FILES = [{ name: 'ZIP file', extensions: ['zip'] }]
 
 /** Everything a screen may ask for. Only our own page gets an answer, and errors travel as plain text. */
-export function openScreenChannels({ page, engine, files, projects, exports, papers, settings, showTheme, licencesFolder }) {
+export function openScreenChannels({ page, engine, files, projects, exports, papers, settings, showTheme, licencesFolder, closing }) {
   const jobs = new Map()
 
   const allow = (channel, act) => {
@@ -152,6 +152,7 @@ export function openScreenChannels({ page, engine, files, projects, exports, pap
   allow('styles:save', (_event, style) => settings.saveStyle(style))
   allow('styles:remove', (_event, name) => settings.removeStyle(name))
 
+  allow('app:left', (event, outcome) => closing.answer(event.sender, outcome))
   allow('app:appearance', () => settings.appearance)
   allow('app:set-appearance', (_event, value) => {
     settings.appearance = value

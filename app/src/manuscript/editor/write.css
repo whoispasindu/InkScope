@@ -32,7 +32,7 @@
 
 /* Find and replace */
 .write-find { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--surface-quiet); }
-.write-find input { flex: 1 1 120px; width: 120px; }
+.write-find input { flex: 1 1 90px; width: 90px; }
 .write-find > span { min-width: 62px; text-align: center; font-size: 13px; color: var(--text-quiet); }
 .write-find .tool + .tool { margin-left: -6px; }
 .write-hits { flex: none; max-height: 150px; overflow: auto; border-bottom: 1px solid var(--line); }
@@ -78,8 +78,8 @@
 .write-no-pdf { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; line-height: 1.55; color: var(--text-quiet); }
 
 /* The editor. CodeMirror makes these parts, so their names start with “cm-”. */
-.write-place { flex: 1; min-height: 80px; position: relative; }
-.write-place .cm-editor { position: absolute; inset: 0; color: var(--text); }
+.write-place { flex: 1; min-height: 80px; overflow: hidden; }
+.write-place .cm-editor { height: 100%; color: var(--text); }
 .write-place .cm-editor.cm-focused { outline: none; }
 .write-place .cm-panels { display: none; } /* Our own find bar takes its place. */
 .write-place .cm-scroller { overflow: auto; }
@@ -143,8 +143,8 @@
 
 .visual-number, .visual-tag, .visual-formula { cursor: pointer; border-radius: 4px; }
 .visual-number { padding: 1px 4px; background: var(--number-in-text); color: var(--text-formula); font-variant-numeric: tabular-nums; }
-.visual-tag { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; font: 13px/1.5 var(--mono); color: var(--text-tag); background: var(--row-head); vertical-align: 1px; text-indent: 0; }
-.visual-tag .icon { width: 13px; height: 13px; }
+.visual-tag { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 4px; font: 13px/1.5 var(--mono); color: var(--text-tag); background: var(--row-head); text-indent: 0; }
+.visual-tag .icon { width: 13px; height: 13px; align-self: center; }
 .visual-formula:hover { background: var(--hover); }
 .visual-editor math { font-family: 'Cambria Math', 'Latin Modern Math', 'STIX Two Math', math; }
 .visual-formula-line { display: flex; justify-content: center; width: 100%; height: auto; min-height: 52px; padding: 8px; font-size: 21px; overflow-x: auto; }
@@ -159,8 +159,9 @@
 .visual-sources .box { margin: 5px 7px 0 0; }
 .visual-quiet { color: var(--text-quiet); }
 
+.visual-card, .visual-code:has(> .visual-why) { border-top: 7px solid transparent; background-clip: padding-box; }
 .visual-card { position: relative; padding: 16px max(16px, calc(50% - 235px)) 13px !important; border-radius: 9px; background: var(--row-head); text-align: center; font-size: 15px; line-height: 1.5; }
-.visual-card-part { display: block; margin: 0 min(0px, calc(235px - 50%)); text-align: center; }
+.visual-card-part { display: inline-block; width: 100%; text-align: center; }
 .visual-card-part > .visual-tag { margin-top: 5px; }
 .visual-paper { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 9px; margin-bottom: 7px; border-radius: 3px; background: #fff; color: #555e6d; font: 13px/1.45 var(--font); }
 .visual-paper img { display: block; max-width: 100%; max-height: 360px; }

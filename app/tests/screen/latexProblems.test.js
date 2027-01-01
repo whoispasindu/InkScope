@@ -236,3 +236,16 @@ test('a command definition at the end of a large paper is still found', () => {
   const text = 'a'.repeat(30 * 1024 * 1024 - 100) + '\n\\newcommand{\\sampleData}{}'
   assert.equal(typo('sampleDta', [], text).fix.to, '\\sampleData')
 })
+
+test('the same mistake in the words of Tectonic is not shown again', () => {
+  const files = { 'main.tex': 'a \\meanBB{}' }
+  const found = problems('(main.tex\n! Undefined control sequence.\nl.1 a \\meanBB', files, ['meanB'], 'error: main.tex:1: Undefined control sequence\n! Undefined control sequence.\n')
+  assert.deepEqual(found.map(({ title }) => title), ['LaTeX does not know \\meanBB'])
+})
+
+test('an empty line in a formula is not a missing dollar', () => {
+  const files = { 'main.tex': '\\begin{equation}\n  \n\\end{equation}' }
+  const [found] = problems('(main.tex\n! Missing $ inserted.\n<inserted text>\n                $\nl.2 \n', files)
+  assert.match(found.title, /empty line/)
+  assert.equal(found.place.line, 2)
+})

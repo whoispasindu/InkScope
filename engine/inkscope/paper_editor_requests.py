@@ -16,6 +16,7 @@ class PaperEditorRequests:
     def __init__(self, opened: Callable[[], "Workspace"], papers: "PaperRequests") -> None:
         self._opened, self._papers = opened, papers
         self.operations: dict[str, Callable[[Request], Any]] = {
+            "paper_place": self._paper_place,
             "paper_source": self._paper_source,
             "save_paper_text": self._save_paper_text,
             "keep_paper_text": self._keep_paper_text,
@@ -30,6 +31,11 @@ class PaperEditorRequests:
         if not store.paper.source:
             raise Problem("Link your paper first.")
         return PaperSource(self._papers.root(store, request), store.paper.main)
+
+    def _paper_place(self, _request: Request) -> dict[str, Any]:
+        """Is the paper a folder or a copy in the project, and which file is its main file? Only the app asks this, before it opens a file."""
+        paper = self._opened().paper.paper
+        return {"source": paper.source, "main": paper.main}
 
     def _paper_source(self, request: Request) -> dict[str, Any]:
         """Every text file of the paper. `used` is true for the files that the main file loads."""

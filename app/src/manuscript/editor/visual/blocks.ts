@@ -95,11 +95,11 @@ class BlockReader {
 
   #isAlone = (to: number) => /^[ \t]*(?:%.*)?$/.test(this.#text.slice(to, this.#lineEnd(to)))
 
-  /** Everything up to \begin{document}, but a title in it can be changed. */
+  /** Everything up to \begin{document}, but the title and the authors in it can be changed. */
   #readSettings(bodyFrom: number) {
     for (let number = 0; this.#latex.tokens[number]?.from < bodyFrom; number++) {
       const token = this.#latex.tokens[number]
-      if (token.kind !== 'command' || token.name !== 'title') continue
+      if (token.kind !== 'command' || !/^(?:title|author)$/.test(token.name)) continue
       const start = this.#lineStart(token.from)
       const heading = this.#wordsStart(start) === token.from && start >= this.#at ? this.#heading(token) : null
       if (!heading) continue

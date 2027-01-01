@@ -37,7 +37,7 @@ type OpenDialog = 'new' | 'overleaf' | 'changed' | 'back' | 'unlink' | null
 /** The page for the LaTeX paper of the project: its text, linked numbers, what changes in the paper, and its versions */
 export function ManuscriptScreen({ project }: { project: Project }) {
   const app = useApp()
-  const { attempt, say, setProject, readPaper, paperView: view, showPaper, paperProblem, changePaper, linking, linkToPaper, review: draft, setReview } = app
+  const { attempt, say, setProject, readPaper, paperView: view, showPaper, paperProblem, changePaper, linking, linkToPaper, review: draft, setReview, writing } = app
   const paper = project.paper.linked ? app.paper : null
   const openSheet = useOpenSheet()
   const [found, setFound] = useState<FoundPaper | null>(null)
@@ -57,6 +57,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
   const link = async (what: FoundPaper, main: string) => {
     setFound(null)
     const before = paper
+    await writing?.texts.leave()
     const answer = await attempt(() => askApp('linkPaper', { source: what.source, folder: what.id, main }))
     if (!answer) return
     setProject(answer.project)
@@ -75,6 +76,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
   }
   const startPaper = async (title: string, layout: PaperLayout) => {
     setDialog(null)
+    await writing?.texts.leave()
     if (await changePaper('start_paper', { title, layout })) say('Your paper is ready. InkScope saves it while you write.')
   }
   const saveForOverleaf = async () => {
@@ -82,6 +84,7 @@ export function ManuscriptScreen({ project }: { project: Project }) {
     if (saved) say(`The folder “generated” is saved in ${saved.folder}.`)
   }
   const unlink = async () => {
+    await writing?.texts.leave()
     if (await changePaper('unlink_paper', {})) say('The paper is not linked any more. Your files stay as they are.')
   }
   const goBack = async (number: number) => {

@@ -36,6 +36,8 @@ export class PaperTexts extends Store<PaperTextsState> {
   #rest: number
   /** The mark of each file, as it was read or saved last */
   #marks = new Map<string, string>()
+  /** The texts that `leave` kept as a copy, so the same text is kept only once */
+  #kept = new Map<string, string>()
   #queue: Promise<unknown> = Promise.resolve()
   #timer: ReturnType<typeof setTimeout> | undefined
 
@@ -72,6 +74,22 @@ export class PaperTexts extends Store<PaperTextsState> {
     return this.#after(async () => {
       for (const { name } of this.now().files.filter((file) => file.waits && !file.other)) await this.#save(name)
       return !this.now().files.some((file) => file.waits)
+    })
+  }
+
+  /** Before the project, the paper or the app closes: saves everything. A text that cannot be saved is kept as a copy in the project. */
+  async leave(): Promise<'saved' | 'kept' | 'lost'> {
+    if (await this.save()) return 'saved'
+    return this.#after(async () => {
+      try {
+        for (const { name, text } of this.now().files.filter((file) => file.waits && this.#kept.get(file.name) !== file.text)) {
+          await this.#ask('keep_paper_text', { file: name, text })
+          this.#kept.set(name, text)
+        }
+        return 'kept'
+      } catch {
+        return 'lost'
+      }
     })
   }
 
